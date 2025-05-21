@@ -1,0 +1,8 @@
+# .NET
+bin/
+obj/
+*.csproj.user
+
+# Angular
+node_modules/
+dist/
