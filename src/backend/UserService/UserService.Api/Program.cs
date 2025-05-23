@@ -2,6 +2,7 @@ using DotNetEnv;
 
 using Microsoft.EntityFrameworkCore;
 
+using UserService.Application;
 using UserService.Infrastructure;
 using UserService.Infrastructure.Data;
 using UserService.Infrastructure.Persistence;
@@ -28,6 +29,9 @@ builder.Configuration["ConnectionStrings:UserDbContext"] = connectionString;
 
 // Add Infrastructure (Identity + OpenIddict + DB context)
 builder.Services.AddInfrastructure(builder.Configuration);
+
+// Register application services
+builder.Services.AddApplicationServices();
 
 // App-specific services
 builder.Services.AddControllers();

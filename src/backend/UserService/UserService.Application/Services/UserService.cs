@@ -1,0 +1,51 @@
+﻿using Microsoft.AspNetCore.Identity;
+
+using UserService.Application.Dtos;
+using UserService.Application.Services.Interfaces;
+using UserService.Domain.Entities;
+
+namespace UserService.Application.Services;
+
+public class UserService(UserManager<User> userManager) : IUserService
+{
+    private readonly UserManager<User> _userManager = userManager;
+
+    public async Task<UserResponse> RegisterAsync(RegisterRequest request)
+    {
+        var user = new User
+        {
+            UserName = request.Email,
+            Email = request.Email,
+            DisplayName = request.DisplayName,
+            FirstName = request.FirstName,
+            LastName = request.LastName,
+            IsEmailVerified = false,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        var result = await _userManager.CreateAsync(user, request.Password);
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException($"User creation failed: {string.Join(", ", result.Errors.Select(e => e.Description))}");
+        }
+
+        // Assign Member role
+        var roleResult = await _userManager.AddToRoleAsync(user, "Member");
+        if (!roleResult.Succeeded)
+        {
+            // Cleanup: Delete user if role assignment fails
+            await _userManager.DeleteAsync(user);
+            throw new InvalidOperationException($"Role assignment failed: {string.Join(", ", roleResult.Errors.Select(e => e.Description))}");
+        }
+
+        return new UserResponse(
+            user.Id,
+            user.Email,
+            user.DisplayName,
+            user.FirstName,
+            user.LastName,
+            user.IsEmailVerified,
+            user.CreatedAt
+        );
+    }
+}
