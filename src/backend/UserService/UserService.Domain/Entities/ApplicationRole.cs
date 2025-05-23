@@ -2,7 +2,8 @@
 
 namespace UserService.Domain.Entities
 {
-    public class ApplicationRole : IdentityRole<Guid>
+    public class Role : IdentityRole<Guid>
     {
+        public string? Description { get; set; }
     }
 }

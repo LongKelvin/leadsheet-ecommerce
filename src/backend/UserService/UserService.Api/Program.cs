@@ -1,13 +1,36 @@
+using DotNetEnv;
+
+using Microsoft.EntityFrameworkCore;
+
 using UserService.Infrastructure;
+using UserService.Infrastructure.Data;
+using UserService.Infrastructure.Persistence;
+
+var rootPath = Directory.GetParent(Directory.GetCurrentDirectory())!.FullName;
+var envPath = Path.Combine(rootPath, ".env");
+Env.Load(envPath); // Load early
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Load .env values into IConfiguration
+builder.Host.ConfigureAppConfiguration((ctx, config) =>
+{
+    config.AddEnvironmentVariables(); // Include .env vars
+});
 
-// Add controllers
+// Manually load connection string into configuration
+var connectionString = Environment.GetEnvironmentVariable("DATABASE_CONNECTION_STRING");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("DATABASE_CONNECTION_STRING is not set in the environment.");
+}
+builder.Configuration["ConnectionStrings:UserDbContext"] = connectionString;
+
+// Add Infrastructure (Identity + OpenIddict + DB context)
+builder.Services.AddInfrastructure(builder.Configuration);
+
+// App-specific services
 builder.Services.AddControllers();
-
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApiDocument(config =>
 {
@@ -15,30 +38,38 @@ builder.Services.AddOpenApiDocument(config =>
     config.Version = "v1";
 });
 
-// Register infrastructure DI
-builder.Services.AddInfrastructure(builder.Configuration);
-
-
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+if (builder.Configuration.GetValue<bool>("AllowMigrateDbAtStartUp"))
+{
+    using var scope = app.Services.CreateScope();
+    var dbContext = scope.ServiceProvider.GetRequiredService<UserDbContext>();
+    dbContext.Database.Migrate();
+}
+
+if (builder.Configuration.GetValue<bool>("AllowSeedDataAtStartUp"))
+{
+    using var scope = app.Services.CreateScope();
+    var seeder = scope.ServiceProvider.GetRequiredService<DatabaseSeeder>();
+    await seeder.SeedAsync();
+}
+
+// HTTP pipeline
 if (app.Environment.IsDevelopment())
 {
     app.UseOpenApi();
     app.UseSwaggerUi();
+    app.MapGet("/", ctx =>
+    {
+        ctx.Response.Redirect("/swagger");
+        return Task.CompletedTask;
+    });
 }
 
-// Redirect root URL to Swagger
-app.MapGet("/", context =>
-{
-    context.Response.Redirect("/swagger");
-    return Task.CompletedTask;
-});
-
-
+app.UseHttpsRedirection();
 app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 
-
-app.Run();
-
+await app.RunAsync();

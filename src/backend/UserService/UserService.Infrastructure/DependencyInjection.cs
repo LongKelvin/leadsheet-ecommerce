@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using UserService.Domain.Entities;
+using UserService.Infrastructure.Data;
 using UserService.Infrastructure.Persistence;
 
 namespace UserService.Infrastructure
@@ -42,6 +43,9 @@ namespace UserService.Infrastructure
 
                     opt.AcceptAnonymousClients();
 
+                    opt.AddDevelopmentEncryptionCertificate();
+                    opt.AddDevelopmentSigningCertificate();
+
                     opt.UseAspNetCore()
                         .EnableTokenEndpointPassthrough()
                         .EnableAuthorizationEndpointPassthrough();
@@ -53,6 +57,10 @@ namespace UserService.Infrastructure
                     opt.UseLocalServer();
                     opt.UseAspNetCore();
                 });
+
+
+            // Register DatabaseSeeder
+            services.AddScoped<DatabaseSeeder>();
 
             return services;
         }
