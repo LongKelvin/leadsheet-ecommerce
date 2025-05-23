@@ -6,24 +6,41 @@ using UserService.Domain.Entities;
 
 namespace UserService.Infrastructure.Persistence
 {
-    public class UserDbContext(DbContextOptions options) : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>(options)
+    public class UserDbContext(DbContextOptions options) : IdentityDbContext<User, Role, Guid>(options)
     {
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
 
-            // Customize Identity tables if needed
-            builder.Entity<ApplicationUser>(b =>
+            // Configure OpenIddict
+            builder.UseOpenIddict();
+
+            // Customize Identity tables
+            builder.Entity<User>(b =>
             {
                 b.ToTable("Users");
+                b.Property(u => u.Email).IsRequired().HasMaxLength(256);
+                b.HasIndex(u => u.Email).IsUnique();
+                b.Property(u => u.DisplayName).HasMaxLength(256);
+                b.Property(u => u.FirstName).HasMaxLength(100);
+                b.Property(u => u.LastName).HasMaxLength(100);
+                b.Property(u => u.CreatedAt).IsRequired().HasDefaultValueSql("CURRENT_TIMESTAMP");
             });
 
-            builder.Entity<ApplicationRole>(b =>
+            builder.Entity<Role>(b =>
             {
                 b.ToTable("Roles");
+                b.Property(r => r.Name).IsRequired().HasMaxLength(50);
+                b.HasIndex(r => r.Name).IsUnique();
+                b.Property(r => r.Description).HasMaxLength(200);
             });
 
-            builder.Entity<IdentityUserRole<Guid>>().ToTable("UserRoles");
+            builder.Entity<IdentityUserRole<Guid>>(b =>
+            {
+                b.ToTable("UserRoles");
+                b.HasKey(ur => new { ur.UserId, ur.RoleId });
+            });
+
             builder.Entity<IdentityUserClaim<Guid>>().ToTable("UserClaims");
             builder.Entity<IdentityUserLogin<Guid>>().ToTable("UserLogins");
             builder.Entity<IdentityRoleClaim<Guid>>().ToTable("RoleClaims");

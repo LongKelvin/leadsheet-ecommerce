@@ -20,7 +20,7 @@ namespace UserService.Infrastructure
                 options.UseOpenIddict();
             });
 
-            services.AddIdentity<ApplicationUser, ApplicationRole>()
+            services.AddIdentity<User, Role>()
                 .AddEntityFrameworkStores<UserDbContext>()
                 .AddDefaultTokenProviders();
 
