@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 
-using UserService.Application.Services.Interfaces;
+using UserService.Application.Interfaces;
 
 namespace UserService.Api.Controllers;
 

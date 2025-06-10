@@ -31,6 +31,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\UserService.Application\UserService.Application.csproj" />
+		<ProjectReference Include="..\UserService.Contracts\UserService.Contracts.csproj" />
 		<ProjectReference Include="..\UserService.Domain\UserService.Domain.csproj" />
 		<ProjectReference Include="..\UserService.Infrastructure\UserService.Infrastructure.csproj" />
 	</ItemGroup>

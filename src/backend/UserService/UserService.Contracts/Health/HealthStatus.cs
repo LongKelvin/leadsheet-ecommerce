@@ -1,8 +1,8 @@
 ﻿// Ignore Spelling: Dtos Dto
 
-namespace UserService.Application.Dtos
+namespace UserService.Contracts.Health
 {
-    public record HealthStatusDto(
+    public record HealthStatus(
     string Status,
     string Environment,
     string Database,
