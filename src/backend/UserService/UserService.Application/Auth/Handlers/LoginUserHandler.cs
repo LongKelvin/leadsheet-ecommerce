@@ -6,21 +6,18 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 
 using UserService.Application.Auth.Commands;
-using UserService.Application.Interfaces;
 using UserService.Contracts.Auth;
 using UserService.Domain.Entities;
 
 namespace UserService.Application.Auth.Handlers
 {
     public class LoginUserHandler(
-        SignInManager<User> signInManager,
-        UserManager<User> userManager,
-        ILogger<LoginUserHandler> logger,
-        ITokenService tokenService) : IRequestHandler<LoginUserCommand, AuthResponse>
+        SignInManager<ApplicationUser> signInManager,
+        UserManager<ApplicationUser> userManager,
+        ILogger<LoginUserHandler> logger) : IRequestHandler<LoginUserCommand, AuthResponse>
     {
-        private readonly SignInManager<User> _signInManager = signInManager;
-        private readonly UserManager<User> _userManager = userManager;
-        private readonly ITokenService _tokenService = tokenService;
+        private readonly SignInManager<ApplicationUser> _signInManager = signInManager;
+        private readonly UserManager<ApplicationUser> _userManager = userManager;
         private readonly ILogger<LoginUserHandler> _logger = logger;
 
         public async Task<AuthResponse> Handle(LoginUserCommand request, CancellationToken cancellationToken)
@@ -28,7 +25,7 @@ namespace UserService.Application.Auth.Handlers
             var user = await _userManager.FindByEmailAsync(request.Email);
             if (user == null)
             {
-                _logger.LogWarning("User is null. No user with email: {Email} found", request.Email);
+                _logger.LogWarning("ApplicationUser is null. No user with email: {Email} found", request.Email);
                 throw new ArgumentException("Invalid credentials");
             }
 
@@ -39,9 +36,11 @@ namespace UserService.Application.Auth.Handlers
                 throw new InvalidOperationException($"Invalid credentials for user: {request.Email}");
             }
 
-            var token = await _tokenService.GenerateTokenAsync(user);
+            //var token = await _tokenService.GenerateTokenAsync(user);
 
-            return new AuthResponse(token.AccessToken, token.ExpiresAt);
+            //return new AuthResponse(token.AccessToken, token.ExpiresAt);
+
+            return new AuthResponse("", DateTime.Now);
         }
     }
 }

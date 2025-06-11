@@ -6,7 +6,7 @@ using UserService.Domain.Entities;
 
 namespace UserService.Infrastructure.Persistence
 {
-    public class UserDbContext(DbContextOptions options) : IdentityDbContext<User, Role, Guid>(options)
+    public class UserDbContext(DbContextOptions options) : IdentityDbContext<ApplicationUser, Role, Guid>(options)
     {
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -16,7 +16,7 @@ namespace UserService.Infrastructure.Persistence
             builder.UseOpenIddict();
 
             // Customize Identity tables
-            builder.Entity<User>(b =>
+            builder.Entity<ApplicationUser>(b =>
             {
                 b.ToTable("Users");
                 b.Property(u => u.Email).IsRequired().HasMaxLength(256);

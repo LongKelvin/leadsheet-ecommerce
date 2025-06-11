@@ -5,9 +5,9 @@ using UserService.Domain.Entities;
 
 namespace UserService.Infrastructure.Data;
 
-public class DatabaseSeeder(UserManager<User> userManager, RoleManager<Role> roleManager, IConfiguration configuration)
+public class DatabaseSeeder(UserManager<ApplicationUser> userManager, RoleManager<Role> roleManager, IConfiguration configuration)
 {
-    private readonly UserManager<User> _userManager = userManager;
+    private readonly UserManager<ApplicationUser> _userManager = userManager;
     private readonly RoleManager<Role> _roleManager = roleManager;
     private readonly IConfiguration _configuration = configuration;
 
@@ -18,9 +18,9 @@ public class DatabaseSeeder(UserManager<User> userManager, RoleManager<Role> rol
         {
             new { Name = "Member", Description = "Basic user role" },
             new { Name = "PremiumMember", Description = "Premium user role with extra features" },
-            new { Name = "Seller", Description = "User role for selling products" },
+            new { Name = "Seller", Description = "ApplicationUser role for selling products" },
             new { Name = "Admin", Description = "Administrative role with full access" },
-            new { Name = "Artist", Description = "User role for content creators" }
+            new { Name = "Artist", Description = "ApplicationUser role for content creators" }
         };
 
         foreach (var role in roles)
@@ -42,7 +42,7 @@ public class DatabaseSeeder(UserManager<User> userManager, RoleManager<Role> rol
         var adminUser = await _userManager.FindByEmailAsync(adminEmail);
         if (adminUser == null)
         {
-            adminUser = new User
+            adminUser = new ApplicationUser
             {
                 UserName = adminEmail,
                 Email = adminEmail,
@@ -71,13 +71,13 @@ public class DatabaseSeeder(UserManager<User> userManager, RoleManager<Role> rol
         var testUser = await _userManager.FindByEmailAsync(testEmail);
         if (testUser == null)
         {
-            testUser = new User
+            testUser = new ApplicationUser
             {
                 UserName = testEmail,
                 Email = testEmail,
-                DisplayName = "Test User",
+                DisplayName = "Test ApplicationUser",
                 FirstName = "Test",
-                LastName = "User",
+                LastName = "ApplicationUser",
                 IsEmailVerified = true,
                 CreatedAt = DateTime.UtcNow
             };

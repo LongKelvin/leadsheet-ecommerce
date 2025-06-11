@@ -5,7 +5,6 @@ using MediatR;
 using Microsoft.AspNetCore.Identity;
 
 using UserService.Application.Auth.Commands;
-using UserService.Application.Interfaces;
 using UserService.Contracts.Auth;
 using UserService.Domain.Entities;
 
@@ -13,10 +12,10 @@ namespace UserService.Application.Auth.Handlers
 {
     public class RegisterUserHandler : IRequestHandler<RegisterUserCommand, AuthResponse>
     {
-        private readonly UserManager<User> _userManager;
+        private readonly UserManager<ApplicationUser> _userManager;
         private readonly ITokenService _tokenService;
 
-        public RegisterUserHandler(UserManager<User> userManager, ITokenService tokenService)
+        public RegisterUserHandler(UserManager<ApplicationUser> userManager, ITokenService tokenService)
         {
             _userManager = userManager;
             _tokenService = tokenService;
@@ -27,7 +26,7 @@ namespace UserService.Application.Auth.Handlers
             if (request.Password != request.ConfirmPassword)
                 throw new ArgumentException("Passwords do not match.");
 
-            var user = new User
+            var user = new ApplicationUser
             {
                 UserName = request.Email,
                 Email = request.Email,
@@ -42,7 +41,7 @@ namespace UserService.Application.Auth.Handlers
 
             if (!result.Succeeded)
             {
-                throw new InvalidOperationException($"User creation failed: {string.Join(", ", result.Errors.Select(e => e.Description))}");
+                throw new InvalidOperationException($"ApplicationUser creation failed: {string.Join(", ", result.Errors.Select(e => e.Description))}");
             }
 
             // Assign Member role

@@ -6,13 +6,13 @@
 
 //namespace UserService.Application.Services;
 
-//public class UserService(UserManager<User> userManager) : IUserService
+//public class UserService(UserManager<ApplicationUser> userManager) : IUserService
 //{
-//    private readonly UserManager<User> _userManager = userManager;
+//    private readonly UserManager<ApplicationUser> _userManager = userManager;
 
 //    public async Task<UserResponse> RegisterAsync(RegisterRequest request)
 //    {
-//        var user = new User
+//        var user = new ApplicationUser
 //        {
 //            UserName = request.Email,
 //            Email = request.Email,
@@ -26,7 +26,7 @@
 //        var result = await _userManager.CreateAsync(user, request.Password);
 //        if (!result.Succeeded)
 //        {
-//            throw new InvalidOperationException($"User creation failed: {string.Join(", ", result.Errors.Select(e => e.Description))}");
+//            throw new InvalidOperationException($"ApplicationUser creation failed: {string.Join(", ", result.Errors.Select(e => e.Description))}");
 //        }
 
 //        // Assign Member role

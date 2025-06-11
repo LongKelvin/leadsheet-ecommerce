@@ -38,7 +38,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApiDocument(config =>
 {
-    config.Title = "User Service API";
+    config.Title = "ApplicationUser Service API";
     config.Version = "v1";
 });
 

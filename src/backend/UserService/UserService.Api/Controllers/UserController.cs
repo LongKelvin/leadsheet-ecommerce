@@ -11,7 +11,7 @@ namespace UserService.Api.Controllers
         [HttpGet]
         public IActionResult GetUsers()
         {
-            return Ok(new[] { "User A", "User B" });
+            return Ok(new[] { "ApplicationUser A", "ApplicationUser B" });
         }
     }
 }

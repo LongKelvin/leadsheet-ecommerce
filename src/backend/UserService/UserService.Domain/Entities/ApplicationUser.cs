@@ -2,7 +2,7 @@
 
 namespace UserService.Domain.Entities
 {
-    public class User : IdentityUser<Guid>
+    public class ApplicationUser : IdentityUser<Guid>
     {
         public string? DisplayName { get; set; }
 
@@ -10,6 +10,9 @@ namespace UserService.Domain.Entities
         public string? LastName { get; set; }
         public bool IsEmailVerified { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime? LastLoginAt { get; set; }
+        public string? RefreshToken { get; set; }
+        public DateTime? RefreshTokenExpiryTime { get; set; }
 
     }
 }
