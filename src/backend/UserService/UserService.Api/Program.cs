@@ -31,6 +31,14 @@ builder.Configuration["ConnectionStrings:UserDbContext"] = connectionString;
 // Add Infrastructure (Identity + OpenIddict + DB context)
 builder.Services.AddInfrastructure(builder.Configuration);
 
+//builder.Services.AddAuthorization(options =>
+//{
+//    options.AddPolicy("SelfOrAdmin", policy =>
+//        policy.RequireAssertion(context =>
+//            context.User.HasClaim("sub", context.Resource.ToString()!) ||
+//            context.User.IsInRole("Admin")));
+//});
+
 // Register application services
 builder.Services.AddApplicationServices();
 

@@ -7,6 +7,8 @@ using UserService.Domain.Entities;
 using UserService.Infrastructure.Data;
 using UserService.Infrastructure.OpenIddict;
 using UserService.Infrastructure.Persistence;
+using UserService.Infrastructure.Services;
+using UserService.Infrastructure.Services.Interfaces;
 
 namespace UserService.Infrastructure
 {
@@ -46,6 +48,7 @@ namespace UserService.Infrastructure
 
             // Register DatabaseSeeder
             services.AddScoped<DatabaseSeeder>();
+            services.AddScoped<IEmailService,EmailService>();
 
             return services;
         }

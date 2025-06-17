@@ -2,5 +2,5 @@
 
 namespace UserService.Contracts.Auth
 {
-    public record AuthResponse(bool Success, string? Error = null);
+    public record AuthResponse(bool Success, List<string>? Error = null);
 }
