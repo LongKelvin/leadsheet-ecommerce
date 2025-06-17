@@ -40,11 +40,11 @@ namespace UserService.UnitTests.Application.Auth.Handlers
                  "user"
             );
             var user = new ApplicationUser { Id = Guid.NewGuid(), UserName = command.DisplayName, Email = command.Email };
-            _userManagerMock.Setup(x => x.CreateAsync(It.IsAny<ApplicationUser>(), command.Password))
+            _userManagerMock.Setup(x => x.CreateAsync(user, command.Password))
                 .ReturnsAsync(IdentityResult.Success);
 
             // Act
-            Contracts.Auth.AuthResponse? result = await _handler.Handle(command, CancellationToken.None);
+            var result = await _handler.Handle(command, CancellationToken.None);
 
             // Assert
             result.Success.Should().BeTrue();
@@ -66,7 +66,7 @@ namespace UserService.UnitTests.Application.Auth.Handlers
              );
             var errors = new List<IdentityError> { new() { Description = "Invalid email format" } };
             _userManagerMock.Setup(x => x.CreateAsync(It.IsAny<ApplicationUser>(), command.Password))
-                .ReturnsAsync(IdentityResult.Failed(errors.ToArray()));
+                .ReturnsAsync(IdentityResult.Failed([.. errors]));
 
             await Assert.ThrowsAsync<InvalidOperationException>(() => _handler.Handle(command, CancellationToken.None));
         }
@@ -86,7 +86,7 @@ namespace UserService.UnitTests.Application.Auth.Handlers
            );
             var errors = new List<IdentityError> { new() { Description = "Username already exists" } };
             _userManagerMock.Setup(x => x.CreateAsync(It.IsAny<ApplicationUser>(), command.Password))
-                .ReturnsAsync(IdentityResult.Failed(errors.ToArray()));
+                .ReturnsAsync(IdentityResult.Failed([.. errors]));
 
             // Act
             await Assert.ThrowsAsync<InvalidOperationException>(() => _handler.Handle(command, CancellationToken.None));
@@ -96,7 +96,7 @@ namespace UserService.UnitTests.Application.Auth.Handlers
         public async Task Handle_NullCommand_ThrowsArgumentNullException()
         {
             // Act & Assert
-            await Assert.ThrowsAsync<NullReferenceException>(() => _handler.Handle(null, CancellationToken.None));
+            await Assert.ThrowsAsync<NullReferenceException>(() => _handler.Handle(null!, CancellationToken.None));
         }
 
         [Fact]
@@ -114,7 +114,7 @@ namespace UserService.UnitTests.Application.Auth.Handlers
           );
             var errors = new List<IdentityError> { new() { Description = "Username is required" } };
             _userManagerMock.Setup(x => x.CreateAsync(It.IsAny<ApplicationUser>(), command.Password))
-                .ReturnsAsync(IdentityResult.Failed(errors.ToArray()));
+                .ReturnsAsync(IdentityResult.Failed([.. errors]));
 
             await Assert.ThrowsAsync<InvalidOperationException>(() => _handler.Handle(command, CancellationToken.None));
         }
