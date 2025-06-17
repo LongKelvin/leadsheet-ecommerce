@@ -6,6 +6,9 @@ COPY ["UserService.Api/UserService.Api.csproj", "UserService.Api/"]
 COPY ["UserService.Infrastructure/UserService.Infrastructure.csproj", "UserService.Infrastructure/"]
 COPY ["UserService.Application/UserService.Application.csproj", "UserService.Application/"]
 COPY ["UserService.Domain/UserService.Domain.csproj", "UserService.Domain/"]
+COPY ["UserService.Contracts/UserService.Contracts.csproj", "UserService.Contracts/"]
+
+# Restore dependencies
 WORKDIR "/src/UserService.Api"
 RUN dotnet restore "UserService.Api.csproj"
 WORKDIR "/src"
@@ -13,6 +16,9 @@ COPY ["UserService.Api", "UserService.Api/"]
 COPY ["UserService.Infrastructure", "UserService.Infrastructure/"]
 COPY ["UserService.Application", "UserService.Application/"]
 COPY ["UserService.Domain", "UserService.Domain/"]
+COPY ["UserService.Contracts", "UserService.Contracts/"]
+
+# Build the application
 WORKDIR "/src/UserService.Api"
 RUN dotnet build "UserService.Api.csproj" -c Release -o /app/build
 
