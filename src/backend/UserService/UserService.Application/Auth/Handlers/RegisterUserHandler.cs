@@ -29,11 +29,12 @@ public class RegisterUserHandler(
             CreatedAt = DateTime.UtcNow
         };
 
-        var result = await _userManager.CreateAsync(user, request.Password);
+        var result = await _userManager.CreateAsync(user, request.Password) ?? throw new InvalidOperationException($"Registration failed, result is null");
+
         if (!result.Succeeded)
         {
             var errors = string.Join("; ", result.Errors.Select(e => e.Description));
-            _logger.LogWarning("User registration failed for email {Email}: {Errors}", request.Email, errors);
+            _logger.LogWarning("User registration failed for email {Email}: {Errors}", request!.Email, errors);
             throw new InvalidOperationException($"Registration failed: {errors}");
         }
 
