@@ -2,5 +2,5 @@
 
 namespace UserService.Contracts.Auth
 {
-    public record AuthResponse(string AccessToken, DateTime ExpiresAt);
+    public record AuthResponse(bool Success, string? Error = null);
 }

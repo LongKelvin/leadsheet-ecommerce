@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using UserService.Application;
 using UserService.Infrastructure;
 using UserService.Infrastructure.Data;
+using UserService.Infrastructure.OpenIddict;
 using UserService.Infrastructure.Persistence;
 
 var rootPath = Directory.GetParent(Directory.GetCurrentDirectory())!.FullName;
@@ -75,5 +76,10 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+
+using (var scope = app.Services.CreateScope())
+{
+    await ApplicationDescriptor.SeedClientsAsync(scope.ServiceProvider);
+}
 
 await app.RunAsync();

@@ -37,12 +37,12 @@ namespace UserService.Infrastructure
             services.AddOpenIddictConfiguration(configuration);
 
             // Add external authentication
-            services.AddAuthentication()
-                .AddGoogle(options =>
-                {
-                    options.ClientId = configuration["Authentication:Google:ClientId"]!;
-                    options.ClientSecret = configuration["Authentication:Google:ClientSecret"]!;
-                });
+            //services.AddAuthentication()
+            //    .AddGoogle(options =>
+            //    {
+            //        options.ClientId = configuration["Authentication:Google:ClientId"]!;
+            //        options.ClientSecret = configuration["Authentication:Google:ClientSecret"]!;
+            //    });
 
             // Register DatabaseSeeder
             services.AddScoped<DatabaseSeeder>();

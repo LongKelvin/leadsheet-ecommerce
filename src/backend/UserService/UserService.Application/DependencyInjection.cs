@@ -9,6 +9,7 @@ public static class DependencyInjection
         // Register your services here
         //services.AddScoped<IUserService, Services.UserService>();
         //services.AddScoped<IHealthCheckService, Services.HealthCheckService>();
+        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly));
 
         return services;
     }
