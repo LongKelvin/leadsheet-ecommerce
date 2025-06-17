@@ -1,0 +1,122 @@
+﻿// Ignore Spelling: Auth
+
+using FluentAssertions;
+
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
+
+using Moq;
+
+using UserService.Application.Auth.Commands;
+using UserService.Application.Auth.Handlers;
+using UserService.Domain.Entities;
+
+namespace UserService.UnitTests.Application.Auth.Handlers
+{
+    public class RegisterUserHandlerTests
+    {
+        private readonly Mock<UserManager<ApplicationUser>> _userManagerMock;
+        private readonly RegisterUserHandler _handler;
+        private readonly Mock<ILogger<RegisterUserHandler>> _loggerMock;
+
+        public RegisterUserHandlerTests()
+        {
+            _loggerMock = SetupHelper.CreateLoggerMock<RegisterUserHandler>();
+            _userManagerMock = SetupHelper.CreateUserManagerMock();
+            _handler = new RegisterUserHandler(_userManagerMock.Object, _loggerMock.Object);
+        }
+
+        [Fact]
+        public async Task Handle_ValidCommand_ReturnsSuccessResponse()
+        {
+            // Arrange
+            var command = new RegisterUserCommand
+            (
+                 "test@leadsheet.com",
+                 "Test@123",
+                 "Test@123",
+                 "testuser",
+                 "test",
+                 "user"
+            );
+            var user = new ApplicationUser { Id = Guid.NewGuid(), UserName = command.DisplayName, Email = command.Email };
+            _userManagerMock.Setup(x => x.CreateAsync(It.IsAny<ApplicationUser>(), command.Password))
+                .ReturnsAsync(IdentityResult.Success);
+
+            // Act
+            Contracts.Auth.AuthResponse? result = await _handler.Handle(command, CancellationToken.None);
+
+            // Assert
+            result.Success.Should().BeTrue();
+            result.Error.Should().BeNullOrEmpty();
+        }
+
+        [Fact]
+        public async Task Handle_InvalidEmail_ReturnsFailureResponse()
+        {
+            // Arrange
+            var command = new RegisterUserCommand
+             (
+                  "test_invalid_email_com",
+                  "Test@123",
+                  "Test@123",
+                  "testuser",
+                  "test",
+                  "user"
+             );
+            var errors = new List<IdentityError> { new() { Description = "Invalid email format" } };
+            _userManagerMock.Setup(x => x.CreateAsync(It.IsAny<ApplicationUser>(), command.Password))
+                .ReturnsAsync(IdentityResult.Failed(errors.ToArray()));
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _handler.Handle(command, CancellationToken.None));
+        }
+
+        [Fact]
+        public async Task Handle_DuplicateUsername_ReturnsFailureResponse()
+        {
+            // Arrange
+            var command = new RegisterUserCommand
+           (
+                "test@leadsheet.com",
+                "Test@123",
+                "Test@123",
+                "testuser",
+                "test",
+                "user"
+           );
+            var errors = new List<IdentityError> { new() { Description = "Username already exists" } };
+            _userManagerMock.Setup(x => x.CreateAsync(It.IsAny<ApplicationUser>(), command.Password))
+                .ReturnsAsync(IdentityResult.Failed(errors.ToArray()));
+
+            // Act
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _handler.Handle(command, CancellationToken.None));
+        }
+
+        [Fact]
+        public async Task Handle_NullCommand_ThrowsArgumentNullException()
+        {
+            // Act & Assert
+            await Assert.ThrowsAsync<NullReferenceException>(() => _handler.Handle(null, CancellationToken.None));
+        }
+
+        [Fact]
+        public async Task Handle_EmptyUsername_ReturnsFailureResponse()
+        {
+            // Arrange
+            var command = new RegisterUserCommand
+          (
+               "",
+               "Test@123",
+               "Test@123",
+               "testuser",
+               "test",
+               "user"
+          );
+            var errors = new List<IdentityError> { new() { Description = "Username is required" } };
+            _userManagerMock.Setup(x => x.CreateAsync(It.IsAny<ApplicationUser>(), command.Password))
+                .ReturnsAsync(IdentityResult.Failed(errors.ToArray()));
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _handler.Handle(command, CancellationToken.None));
+        }
+    }
+}

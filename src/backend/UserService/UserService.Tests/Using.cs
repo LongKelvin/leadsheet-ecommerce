@@ -1,6 +1,6 @@
 ﻿namespace UserService.Tests;
 
-public class UnitTest1
+public class Using
 {
     [Fact]
     public void Test1()

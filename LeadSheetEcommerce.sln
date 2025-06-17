@@ -17,7 +17,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UserService.Infrastructure"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UserService.Domain", "src\backend\UserService\UserService.Domain\UserService.Domain.csproj", "{BEF586B2-3A23-45AB-93A7-C451594949F1}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UserService.Tests", "src\backend\UserService\UserService.Tests\UserService.Tests.csproj", "{4783528C-DA29-4FD5-B71A-F38B08E0A0F8}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UserService.UnitTests", "src\backend\UserService\UserService.Tests\UserService.UnitTests.csproj", "{4783528C-DA29-4FD5-B71A-F38B08E0A0F8}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "LeadService", "LeadService", "{AAED585F-BA89-0F32-5B6D-04B669BA71B5}"
 EndProject
