@@ -3,12 +3,15 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
+using Polly;
+
+using UserService.Application.Interfaces;
+using UserService.Contracts.Auth.Email;
 using UserService.Domain.Entities;
 using UserService.Infrastructure.Data;
 using UserService.Infrastructure.OpenIddict;
 using UserService.Infrastructure.Persistence;
 using UserService.Infrastructure.Services;
-using UserService.Infrastructure.Services.Interfaces;
 
 namespace UserService.Infrastructure
 {
@@ -48,9 +51,40 @@ namespace UserService.Infrastructure
 
             // Register DatabaseSeeder
             services.AddScoped<DatabaseSeeder>();
-            services.AddScoped<IEmailService,EmailService>();
+
+            // Register service DI
+            services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
+            services.Configure<EmailFrontendOptions>(configuration.GetSection("Frontend"));
+
+
+            //services.AddScoped<IEmailService>(sp =>
+            //{
+            //    IEmailService? emailService = (IEmailService?)sp.GetRequiredService<EmailService>();
+            //    return new PollyEmailService(emailService);
+            //});
+            //services.AddScoped<EmailService>();
+
+            services.AddScoped<IEmailService, EmailService>();
 
             return services;
+        }
+
+        public class PollyEmailService(IEmailService inner) : IEmailService
+        {
+            private readonly IEmailService _inner = inner;
+            private readonly IAsyncPolicy _retryPolicy = Policy
+                .Handle<Exception>()
+                .WaitAndRetryAsync(3, retryAttempt => TimeSpan.FromSeconds(Math.Pow(2, retryAttempt)));
+
+            public async Task SendEmailAsync(string to, string subject, string body)
+            {
+                await _retryPolicy.ExecuteAsync(() => _inner.SendEmailAsync(to, subject, body));
+            }
+
+            public async Task SendVerificationEmailAsync(string to, string displayName, string verificationLink)
+            {
+                await _retryPolicy.ExecuteAsync(() => _inner.SendVerificationEmailAsync(to, displayName, verificationLink));
+            }
         }
     }
 }

@@ -1,12 +1,14 @@
+// Ignore Spelling: Auth
+
 using MediatR;
 
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 
 using UserService.Application.Auth.Commands;
+using UserService.Application.Interfaces;
 using UserService.Contracts.Auth;
 using UserService.Domain.Entities;
-using UserService.Infrastructure.Services.Interfaces;
 
 namespace UserService.Application.Auth.Handlers
 {

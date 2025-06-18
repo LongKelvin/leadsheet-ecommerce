@@ -2,6 +2,7 @@
 
 using MediatR;
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 using UserService.Application.Auth.Commands;
@@ -38,5 +39,14 @@ public class AuthController(IMediator mediator) : ControllerBase
         var command = new LoginUserCommand(request.EmailOrUserName, request.Password);
         var result = await _mediator.Send(command);
         return Ok(result);
+    }
+
+    [HttpPost("confirm-email")]
+    [AllowAnonymous]
+    public async Task<ActionResult<AuthResponse>> ConfirmEmail([FromBody] ConfirmEmailRequest request)
+    {
+        var command = new ConfirmEmailCommand(request.UserId, request.Token);
+        var result = await _mediator.Send(command);
+        return result.Success ? Ok(result) : BadRequest(result);
     }
 }

@@ -4,11 +4,14 @@ using FluentAssertions;
 
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using Moq;
 
 using UserService.Application.Auth.Commands;
 using UserService.Application.Auth.Handlers;
+using UserService.Application.Interfaces;
+using UserService.Contracts.Auth.Email;
 using UserService.Domain.Entities;
 
 namespace UserService.UnitTests.Application.Auth.Handlers
@@ -18,12 +21,18 @@ namespace UserService.UnitTests.Application.Auth.Handlers
         private readonly Mock<UserManager<ApplicationUser>> _userManagerMock;
         private readonly RegisterUserHandler _handler;
         private readonly Mock<ILogger<RegisterUserHandler>> _loggerMock;
+        private readonly Mock<IEmailService> _emailServiceMock;
+        private readonly Mock<IOptions<EmailFrontendOptions>> _frontendOptionsMock;
 
         public RegisterUserHandlerTests()
         {
             _loggerMock = SetupHelper.CreateLoggerMock<RegisterUserHandler>();
+            _emailServiceMock = new Mock<IEmailService>();
             _userManagerMock = SetupHelper.CreateUserManagerMock();
-            _handler = new RegisterUserHandler(_userManagerMock.Object, _loggerMock.Object);
+            _frontendOptionsMock = new Mock<IOptions<EmailFrontendOptions>>();
+
+
+            _handler = new RegisterUserHandler(_userManagerMock.Object, _emailServiceMock.Object, _frontendOptionsMock.Object, _loggerMock.Object);
         }
 
         [Fact]
