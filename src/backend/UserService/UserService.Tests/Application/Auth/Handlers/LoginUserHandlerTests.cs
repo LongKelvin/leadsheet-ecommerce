@@ -35,8 +35,8 @@ namespace UserService.UnitTests.Application.Auth.Handlers
             {
                 // Arrange
                 var command = new LoginUserCommand("test@leadsheet.com", "Test@123");
-                var user = new ApplicationUser { Id = Guid.NewGuid(), Email = command.Email };
-                _userManagerMock.Setup(x => x.FindByEmailAsync(command.Email)).ReturnsAsync(user);
+                var user = new ApplicationUser { Id = Guid.NewGuid(), Email = command.EmailOrUserName };
+                _userManagerMock.Setup(x => x.FindByEmailAsync(command.EmailOrUserName)).ReturnsAsync(user);
                 _signInManagerMock.Setup(x => x.CheckPasswordSignInAsync(user, command.Password, false))
                     .ReturnsAsync(SignInResult.Success);
                 _userManagerMock.Setup(x => x.UpdateAsync(user)).ReturnsAsync(IdentityResult.Success);
@@ -53,7 +53,7 @@ namespace UserService.UnitTests.Application.Auth.Handlers
             {
                 // Arrange
                 var command = new LoginUserCommand("invalid@leadsheet.com", "Test@123");
-                _userManagerMock.Setup(x => x.FindByEmailAsync(command.Email)).ReturnsAsync((ApplicationUser)null!);
+                _userManagerMock.Setup(x => x.FindByEmailAsync(command.EmailOrUserName)).ReturnsAsync((ApplicationUser)null!);
 
                 // Act & Assert
                 await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _handler.Handle(command, CancellationToken.None));
@@ -64,8 +64,8 @@ namespace UserService.UnitTests.Application.Auth.Handlers
             {
                 // Arrange
                 var command = new LoginUserCommand("test@leadsheet.com", "Wrong@123");
-                var user = new ApplicationUser { Id = Guid.NewGuid(), Email = command.Email };
-                _userManagerMock.Setup(x => x.FindByEmailAsync(command.Email)).ReturnsAsync(user);
+                var user = new ApplicationUser { Id = Guid.NewGuid(), Email = command.EmailOrUserName };
+                _userManagerMock.Setup(x => x.FindByEmailAsync(command.EmailOrUserName)).ReturnsAsync(user);
                 _signInManagerMock.Setup(x => x.CheckPasswordSignInAsync(user, command.Password, false))
                     .ReturnsAsync(SignInResult.Failed);
 
@@ -78,8 +78,8 @@ namespace UserService.UnitTests.Application.Auth.Handlers
             {
                 // Arrange
                 var command = new LoginUserCommand("test@leadsheet.com", "Test@123");
-                var user = new ApplicationUser { Id = Guid.NewGuid(), Email = command.Email };
-                _userManagerMock.Setup(x => x.FindByEmailAsync(command.Email)).ReturnsAsync(user);
+                var user = new ApplicationUser { Id = Guid.NewGuid(), Email = command.EmailOrUserName };
+                _userManagerMock.Setup(x => x.FindByEmailAsync(command.EmailOrUserName)).ReturnsAsync(user);
                 _signInManagerMock.Setup(x => x.CheckPasswordSignInAsync(user, command.Password, false))
                     .ReturnsAsync(SignInResult.Success);
                 _userManagerMock.Setup(x => x.UpdateAsync(user)).ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "Update failed" }));
@@ -100,7 +100,7 @@ namespace UserService.UnitTests.Application.Auth.Handlers
             {
                 // Arrange
                 var command = new LoginUserCommand("", "Test@123");
-                _userManagerMock.Setup(x => x.FindByEmailAsync(command.Email)).ReturnsAsync((ApplicationUser)null!);
+                _userManagerMock.Setup(x => x.FindByEmailAsync(command.EmailOrUserName)).ReturnsAsync((ApplicationUser)null!);
 
                 // Act & Assert
                 await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _handler.Handle(command, CancellationToken.None));

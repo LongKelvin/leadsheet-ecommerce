@@ -8,7 +8,8 @@ namespace UserService.Contracts.Auth
         [Required, EmailAddress, StringLength(256)] string Email,
         [Required, StringLength(100, MinimumLength = 8)] string Password,
         [Required, StringLength(100, MinimumLength = 8)] string ConfirmPassword,
-        [StringLength(256)] string? DisplayName,
+        [Required] string UserName,
+        string? DisplayName,
         [StringLength(100)] string? FirstName,
         [StringLength(100)] string? LastName
     );

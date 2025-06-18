@@ -21,9 +21,10 @@ public class AuthController(IMediator mediator) : ControllerBase
     {
         var command = new RegisterUserCommand(
             request.Email,
+            request.UserName,
             request.Password,
             request.ConfirmPassword,
-            request.DisplayName!,
+            request.DisplayName,
             request.FirstName!,
             request.LastName!);
 
@@ -34,7 +35,7 @@ public class AuthController(IMediator mediator) : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
-        var command = new LoginUserCommand(request.Email, request.Password);
+        var command = new LoginUserCommand(request.EmailOrUserName, request.Password);
         var result = await _mediator.Send(command);
         return Ok(result);
     }

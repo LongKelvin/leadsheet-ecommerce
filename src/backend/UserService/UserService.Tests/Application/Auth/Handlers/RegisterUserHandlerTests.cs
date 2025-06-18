@@ -33,6 +33,7 @@ namespace UserService.UnitTests.Application.Auth.Handlers
             var command = new RegisterUserCommand
             (
                  "test@leadsheet.com",
+                 "testuser",
                  "Test@123",
                  "Test@123",
                  "testuser",
@@ -58,6 +59,7 @@ namespace UserService.UnitTests.Application.Auth.Handlers
             var command = new RegisterUserCommand
              (
                   "test_invalid_email_com",
+                  "testuser",
                   "Test@123",
                   "Test@123",
                   "testuser",
@@ -78,6 +80,7 @@ namespace UserService.UnitTests.Application.Auth.Handlers
             var command = new RegisterUserCommand
            (
                 "test@leadsheet.com",
+                "testuser",
                 "Test@123",
                 "Test@123",
                 "testuser",
@@ -106,6 +109,7 @@ namespace UserService.UnitTests.Application.Auth.Handlers
             var command = new RegisterUserCommand
           (
                "",
+               " ",
                "Test@123",
                "Test@123",
                "testuser",
