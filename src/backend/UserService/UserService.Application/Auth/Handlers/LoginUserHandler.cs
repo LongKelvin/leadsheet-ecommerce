@@ -20,7 +20,8 @@ public class LoginUserHandler(
 
     public async Task<AuthResponse> Handle(LoginUserCommand request, CancellationToken cancellationToken)
     {
-        var user = await _userManager.FindByEmailAsync(request.Email);
+        var user = await _userManager.FindByNameAsync(request.Email)
+                   ?? await _userManager.FindByEmailAsync(request.Email);
         if (user == null)
         {
             _logger.LogWarning("Login attempt failed for email {Email}: User not found", request.Email);
