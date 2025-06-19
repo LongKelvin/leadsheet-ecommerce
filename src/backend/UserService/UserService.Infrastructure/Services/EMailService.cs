@@ -16,6 +16,7 @@ namespace UserService.Infrastructure.Services
     {
         private readonly EmailSettings _settings = emailOptions.Value;
         private readonly ILogger<EmailService> _logger = logger;
+
         private readonly IRazorLightEngine _razorEngine = new RazorLightEngineBuilder()
             .UseFileSystemProject(GetEmailTemplatesPath())
             .UseMemoryCachingProvider()
@@ -87,7 +88,6 @@ namespace UserService.Infrastructure.Services
             return message;
         }
 
-
         public async Task SendEmailAsync(string to, string subject, string body)
         {
             await SendEmail(to, subject, body);
@@ -117,6 +117,58 @@ namespace UserService.Infrastructure.Services
                 throw;
             }
         }
-    }
 
+        public async Task SendPasswordResetEmailAsync(string to, string displayName, string resetPasswordLink)
+        {
+            var model = new EmailTemplateModel
+            {
+                DisplayName = displayName,
+                VerificationLink = resetPasswordLink
+            };
+
+            string htmlBody;
+            try
+            {
+                htmlBody = await _razorEngine.CompileRenderAsync("ResetPasswordEmail.cshtml", model);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to render email template 'ResetPasswordEmail.cshtml' for user {Email}", to);
+
+                // Fallback hardcoded HTML content for password reset
+                htmlBody = $@"
+                    <html>
+                        <body style=""font-family: Arial, sans-serif; line-height: 1.5; background-color: #f4f4f4; padding: 20px;"">
+                            <div style=""max-width: 600px; margin: auto; background-color: #ffffff; padding: 30px; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"">
+                                <h2 style=""color: #2d3748;"">Hello {displayName},</h2>
+                                <p style=""color: #333;"">We received a request to reset your password for your Lead Sheet E-Commerce account.</p>
+                                <p style=""color: #333;"">Click the link below to set a new password:</p>
+                                <p><a href=""{resetPasswordLink}"" style=""color: #3182ce;"">Reset Your Password</a></p>
+                                <p style=""font-size: 14px; color: #666;"">If you did not request this, you can safely ignore this email.</p>
+                                <hr style=""margin: 30px 0;"" />
+                                <p style=""font-size: 12px; color: #999;"">This is an automated message. Please do not reply.</p>
+                            </div>
+                        </body>
+                    </html>";
+            }
+
+            var message = BuildEmailMessage(to, "Reset Your Password - Lead Sheet E-Commerce", htmlBody);
+
+            using var client = new SmtpClient();
+            try
+            {
+                await client.ConnectAsync(_settings.SmtpHost, _settings.SmtpPort, MailKit.Security.SecureSocketOptions.StartTls);
+                await client.AuthenticateAsync(_settings.SmtpUsername, _settings.SmtpPassword);
+                await client.SendAsync(message);
+                await client.DisconnectAsync(true);
+
+                _logger.LogInformation("Verification email successfully sent to {Email}", to);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "SMTP failure: Could not send verification email to {Email}", to);
+                throw;
+            }
+        }
+    }
 }

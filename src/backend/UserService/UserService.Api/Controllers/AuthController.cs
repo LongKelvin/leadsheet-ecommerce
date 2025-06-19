@@ -5,6 +5,8 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+using OpenIddict.Abstractions;
+
 using UserService.Application.Auth.Commands;
 using UserService.Contracts.Auth;
 
@@ -47,6 +49,33 @@ public class AuthController(IMediator mediator) : ControllerBase
     {
         var command = new ConfirmEmailCommand(request.UserId, request.Token);
         var result = await _mediator.Send(command);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    [HttpPost("change-password")]
+    [Authorize]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordCommand cmd)
+    {
+        var userId = User.FindFirst(OpenIddictConstants.Claims.Subject)?.Value;
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized(AuthResponse<string>.Fail("Unauthorized", "User not authenticated"));
+
+        cmd.UserId = userId;
+        var result = await mediator.Send(cmd);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    [HttpPost("request-password-reset")]
+    public async Task<IActionResult> RequestReset([FromBody] RequestPasswordResetCommand cmd)
+    {
+        var result = await mediator.Send(cmd);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordCommand cmd)
+    {
+        var result = await mediator.Send(cmd);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 }

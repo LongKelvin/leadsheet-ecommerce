@@ -18,9 +18,10 @@ namespace UserService.Contracts.Auth
 
         public static AuthResponse Fail(List<string> errors) => new() { Success = false, Errors = errors };
 
+        public static AuthResponse Ok(string msg) => new() { Success = true, Messages = [msg] };
 
-        public static AuthResponse Ok(string msg) => new AuthResponse() { Success = true, Messages = [msg] };
         public static AuthResponse Ok(List<string> msgs) => new() { Success = true, Messages = [.. msgs] };
+
         public static AuthResponse Ok(string accessToken, string? refreshToken, int expiresIn, UserProfileResponse user) =>
             new()
             {
@@ -30,5 +31,31 @@ namespace UserService.Contracts.Auth
                 ExpiresIn = expiresIn,
                 User = user
             };
+    }
+
+    public class AuthResponse<T>
+    {
+        public bool Success { get; set; }
+        public T? Data { get; set; }
+        public AuthError? Error { get; set; }
+        public List<string>? Messages { get; set; }
+
+        public static AuthResponse<T> Ok(string msg) => new() { Success = true, Messages = [msg] };
+
+        public static AuthResponse<T> Ok(List<string> msgs) => new() { Success = true, Messages = [.. msgs] };
+
+        public static AuthResponse<T> Ok(T data) => new() { Success = true, Data = data };
+
+        public static AuthResponse<T> Fail(string code, string desc) => new()
+        {
+            Success = false,
+            Error = new AuthError { Code = code, Description = desc }
+        };
+    }
+
+    public class AuthError
+    {
+        public string Code { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
     }
 }
