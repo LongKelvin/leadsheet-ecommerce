@@ -27,7 +27,7 @@ namespace UserService.UnitTests.Application.Auth.Handlers
                 _userManagerMock = SetupHelper.CreateUserManagerMock();
                 _signInManagerMock = SetupHelper.CreateSignInManagerMock(_userManagerMock);
                 _loggerMock = SetupHelper.CreateLoggerMock<LoginUserHandler>();
-                _handler = new LoginUserHandler(_userManagerMock.Object, _signInManagerMock.Object, _loggerMock.Object);
+                _handler = new LoginUserHandler(_userManagerMock.Object, _loggerMock.Object);
             }
 
             [Fact]

@@ -62,6 +62,6 @@ public class RegisterUserHandler(
         }
 
         _logger.LogInformation("Successfully registered user {Email}", request.Email);
-        return new AuthResponse(true, ["Please verify your email to complete registration."]);
+        return AuthResponse.Ok("Please verify your email to complete registration.");
     }
 }

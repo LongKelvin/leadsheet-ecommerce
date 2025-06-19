@@ -11,28 +11,20 @@ namespace UserService.Application.Auth.Handlers;
 
 public class LoginUserHandler(
     UserManager<ApplicationUser> userManager,
-    SignInManager<ApplicationUser> signInManager,
     ILogger<LoginUserHandler> logger) : IRequestHandler<LoginUserCommand, AuthResponse>
 {
     private readonly UserManager<ApplicationUser> _userManager = userManager;
-    private readonly SignInManager<ApplicationUser> _signInManager = signInManager;
     private readonly ILogger<LoginUserHandler> _logger = logger;
 
     public async Task<AuthResponse> Handle(LoginUserCommand request, CancellationToken cancellationToken)
     {
         var user = await _userManager.FindByNameAsync(request.EmailOrUserName)
                    ?? await _userManager.FindByEmailAsync(request.EmailOrUserName);
-        if (user == null)
-        {
-            _logger.LogWarning("Login attempt failed for email {Email}: User not found", request.EmailOrUserName);
-            throw new UnauthorizedAccessException("Invalid email or password");
-        }
 
-        var result = await _signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: false);
-        if (!result.Succeeded)
+        if (user == null || !await _userManager.CheckPasswordAsync(user, request.Password))
         {
-            _logger.LogWarning("Login attempt failed for email {Email}: Invalid password", request.EmailOrUserName);
-            throw new UnauthorizedAccessException("Invalid email or password");
+            _logger.LogWarning("Login failed for {User}", request.EmailOrUserName);
+            return AuthResponse.Fail("Invalid email or password.");
         }
 
         user.LastLoginAt = DateTime.UtcNow;
@@ -40,11 +32,24 @@ public class LoginUserHandler(
 
         if (!updateResult.Succeeded)
         {
-            _logger.LogError("Failed to update user {Email} with last login time", request.EmailOrUserName);
-            throw new InvalidOperationException("Failed to process login");
+            _logger.LogError("Failed to update user {User} login time", user.UserName);
+            return AuthResponse.Fail("Could not update user info");
         }
 
-        _logger.LogInformation("User {Email} logged in successfully", request.EmailOrUserName);
-        return new AuthResponse(true);
+        return new AuthResponse
+        {
+            Success = true,
+            User = new UserProfileResponse
+            (
+                 user.Id.ToString(),
+                 user.Email!,
+                user.UserName!,
+                user.FirstName!,
+                 user.LastName!,
+                 user.LastName!,
+                user.LastLoginAt ?? DateTime.UtcNow
+            )
+        };
     }
+
 }

@@ -8,7 +8,9 @@ using Microsoft.AspNetCore.Mvc;
 using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 
+using UserService.Api.Extensions.StringExtensions;
 using UserService.Application.Auth.Commands;
+using UserService.Contracts.Auth.Token;
 using UserService.Domain.Entities;
 
 namespace UserService.Api.Controllers;
@@ -46,26 +48,44 @@ public class ConnectController(
     private async Task<IActionResult> HandlePasswordFlow(OpenIddictRequest request)
     {
         var loginCommand = new LoginUserCommand(request.Username!, request.Password!);
+
         try
         {
             var loginResult = await _mediator.Send(loginCommand);
             if (!loginResult.Success)
             {
-                return BadRequest(loginResult.Error);
+                var properties = new AuthenticationProperties(new Dictionary<string, string?>
+                {
+                    [OpenIddictServerAspNetCoreConstants.Properties.Error] = OpenIddictConstants.Errors.InvalidGrant,
+                    [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = loginResult!.Errors!.ToSingleString()
+                });
+
+                return Forbid(properties, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
             }
 
             var user = await _userManager.FindByEmailAsync(request.Username!);
-            var principal = await _signInManager.CreateUserPrincipalAsync(user!);
+            if (user is null)
+            {
+                return BadRequest(new TokenErrorResponse
+                {
+                    Error = "invalid_grant",
+                    ErrorDescription = "User not found."
+                });
+            }
 
-            // Set the subject claim on the ClaimsIdentity
-            principal.Identities.First().SetClaim(OpenIddictConstants.Claims.Subject, user!.Id.ToString());
+            var principal = await _signInManager.CreateUserPrincipalAsync(user);
+            principal.Identities.First().SetClaim(OpenIddictConstants.Claims.Subject, user.Id.ToString());
             principal.SetScopes(request.GetScopes());
 
             return SignIn(principal, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         }
         catch (Exception ex)
         {
-            return BadRequest($"Login failed: {ex.Message}");
+            return BadRequest(new TokenErrorResponse
+            {
+                Error = "server_error",
+                ErrorDescription = $"An error occurred during authentication: {ex.Message}"
+            });
         }
     }
 
@@ -74,17 +94,26 @@ public class ConnectController(
         var result = await HttpContext.AuthenticateAsync(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         if (!result.Succeeded)
         {
-            return Forbid(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+            return Forbid(new AuthenticationProperties(new Dictionary<string, string?>
+            {
+                [OpenIddictServerAspNetCoreConstants.Properties.Error] = OpenIddictConstants.Errors.InvalidGrant,
+                [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = "Invalid or expired refresh token."
+            }), OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         }
 
         var userId = result.Principal.GetClaim(OpenIddictConstants.Claims.Subject);
-        var user = await _userManager.FindByIdAsync(userId!)
-            ?? throw new InvalidOperationException("User not found.");
+        var user = await _userManager.FindByIdAsync(userId!);
+        if (user is null || !await _signInManager.CanSignInAsync(user))
+        {
+            return Forbid(new AuthenticationProperties(new Dictionary<string, string?>
+            {
+                [OpenIddictServerAspNetCoreConstants.Properties.Error] = OpenIddictConstants.Errors.InvalidGrant,
+                [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = "The user cannot sign in."
+            }), OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+        }
 
         var principal = await _signInManager.CreateUserPrincipalAsync(user);
-
-        // Set the subject claim on the ClaimsIdentity
-        principal.Identities.First().SetClaim(OpenIddictConstants.Claims.Subject, user!.Id.ToString());
+        principal.Identities.First().SetClaim(OpenIddictConstants.Claims.Subject, user.Id.ToString());
         principal.SetScopes(request.GetScopes());
 
         return SignIn(principal, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);

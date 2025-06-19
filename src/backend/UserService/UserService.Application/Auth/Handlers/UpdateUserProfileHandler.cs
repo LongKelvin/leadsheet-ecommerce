@@ -34,7 +34,7 @@ namespace UserService.Application.Auth.Handlers
             if (user == null)
             {
                 _logger.LogWarning("Update user profile failed for UserId {UserId}: User not found", request.UserId);
-                return new AuthResponse(false, new List<string> { "User not found" });
+                return new AuthResponse { Success = false, Errors = ["User not found"] };
             }
 
             var emailChanged = user.Email != request.Email;
@@ -49,14 +49,14 @@ namespace UserService.Application.Auth.Handlers
             if (!result.Succeeded)
             {
                 _logger.LogWarning("Update user profile failed for UserId {UserId}: {Errors}", request.UserId, string.Join(", ", result.Errors.Select(e => e.Description)));
-                return new AuthResponse(false, result.Errors.Select(e => e.Description).ToList());
+                return AuthResponse.Fail(result.Errors.Select(e => e.Description).ToList());
             }
 
             if (emailChanged)
             {
                 try
                 {
-                    await _emailService.SendEmailAsync(oldEmail, "Email Changed", $"Your email has been updated to {request.Email}.");
+                    await _emailService.SendEmailAsync(oldEmail!, "Email Changed", $"Your email has been updated to {request.Email}.");
                     await _emailService.SendEmailAsync(request.Email, "Email Change Confirmation", "Your email has been successfully updated.");
                     _logger.LogInformation("Email change notifications sent for UserId {UserId}", request.UserId);
                 }
@@ -67,7 +67,7 @@ namespace UserService.Application.Auth.Handlers
             }
 
             _logger.LogInformation("Successfully updated profile for UserId {UserId}", request.UserId);
-            return new AuthResponse(true);
+            return AuthResponse.Ok($"Successfully updated profile for UserId {request.UserId}");
         }
     }
 }

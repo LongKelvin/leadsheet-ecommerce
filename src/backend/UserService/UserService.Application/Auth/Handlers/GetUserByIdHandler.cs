@@ -1,6 +1,8 @@
 using MediatR;
+
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
+
 using UserService.Application.Auth.Queries;
 using UserService.Contracts.Auth;
 using UserService.Domain.Entities;
@@ -29,7 +31,7 @@ namespace UserService.Application.Auth.Handlers
             }
 
             _logger.LogInformation("Successfully retrieved profile for UserId {UserId}", request.UserId);
-            return new UserProfileResponse(user.Id.ToString(), user.UserName!, user.Email!, user.DisplayName!, user.PhoneNumber, user.LastLoginAt);
+            return new UserProfileResponse(user.Id.ToString(), user.Email!, user.UserName!, user.DisplayName!, user.FirstName!, user.LastName!, user.LastLoginAt);
         }
     }
 }

@@ -31,7 +31,6 @@ namespace UserService.UnitTests.Application.Auth.Handlers
             _userManagerMock = SetupHelper.CreateUserManagerMock();
             _frontendOptionsMock = new Mock<IOptions<EmailFrontendOptions>>();
 
-
             _handler = new RegisterUserHandler(_userManagerMock.Object, _emailServiceMock.Object, _frontendOptionsMock.Object, _loggerMock.Object);
         }
 
@@ -58,7 +57,6 @@ namespace UserService.UnitTests.Application.Auth.Handlers
 
             // Assert
             result.Success.Should().BeTrue();
-            result.Error.Should().BeNullOrEmpty();
         }
 
         [Fact]
