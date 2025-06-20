@@ -10,7 +10,7 @@ using RazorLight;
 using UserService.Application.Interfaces;
 using UserService.Contracts.Auth.Email;
 
-namespace UserService.Infrastructure.Services
+namespace UserService.Infrastructure.Email.Services
 {
     public class EmailService(IOptions<EmailSettings> emailOptions, ILogger<EmailService> logger) : IEmailService
     {

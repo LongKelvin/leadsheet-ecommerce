@@ -7,9 +7,9 @@ using UserService.Application.Interfaces;
 using UserService.Contracts.Auth.Email;
 using UserService.Domain.Entities;
 using UserService.Infrastructure.Data;
+using UserService.Infrastructure.Email.Services;
 using UserService.Infrastructure.OpenIddict;
 using UserService.Infrastructure.Persistence;
-using UserService.Infrastructure.Services;
 
 namespace UserService.Infrastructure
 {

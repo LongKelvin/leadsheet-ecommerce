@@ -18,4 +18,17 @@
     <ProjectReference Include="..\UserService.Domain\UserService.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Auth\Commands\" />
+    <Folder Include="Features\Addresses\" />
+    <Folder Include="Features\Consents\" />
+    <Folder Include="Features\AuditLogging\" />
+    <Folder Include="Features\Permissions\" />
+    <Folder Include="Features\Preferences\" />
+    <Folder Include="Features\Roles\" />
+    <Folder Include="Events\" />
+    <Folder Include="Features\Users\Commands\" />
+    <Folder Include="Features\Users\Queries\" />
+  </ItemGroup>
+
 </Project>

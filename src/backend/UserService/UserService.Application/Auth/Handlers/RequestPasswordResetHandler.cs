@@ -5,7 +5,7 @@ using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 
-using UserService.Application.Auth.Commands;
+using UserService.Application.Features.Auth.Commands;
 using UserService.Application.Helpers;
 using UserService.Application.Interfaces;
 using UserService.Contracts.Auth;

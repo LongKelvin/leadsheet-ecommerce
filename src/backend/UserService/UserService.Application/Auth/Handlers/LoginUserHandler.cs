@@ -3,7 +3,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 
-using UserService.Application.Auth.Commands;
+using UserService.Application.Features.Auth.Commands;
 using UserService.Contracts.Auth;
 using UserService.Domain.Entities;
 
