@@ -4,7 +4,8 @@ using MediatR;
 
 using Microsoft.Extensions.Logging;
 
-using UserService.Application.Auth.Commands;
+using UserService.Application.Features.Auth.Commands;
+using UserService.Application.Features.Auth.DTOs;
 using UserService.Contracts.Auth;
 
 namespace UserService.Application.Auth.Handlers

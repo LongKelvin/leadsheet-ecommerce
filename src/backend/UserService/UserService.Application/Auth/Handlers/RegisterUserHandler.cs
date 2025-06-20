@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-using UserService.Application.Auth.Commands;
+using UserService.Application.Features.Auth.Commands;
 using UserService.Application.Interfaces;
 using UserService.Contracts.Auth;
 using UserService.Contracts.Auth.Email;

@@ -31,6 +31,12 @@ namespace UserService.Domain.Entities
         // For audit logs initiated by this user
         public virtual ICollection<AuditLogEntry> AuthoredAuditLogEntries { get; set; } = [];
 
+
+        public ApplicationUser()
+        {
+            Activate();
+        }
+
         // Business Methods
         public string GetFullName() => $"{FirstName} {LastName}".Trim();
 

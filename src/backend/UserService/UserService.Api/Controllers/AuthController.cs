@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 using OpenIddict.Abstractions;
 
-using UserService.Application.Auth.Commands;
+using UserService.Application.Features.Auth.Commands;
 using UserService.Contracts.Auth;
 
 
