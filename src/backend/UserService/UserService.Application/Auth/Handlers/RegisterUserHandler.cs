@@ -34,7 +34,7 @@ public class RegisterUserHandler(
             DisplayName = request.DisplayName,
             FirstName = request.FirstName,
             LastName = request.LastName,
-            IsEmailVerified = false,
+            EmailConfirmed = false,
             CreatedAt = DateTime.UtcNow
         };
 

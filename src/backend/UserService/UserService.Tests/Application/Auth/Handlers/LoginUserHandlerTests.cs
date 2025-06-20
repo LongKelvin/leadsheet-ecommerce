@@ -6,7 +6,7 @@ namespace UserService.UnitTests.Application.Auth.Handlers
 
     using global::UserService.Application.Auth.Commands;
     using global::UserService.Application.Auth.Handlers;
-    using global::UserService.Domain.Entities;
+    using global::UserService.Domain.Enums;
 
     using Microsoft.AspNetCore.Identity;
     using Microsoft.Extensions.Logging;

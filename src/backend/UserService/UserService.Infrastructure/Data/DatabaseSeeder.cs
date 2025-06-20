@@ -47,7 +47,7 @@ public class DatabaseSeeder(UserManager<ApplicationUser> userManager, RoleManage
                 UserName = adminEmail,
                 Email = adminEmail,
                 DisplayName = "Administrator",
-                IsEmailVerified = true,
+                EmailConfirmed = true,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -78,7 +78,7 @@ public class DatabaseSeeder(UserManager<ApplicationUser> userManager, RoleManage
                 DisplayName = "Test ApplicationUser",
                 FirstName = "Test",
                 LastName = "ApplicationUser",
-                IsEmailVerified = true,
+                EmailConfirmed = true,
                 CreatedAt = DateTime.UtcNow
             };
 
