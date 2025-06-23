@@ -22,6 +22,11 @@
             return new Result(false, message, errors);
         }
 
+        public static Result Failure(string errors, string message = "Operation failed.")
+        {
+            return new Result(false, message, [errors]);
+        }
+
         public Result(bool isSucceed, string? message = "Operation succeeded.")
         {
             Succeeded = isSucceed;

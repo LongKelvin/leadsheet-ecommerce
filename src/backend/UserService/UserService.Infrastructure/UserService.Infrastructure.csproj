@@ -5,16 +5,9 @@
 		<Nullable>enable</Nullable>
 	</PropertyGroup>
 	<ItemGroup>
-	  <None Remove="Emai\EmailTemplates\ResetPasswordEmail.cshtml" />
-	  <None Remove="Emai\EmailTemplates\VerificationEmail.cshtml" />
-	</ItemGroup>
-	<ItemGroup>
-	  <EmbeddedResource Include="Emai\EmailTemplates\ResetPasswordEmail.cshtml">
-	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	  </EmbeddedResource>
-	  <EmbeddedResource Include="Emai\EmailTemplates\VerificationEmail.cshtml">
-	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	  </EmbeddedResource>
+	  <Compile Remove="Emai\**" />
+	  <EmbeddedResource Remove="Emai\**" />
+	  <None Remove="Emai\**" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -38,11 +31,6 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\UserService.Application\UserService.Application.csproj" />
-		<ProjectReference Include="..\UserService.Contracts\UserService.Contracts.csproj" />
 		<ProjectReference Include="..\UserService.Domain\UserService.Domain.csproj" />
-	</ItemGroup>
-
-	<ItemGroup>
-	  <Folder Include="Services\" />
 	</ItemGroup>
 </Project>

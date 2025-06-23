@@ -10,6 +10,7 @@ using UserService.Infrastructure.Data;
 using UserService.Infrastructure.Email.Services;
 using UserService.Infrastructure.OpenIddict;
 using UserService.Infrastructure.Persistence;
+using UserService.Infrastructure.Services;
 
 namespace UserService.Infrastructure
 {
@@ -47,14 +48,6 @@ namespace UserService.Infrastructure
             //        options.ClientSecret = configuration["Authentication:Google:ClientSecret"]!;
             //    });
 
-            // Register DatabaseSeeder
-            services.AddScoped<DatabaseSeeder>();
-
-            // Register service DI
-            services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
-            services.Configure<EmailFrontendOptions>(configuration.GetSection("Frontend"));
-
-
             //services.AddScoped<IEmailService>(sp =>
             //{
             //    IEmailService? emailService = (IEmailService?)sp.GetRequiredService<EmailService>();
@@ -62,8 +55,16 @@ namespace UserService.Infrastructure
             //});
             //services.AddScoped<EmailService>();
 
-            services.AddScoped<IEmailTemplateRenderer, EmailTemplateRenderer>();
-            services.AddScoped<IEmailService, EmailService>();
+            // Register DatabaseSeeder
+            services.AddScoped<DatabaseSeeder>();
+
+            // Register service DI
+            services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
+            services.Configure<EmailFrontendOptions>(configuration.GetSection("Frontend"));
+
+            services.AddSingleton<IEmailTemplateRenderer, EmailTemplateRenderer>();
+            services.AddSingleton<IEmailService, EmailService>();
+            services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
 
             return services;
         }

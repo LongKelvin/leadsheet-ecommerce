@@ -2,13 +2,14 @@
 using Microsoft.Extensions.Configuration;
 
 using UserService.Domain.Entities;
+using UserService.Domain.Enums;
 
 namespace UserService.Infrastructure.Data;
 
-public class DatabaseSeeder(UserManager<ApplicationUser> userManager, RoleManager<Role> roleManager, IConfiguration configuration)
+public class DatabaseSeeder(UserManager<ApplicationUser> userManager, RoleManager<ApplicationRole> roleManager, IConfiguration configuration)
 {
     private readonly UserManager<ApplicationUser> _userManager = userManager;
-    private readonly RoleManager<Role> _roleManager = roleManager;
+    private readonly RoleManager<ApplicationRole> _roleManager = roleManager;
     private readonly IConfiguration _configuration = configuration;
 
     public async Task SeedAsync()
@@ -27,7 +28,7 @@ public class DatabaseSeeder(UserManager<ApplicationUser> userManager, RoleManage
         {
             if (!await _roleManager.RoleExistsAsync(role.Name))
             {
-                var roleEntity = new Role { Name = role.Name, Description = role.Description };
+                var roleEntity = new ApplicationRole { Name = role.Name, Description = role.Description };
                 var result = await _roleManager.CreateAsync(roleEntity);
                 if (!result.Succeeded)
                 {

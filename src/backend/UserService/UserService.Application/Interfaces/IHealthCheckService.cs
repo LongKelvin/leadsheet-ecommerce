@@ -1,4 +1,4 @@
-﻿using UserService.Contracts.Health;
+﻿using UserService.Application.Common.Models.Health;
 
 namespace UserService.Application.Interfaces
 {

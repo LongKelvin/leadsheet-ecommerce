@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Mvc;
 using OpenIddict.Abstractions;
 
 using UserService.Application.Features.Auth.Commands;
-using UserService.Contracts.Auth;
 
 
 namespace UserService.Api.Controllers;

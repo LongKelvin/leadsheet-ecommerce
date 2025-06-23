@@ -1,5 +1,7 @@
 ﻿// Ignore Spelling: Dto Bio
 
+using UserService.Domain.Enums;
+
 namespace UserService.Application.Features.Users.DTOs
 {
     /// <summary>
@@ -9,6 +11,12 @@ namespace UserService.Application.Features.Users.DTOs
     {
         public Guid Id { get; set; }
         public Guid UserId { get; set; }
+        public string UserName { get; set; } = string.Empty;
+        public string FirstName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string? PhoneNumber { get; set; }
+        public UserType UserType { get; set; }
         public string? Bio { get; set; }
         public string? ProfilePictureUrl { get; set; }
         public string? CompanyName { get; set; }
@@ -19,8 +27,10 @@ namespace UserService.Application.Features.Users.DTOs
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
 
-        public List<UserPreferenceDto> Preferences { get; set; } = new List<UserPreferenceDto>();
-        public List<UserAddressDto> Addresses { get; set; } = new List<UserAddressDto>();
-        public List<string> Roles { get; set; } = new List<string>(); // Role names
+        public bool IsActive { get; set; }
+
+        public List<UserPreferenceDto> Preferences { get; set; } = [];
+        public List<UserAddressDto> Addresses { get; set; } = [];
+        public List<string> Roles { get; set; } = []; // Role names
     }
 }

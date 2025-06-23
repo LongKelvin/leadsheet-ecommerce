@@ -4,10 +4,6 @@ namespace UserService.UnitTests.Application.Auth.Handlers
 {
     using FluentAssertions;
 
-    using global::UserService.Application.Auth.Commands;
-    using global::UserService.Application.Auth.Handlers;
-    using global::UserService.Domain.Enums;
-
     using Microsoft.AspNetCore.Identity;
     using Microsoft.Extensions.Logging;
 
@@ -19,14 +15,14 @@ namespace UserService.UnitTests.Application.Auth.Handlers
         {
             private readonly Mock<UserManager<ApplicationUser>> _userManagerMock;
             private readonly Mock<SignInManager<ApplicationUser>> _signInManagerMock;
-            private readonly Mock<ILogger<LoginUserHandler>> _loggerMock;
-            private readonly LoginUserHandler _handler;
+            private readonly Mock<ILogger<LoginUserCommandHandler>> _loggerMock;
+            private readonly LoginUserCommandHandler _handler;
 
             public LoginUserHandlerTests()
             {
                 _userManagerMock = SetupHelper.CreateUserManagerMock();
                 _signInManagerMock = SetupHelper.CreateSignInManagerMock(_userManagerMock);
-                _loggerMock = SetupHelper.CreateLoggerMock<LoginUserHandler>();
+                _loggerMock = SetupHelper.CreateLoggerMock<LoginUserCommandHandler>();
                 _handler = new LoginUserHandler(_userManagerMock.Object, _loggerMock.Object);
             }
 

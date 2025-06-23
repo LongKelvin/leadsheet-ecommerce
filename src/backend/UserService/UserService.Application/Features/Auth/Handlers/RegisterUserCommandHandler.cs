@@ -18,26 +18,19 @@ using UserService.Domain.Enums;
 
 namespace UserService.Application.Features.Auth.Handlers
 {
-    public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, Result<UserDto>>
+    public class RegisterUserCommandHandler(
+        UserManager<ApplicationUser> userManager,
+        RoleManager<ApplicationRole> roleManager,
+        IEmailService emailService,
+        IOptions<EmailFrontendOptions> emailFrontendOptions,
+        ILogger<RegisterUserCommandHandler> logger
+           ) : IRequestHandler<RegisterUserCommand, Result<UserDto>>
     {
-        private readonly UserManager<ApplicationUser> _userManager;
-        private readonly RoleManager<ApplicationRole> _roleManager;
-        private readonly IEmailService _emailService;
-        private readonly IOptions<EmailFrontendOptions> _emailFrontendOptions;
-        private readonly ILogger<RegisterUserCommandHandler> _logger;
-
-        public RegisterUserCommandHandler(
-            UserManager<ApplicationUser> userManager,
-            RoleManager<ApplicationRole> roleManager,
-            IEmailService emailService,
-            ILogger<RegisterUserCommandHandler> logger
-           )
-        {
-            _userManager = userManager;
-            _roleManager = roleManager;
-            _emailService = emailService;
-            _logger = logger;
-        }
+        private readonly UserManager<ApplicationUser> _userManager = userManager;
+        private readonly RoleManager<ApplicationRole> _roleManager = roleManager;
+        private readonly IEmailService _emailService = emailService;
+        private readonly IOptions<EmailFrontendOptions> _emailFrontendOptions = emailFrontendOptions;
+        private readonly ILogger<RegisterUserCommandHandler> _logger = logger;
 
         public async Task<Result<UserDto>> Handle(RegisterUserCommand request, CancellationToken cancellationToken)
         {

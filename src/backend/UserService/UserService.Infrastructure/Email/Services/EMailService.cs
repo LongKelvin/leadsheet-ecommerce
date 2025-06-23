@@ -5,8 +5,8 @@ using Microsoft.Extensions.Options;
 
 using MimeKit;
 
+using UserService.Application.Common.Models.Email;
 using UserService.Application.Interfaces;
-using UserService.Contracts.Auth.Email;
 
 namespace UserService.Infrastructure.Email.Services
 {
@@ -21,10 +21,10 @@ namespace UserService.Infrastructure.Email.Services
 
         public async Task SendVerificationEmailAsync(string to, string displayName, string verificationLink)
         {
-            var model = new EmailTemplateModel
+            var model = new EmailVerificationTemplateModel
             {
-                DisplayName = displayName,
-                VerificationLink = verificationLink
+                UserName = displayName,
+                ConfirmationLink = verificationLink
             };
 
             var subject = "Confirm Your Registration - Lead Sheet E-Commerce";
@@ -36,10 +36,10 @@ namespace UserService.Infrastructure.Email.Services
 
         public async Task SendPasswordResetEmailAsync(string to, string displayName, string resetPasswordLink)
         {
-            var model = new EmailTemplateModel
+            var model = new EmailPasswordResetModel
             {
-                DisplayName = displayName,
-                VerificationLink = resetPasswordLink
+                UserName = displayName,
+                ResetLink = resetPasswordLink
             };
 
             var subject = "Reset Your Password - Lead Sheet E-Commerce";

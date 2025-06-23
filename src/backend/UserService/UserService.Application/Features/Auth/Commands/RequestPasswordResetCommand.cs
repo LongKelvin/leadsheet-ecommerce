@@ -6,5 +6,5 @@ using UserService.Application.Common.Models;
 
 namespace UserService.Application.Features.Auth.Commands
 {
-    public record RequestPasswordResetCommand(string Email) : IRequest<Result<string>>;
+    public record RequestPasswordResetCommand(string Email) : IRequest<Result>;
 }

@@ -10,5 +10,6 @@
         /// Gets the current UTC date and time.
         /// </summary>
         DateTime UtcNow { get; }
+        DateTimeOffset? OffsetUtcNow { get; }
     }
 }

@@ -55,6 +55,10 @@ namespace UserService.Domain.Entities
         }
 
         public void Activate() => Status = UserStatus.Active;
+        public void Deactivate() => Status = UserStatus.Inactive;
+
+        public bool IsActive() => Status == UserStatus.Active;
+
 
         public void UpdateLastLogin() => LastLoginAt = DateTime.UtcNow;
 
