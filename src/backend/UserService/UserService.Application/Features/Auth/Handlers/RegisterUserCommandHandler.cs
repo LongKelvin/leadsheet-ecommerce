@@ -4,6 +4,7 @@ using MediatR;
 
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using UserService.Application.Common.Constants;
 using UserService.Application.Common.Models;
@@ -11,6 +12,7 @@ using UserService.Application.Features.Auth.Commands;
 using UserService.Application.Features.Users.DTOs;
 using UserService.Application.Features.Users.DTOs.Mappers;
 using UserService.Application.Interfaces;
+using UserService.Contracts.Auth.Email;
 using UserService.Domain.Entities;
 using UserService.Domain.Enums;
 
@@ -21,7 +23,7 @@ namespace UserService.Application.Features.Auth.Handlers
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly RoleManager<ApplicationRole> _roleManager;
         private readonly IEmailService _emailService;
-
+        private readonly IOptions<EmailFrontendOptions> _emailFrontendOptions;
         private readonly ILogger<RegisterUserCommandHandler> _logger;
 
         public RegisterUserCommandHandler(
@@ -76,9 +78,12 @@ namespace UserService.Application.Features.Auth.Handlers
             try
             {
                 var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-                // TODO: Construct confirmationLink (needs frontend URL from config)
-                var confirmationLink = $"https://yourfrontend.com/confirm-email?userId={user.Id}&token={System.Net.WebUtility.UrlEncode(token)}";
-                //await _emailService.SendVerificationEmailAsync(user, confirmationLink);
+
+                // Load confirmationLink (needs frontend URL from config)
+                var confirmationLink = $"{_emailFrontendOptions.Value.VerificationUrl}/confirm-email?userId={user.Id}&token={System.Net.WebUtility.UrlEncode(token)}";
+
+                // Send verification email
+                await _emailService.SendVerificationEmailAsync(user.Email!, user.UserName!, confirmationLink);
             }
             catch (Exception ex)
             {

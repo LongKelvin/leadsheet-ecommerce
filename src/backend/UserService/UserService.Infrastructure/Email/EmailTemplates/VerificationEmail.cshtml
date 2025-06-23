@@ -1,4 +1,4 @@
-﻿@model UserService.Contracts.Auth.Email.EmailTemplateModel
+﻿@model UserService.Application.Common.Models.Email.VerificationEmailViewModel
 <!DOCTYPE html>
 <html>
 <head>
@@ -19,7 +19,7 @@
         </tr>
         <tr>
             <td style="padding: 30px;">
-                <p style="font-size: 16px; color: #333;">Hello <strong>@Model.DisplayName</strong>,</p>
+                <p style="font-size: 16px; color: #333;">Hello <strong>@Model.UserName</strong>,</p>
                 <p style="font-size: 16px; color: #333;">
                     Thank you for signing up! Please confirm your email address to complete your registration.
                 </p>
@@ -33,7 +33,7 @@
                     If the button above doesn't work, copy and paste the following link into your browser:
                 </p>
                 <p style="font-size: 14px; color: #555; word-break: break-all;">
-                    <a href="@Model.VerificationLink" style="color: #3182ce;">@Model.VerificationLink</a>
+                    <a href="@Model.ConfirmationLink" style="color: #3182ce;">@Model.ConfirmationLink</a>
                 </p>
                 <p style="font-size: 16px; color: #333;">
                     Welcome aboard,<br />

@@ -16,6 +16,6 @@
         /// <param name="model">The data model object containing all necessary data to populate the template.</param>
         /// <returns>A Task that represents the asynchronous rendering operation,
         /// yielding the rendered HTML content as a string.</returns>
-        Task<string> RenderAsync<TModel>(string templateName, TModel model);
+        Task<string?> RenderAsync<TModel>(string templateName, TModel model);
     }
 }

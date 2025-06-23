@@ -25,7 +25,7 @@ namespace UserService.Infrastructure
                 options.UseOpenIddict();
             });
 
-            services.AddIdentity<ApplicationUser, Role>(options =>
+            services.AddIdentity<ApplicationUser, UserRole>(options =>
             {
                 options.Password.RequireDigit = true;
                 options.Password.RequireLowercase = true;
@@ -62,6 +62,7 @@ namespace UserService.Infrastructure
             //});
             //services.AddScoped<EmailService>();
 
+            services.AddScoped<IEmailTemplateRenderer, EmailTemplateRenderer>();
             services.AddScoped<IEmailService, EmailService>();
 
             return services;
