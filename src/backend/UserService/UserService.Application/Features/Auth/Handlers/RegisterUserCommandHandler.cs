@@ -76,6 +76,7 @@ namespace UserService.Application.Features.Auth.Handlers
             try
             {
                 var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+                // TODO: Construct confirmationLink (needs frontend URL from config)
                 var confirmationLink = $"https://yourfrontend.com/confirm-email?userId={user.Id}&token={System.Net.WebUtility.UrlEncode(token)}";
                 //await _emailService.SendVerificationEmailAsync(user, confirmationLink);
             }
