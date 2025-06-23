@@ -65,11 +65,11 @@ namespace UserService.Application.Features.Users.DTOs.Mappers
             // Map nested collections
             if (user.Preferences != null)
             {
-                profileDto.Preferences = user.Preferences.Select(p => UserPreferenceMapper.ToDto(p)).ToList();
+                profileDto.Preferences = user.Preferences.Select(p => UserPreferenceMapper.ToDto(p)).ToList()!;
             }
             if (user.Addresses != null)
             {
-                profileDto.Addresses = user.Addresses.Select(a => UserAddressMapper.ToDto(a)).ToList();
+                profileDto.Addresses = user.Addresses.Select(a => UserAddressMapper.ToDto(a)).ToList()!;
             }
 
             return profileDto;

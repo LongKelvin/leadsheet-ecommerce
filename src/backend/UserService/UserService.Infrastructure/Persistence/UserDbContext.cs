@@ -3,10 +3,11 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 using UserService.Domain.Entities;
+using UserService.Domain.Enums;
 
 namespace UserService.Infrastructure.Persistence
 {
-    public class UserDbContext(DbContextOptions options) : IdentityDbContext<ApplicationUser, Role, Guid>(options)
+    public class UserDbContext(DbContextOptions options) : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>(options)
     {
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -27,7 +28,7 @@ namespace UserService.Infrastructure.Persistence
                 b.Property(u => u.CreatedAt).IsRequired().HasDefaultValueSql("CURRENT_TIMESTAMP");
             });
 
-            builder.Entity<Role>(b =>
+            builder.Entity<ApplicationRole>(b =>
             {
                 b.ToTable("Roles");
                 b.Property(r => r.Name).IsRequired().HasMaxLength(50);

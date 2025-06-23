@@ -9,8 +9,8 @@ using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 
 using UserService.Api.Extensions.StringExtensions;
-using UserService.Application.Auth.Commands;
-using UserService.Contracts.Auth.Token;
+using UserService.Application.Common.Models.Token;
+using UserService.Application.Features.Auth.Commands;
 using UserService.Domain.Entities;
 
 namespace UserService.Api.Controllers;
@@ -52,7 +52,7 @@ public class ConnectController(
         try
         {
             var loginResult = await _mediator.Send(loginCommand);
-            if (!loginResult.Success)
+            if (!loginResult.Succeeded)
             {
                 var properties = new AuthenticationProperties(new Dictionary<string, string?>
                 {

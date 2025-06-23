@@ -7,9 +7,9 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using UserService.Application.Common.Models;
+using UserService.Application.Common.Models.Email;
 using UserService.Application.Features.Auth.Commands;
 using UserService.Application.Interfaces;
-using UserService.Contracts.Auth.Email;
 using UserService.Domain.Entities;
 
 namespace UserService.Application.Features.Auth.Handlers

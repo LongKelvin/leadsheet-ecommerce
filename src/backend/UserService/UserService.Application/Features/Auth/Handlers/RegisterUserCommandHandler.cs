@@ -8,11 +8,11 @@ using Microsoft.Extensions.Options;
 
 using UserService.Application.Common.Constants;
 using UserService.Application.Common.Models;
+using UserService.Application.Common.Models.Email;
 using UserService.Application.Features.Auth.Commands;
 using UserService.Application.Features.Users.DTOs;
 using UserService.Application.Features.Users.DTOs.Mappers;
 using UserService.Application.Interfaces;
-using UserService.Contracts.Auth.Email;
 using UserService.Domain.Entities;
 using UserService.Domain.Enums;
 
@@ -73,7 +73,7 @@ namespace UserService.Application.Features.Auth.Handlers
                 var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
 
                 // Load confirmationLink (needs frontend URL from config)
-                var confirmationLink = $"{_emailFrontendOptions.Value.VerificationUrl}/confirm-email?userId={user.Id}&token={System.Net.WebUtility.UrlEncode(token)}";
+                var confirmationLink = $"{_emailFrontendOptions.Value.ConfirmationUrl}/confirm-email?userId={user.Id}&token={System.Net.WebUtility.UrlEncode(token)}";
 
                 // Send verification email
                 await _emailService.SendVerificationEmailAsync(user.Email!, user.UserName!, confirmationLink);

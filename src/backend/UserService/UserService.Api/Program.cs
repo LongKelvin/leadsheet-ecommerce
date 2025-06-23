@@ -14,11 +14,8 @@ Env.Load(envPath); // Load early
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Load .env values into IConfiguration
-builder.Host.ConfigureAppConfiguration((ctx, config) =>
-{
-    config.AddEnvironmentVariables(); // Include .env vars
-});
+// Add env vars
+builder.Configuration.AddEnvironmentVariables();
 
 // Manually load connection string into configuration
 var connectionString = Environment.GetEnvironmentVariable("DATABASE_CONNECTION_STRING");
@@ -31,13 +28,13 @@ builder.Configuration["ConnectionStrings:UserDbContext"] = connectionString;
 // Add Infrastructure (Identity + OpenIddict + DB context)
 builder.Services.AddInfrastructure(builder.Configuration);
 
-//builder.Services.AddAuthorization(options =>
-//{
-//    options.AddPolicy("SelfOrAdmin", policy =>
-//        policy.RequireAssertion(context =>
-//            context.User.HasClaim("sub", context.Resource.ToString()!) ||
-//            context.User.IsInRole("Admin")));
-//});
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("SelfOrAdmin", policy =>
+        policy.RequireAssertion(context =>
+            context.User.HasClaim("sub", context.Resource!.ToString()!) ||
+            context.User.IsInRole("Admin")));
+});
 
 // Register application services
 builder.Services.AddApplicationServices();
@@ -57,7 +54,7 @@ if (builder.Configuration.GetValue<bool>("AllowMigrateDbAtStartUp"))
 {
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<UserDbContext>();
-    dbContext.Database.Migrate();
+    await dbContext.Database.MigrateAsync(); // async migration
 }
 
 if (builder.Configuration.GetValue<bool>("AllowSeedDataAtStartUp"))

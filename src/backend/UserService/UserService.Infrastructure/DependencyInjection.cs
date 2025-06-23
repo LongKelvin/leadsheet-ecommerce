@@ -3,8 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
+using UserService.Application.Common.Models.Email;
 using UserService.Application.Interfaces;
-using UserService.Contracts.Auth.Email;
 using UserService.Domain.Entities;
 using UserService.Infrastructure.Data;
 using UserService.Infrastructure.Email.Services;

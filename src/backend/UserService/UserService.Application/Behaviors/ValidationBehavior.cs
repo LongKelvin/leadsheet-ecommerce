@@ -29,7 +29,6 @@ namespace UserService.Application.Behaviors
                 var failures = validationResults
                     .Where(r => r.Errors.Count != 0)
                     .SelectMany(r => r.Errors)
-                    .Select(f => f.ErrorMessage)
                     .ToList();
 
                 if (failures.Count != 0)
@@ -40,16 +39,16 @@ namespace UserService.Application.Behaviors
                     {
                         var failureResult = typeof(Result<>)
                             .MakeGenericType(typeof(TResponse).GetGenericArguments()[0])
-                            .GetMethod(nameof(Result<object>.Failure), [typeof(IEnumerable<string>), typeof(string)])
-                            ?.Invoke(null, [failures, "Validation failed for the request."]);
+                            .GetMethod(nameof(Result<object>.Failure), new[] { typeof(IEnumerable<string>), typeof(string) })
+                            ?.Invoke(null, new object[] { failures.Select(f => f.ErrorMessage), "Validation failed for the request." });
 
                         if (failureResult != null)
                         {
                             return (TResponse)failureResult;
                         }
                     }
-                    // Fall back to throwing an exception if the response type is not Result<T> or if reflection fails
-                    throw new ValidationException(failures.First(), failures.Skip(1).ToArray()); // FluentValidation's ValidationException
+                    // Fix for CS1503: Pass the correct type to ValidationException constructor
+                    throw new ValidationException(failures.First().ToString(), [.. failures.Skip(1)]);
                 }
             }
             return await next(cancellationToken);
