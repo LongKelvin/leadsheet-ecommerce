@@ -1,6 +1,101 @@
-@UserService.Api_HostAddress = http://localhost:5134
-
-GET {{UserService.Api_HostAddress}}/weatherforecast/
+@UserService.Api_HostAddress = https://localhost:5001
+Content-Type: application/json
 Accept: application/json
 
+### Register
+POST {{UserService.Api_HostAddress}}/api/Auth/register
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "userName": "test@example.com",
+  "password": "Password123!",
+  "confirmPassword": "Password123!",
+  "userType": 1,
+  "firstName": "Test",
+  "lastName": "User"
+}
+
 ###
+
+### Login
+POST {{UserService.Api_HostAddress}}/api/Auth/login
+Content-Type: application/json
+
+{
+  "emailOrUserName": "test@example.com",
+  "password": "Password123!"
+}
+
+###
+
+### Confirm Email
+POST {{UserService.Api_HostAddress}}/api/Auth/confirm-email
+Content-Type: application/json
+
+{
+  "userId": "d7cc04f5-71b5-4a89-9996-0b8de6f1b670",
+  "token": "SomeConfirmationToken=="
+}
+
+###
+
+### Change Password
+POST {{UserService.Api_HostAddress}}/api/Auth/change-password
+Content-Type: application/json
+
+{
+  "userId": "11111111-1111-1111-1111-111111111111",
+  "currentPassword": "OldPassword123!",
+  "newPassword": "NewPassword123!",
+  "confirmNewPassword": "NewPassword123!"
+}
+
+###
+
+### Request Password Reset
+POST {{UserService.Api_HostAddress}}/api/Auth/request-password-reset
+Content-Type: application/json
+
+{
+  "email": "test@example.com"
+}
+
+###
+
+### Reset Password
+POST {{UserService.Api_HostAddress}}/api/Auth/reset-password
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "token": "SomeResetToken==",
+  "newPassword": "NewPassword123!",
+  "confirmNewPassword": "NewPassword123!"
+}
+
+###
+
+### Get User Profile
+GET {{UserService.Api_HostAddress}}/api/users/11111111-1111-1111-1111-111111111111
+
+###
+
+### Update User Profile
+PUT {{UserService.Api_HostAddress}}/api/users/11111111-1111-1111-1111-111111111111
+Content-Type: application/json
+
+{
+  "userId": "11111111-1111-1111-1111-111111111111",
+  "firstName": "UpdatedFirstName",
+  "lastName": "UpdatedLastName",
+  "phoneNumber": "+1234567890",
+  "dateOfBirth": "1990-01-01T00:00:00Z",
+  "profilePictureUrl": "https://example.com/profile.jpg",
+  "bio": "Updated bio"
+}
+
+###
+
+### Health Check
+GET {{UserService.Api_HostAddress}}/health

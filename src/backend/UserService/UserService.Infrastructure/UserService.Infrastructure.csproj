@@ -9,6 +9,18 @@
 	  <EmbeddedResource Remove="Emai\**" />
 	  <None Remove="Emai\**" />
 	</ItemGroup>
+	<ItemGroup>
+	  <None Remove="Email\EmailTemplates\ResetPasswordEmail.cshtml" />
+	  <None Remove="Email\EmailTemplates\VerificationEmail.cshtml" />
+	</ItemGroup>
+	<ItemGroup>
+	  <EmbeddedResource Include="Email\EmailTemplates\ResetPasswordEmail.cshtml">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </EmbeddedResource>
+	  <EmbeddedResource Include="Email\EmailTemplates\VerificationEmail.cshtml">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </EmbeddedResource>
+	</ItemGroup>
 
 	<ItemGroup>
 		<PackageReference Include="DotNetEnv" Version="3.1.1" />

@@ -16,7 +16,7 @@ namespace UserService.Infrastructure.Email.Services
         public static string GetEmailTemplatesPath()
         {
             var baseDirectory = AppDomain.CurrentDomain.BaseDirectory;
-            return Path.Combine(baseDirectory, "EmailTemplates");
+            return Path.Combine(baseDirectory, "Email", "EmailTemplates");
         }
 
         public async Task<string?> RenderAsync<TModel>(string templateName, TModel model)
