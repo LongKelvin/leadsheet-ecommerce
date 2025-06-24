@@ -1,6 +1,9 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+
+using OpenIddict.EntityFrameworkCore.Models;
 
 using UserService.Domain.Entities;
 using UserService.Domain.Enums;
@@ -22,7 +25,25 @@ namespace UserService.Infrastructure.Persistence
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
-            builder.UseOpenIddict<Guid>();
+
+            // Explicitly configure OpenIddict entities with Guid keys
+            builder.Entity<OpenIddictEntityFrameworkCoreApplication<Guid>>()
+                .ToTable("OpenIddictApplications");
+
+            builder.Entity<OpenIddictEntityFrameworkCoreAuthorization<Guid>>()
+                .ToTable("OpenIddictAuthorizations");
+
+            builder.Entity<OpenIddictEntityFrameworkCoreScope<Guid>>()
+                .ToTable("OpenIddictScopes");
+
+            builder.Entity<OpenIddictEntityFrameworkCoreToken<Guid>>()
+                .ToTable("OpenIddictTokens");
+
+            // Ignore default OpenIddict entities (string-based keys)
+            builder.Ignore<OpenIddictEntityFrameworkCoreApplication>();
+            builder.Ignore<OpenIddictEntityFrameworkCoreAuthorization>();
+            builder.Ignore<OpenIddictEntityFrameworkCoreScope>();
+            builder.Ignore<OpenIddictEntityFrameworkCoreToken>();
 
             builder.Entity<ApplicationUser>(b =>
             {

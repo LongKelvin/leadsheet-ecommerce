@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using OpenIddict.Abstractions;
+using OpenIddict.EntityFrameworkCore.Models;
 
 using UserService.Infrastructure.Persistence;
 
@@ -21,7 +22,13 @@ namespace UserService.Infrastructure.OpenIddict
                 .AddCore(options =>
                 {
                     options.UseEntityFrameworkCore()
-                        .UseDbContext<UserDbContext>();
+                        .UseDbContext<UserDbContext>()
+                        .ReplaceDefaultEntities<
+                            OpenIddictEntityFrameworkCoreApplication<Guid>, // Specify Guid for Application
+                            OpenIddictEntityFrameworkCoreAuthorization<Guid>, // Specify Guid for Authorization
+                            OpenIddictEntityFrameworkCoreScope<Guid>,       // Specify Guid for Scope
+                            OpenIddictEntityFrameworkCoreToken<Guid>,       // Specify Guid for Token
+                            Guid>();
                 })
                 .AddServer(options =>
                 {
