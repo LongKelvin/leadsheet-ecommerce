@@ -29,15 +29,5 @@ namespace UserService.Domain.Interfaces.Repositories
         Task<bool> IsEmailConfirmedAsync(Guid userId);
 
         Task<string?> GetUserFullNameAsync(Guid userId);
-
-        // Paginated results
-        Task<(IEnumerable<ApplicationUser> Users, int TotalCount)> GetPaginatedUsersAsync(
-            int pageNumber,
-            int pageSize,
-            string? searchTerm = null,
-            UserType? userType = null,
-            bool? isActive = null,
-            string? sortBy = null,
-            bool sortAscending = true);
     }
 }

@@ -27,11 +27,13 @@ namespace UserService.Infrastructure.OpenIddict
                 {
                     options.SetTokenEndpointUris("/connect/token")
                         .SetAuthorizationEndpointUris("/connect/authorize")
-                        .SetUserInfoEndpointUris("/connect/userinfo");
+                        .SetUserInfoEndpointUris("/connect/userinfo")
+                        .SetIntrospectionEndpointUris("/connect/introspect");
 
                     options.AllowPasswordFlow()
                         .AllowRefreshTokenFlow()
                         .AllowAuthorizationCodeFlow()
+                        .AllowClientCredentialsFlow()
                         .RequireProofKeyForCodeExchange();
 
                     options.RegisterScopes(
@@ -54,7 +56,8 @@ namespace UserService.Infrastructure.OpenIddict
                     options.UseAspNetCore()
                         .EnableTokenEndpointPassthrough()
                         .EnableAuthorizationEndpointPassthrough()
-                        .EnableUserInfoEndpointPassthrough();
+                        .EnableUserInfoEndpointPassthrough()
+                        .EnableStatusCodePagesIntegration();
                 })
                 .AddValidation(options =>
                 {

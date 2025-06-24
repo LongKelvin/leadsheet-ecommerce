@@ -23,8 +23,7 @@ namespace UserService.Application.Features.Auth.Handlers
         RoleManager<ApplicationRole> roleManager,
         IEmailService emailService,
         IOptions<EmailFrontendOptions> emailFrontendOptions,
-        ILogger<RegisterUserCommandHandler> logger
-           ) : IRequestHandler<RegisterUserCommand, Result<UserDto>>
+        ILogger<RegisterUserCommandHandler> logger) : IRequestHandler<RegisterUserCommand, Result<UserDto>>
     {
         private readonly UserManager<ApplicationUser> _userManager = userManager;
         private readonly RoleManager<ApplicationRole> _roleManager = roleManager;
