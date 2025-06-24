@@ -308,7 +308,6 @@ namespace UserService.Infrastructure.Migrations
                         .HasDefaultValueSql("timezone('utc', now())");
 
                     b.Property<string>("DeactivationReason")
-                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 

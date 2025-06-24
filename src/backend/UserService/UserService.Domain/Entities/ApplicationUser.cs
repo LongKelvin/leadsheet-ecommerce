@@ -57,7 +57,7 @@ namespace UserService.Domain.Entities
         public void Activate() => Status = UserStatus.Active;
         public void Deactivate() => Status = UserStatus.Inactive;
 
-        public string DeactivationReason { get; set; }
+        public string? DeactivationReason { get; set; } = string.Empty;
 
         public bool IsActive() => Status == UserStatus.Active;
 

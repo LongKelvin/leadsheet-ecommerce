@@ -1,4 +1,11 @@
-﻿using UserService.Application.Common.Models.Email;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+using OpenIddict.Abstractions;
+
+using UserService.Application.Common.Models.Email;
 using UserService.Application.Interfaces;
 using UserService.Domain.Entities;
 using UserService.Domain.Enums;
