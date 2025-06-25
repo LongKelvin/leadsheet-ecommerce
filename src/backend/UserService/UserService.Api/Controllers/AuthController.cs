@@ -7,9 +7,8 @@ using Microsoft.AspNetCore.Mvc;
 
 using OpenIddict.Abstractions;
 
+using UserService.Application.Common.Models;
 using UserService.Application.Features.Auth.Commands;
-
-using Result = UserService.Application.Common.Models.Result;
 
 namespace UserService.Api.Controllers;
 

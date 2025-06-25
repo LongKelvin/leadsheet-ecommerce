@@ -2,6 +2,8 @@ using DotNetEnv;
 
 using Microsoft.EntityFrameworkCore;
 
+using OpenIddict.Validation.AspNetCore;
+
 using UserService.Application;
 using UserService.Infrastructure;
 using UserService.Infrastructure.Data;
@@ -36,16 +38,37 @@ builder.Services.AddAuthorization(options =>
             context.User.IsInRole("Admin")));
 });
 
+// Add authentication middleware
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme;
+});
+
 // Register application services
 builder.Services.AddApplicationServices();
 
 // App-specific services
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
+
+// Add Swagger config
 builder.Services.AddOpenApiDocument(config =>
 {
     config.Title = "ApplicationUser Service API";
     config.Version = "v1";
+
+    config.AddSecurity("Bearer", Enumerable.Empty<string>(), new NSwag.OpenApiSecurityScheme
+    {
+        Type = NSwag.OpenApiSecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Enter 'Bearer <your_token>' to authenticate requests."
+    });
+
+    // Apply to ALL operations (not just those with [Authorize])
+    config.OperationProcessors.Add(
+        new NSwag.Generation.Processors.Security.OperationSecurityScopeProcessor("Bearer"));
 });
 
 var app = builder.Build();
