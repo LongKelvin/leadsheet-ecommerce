@@ -1,14 +1,47 @@
-/* --- Header Section --- */
+/* --- Base Button Styles (Improved transitions and subtle shadows) --- */
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  height: 40px;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.015em;
+  color: var(--theme-text-primary);
+  border: none;
+  overflow: hidden;
+  transition: background-color 0.3s ease, transform 0.2s ease,
+    box-shadow 0.3s ease, color 0.3s ease;
+  box-shadow: 2px 2px 5px var(--theme-shadow-dark),
+    -2px -2px 5px var(--theme-shadow-light);
+}
+
+.button:hover {
+  transform: translateY(-2px);
+  box-shadow: 4px 4px 8px var(--theme-shadow-dark),
+    -4px -4px 8px var(--theme-shadow-light);
+}
+
+.button:active {
+  transform: translateY(0);
+  box-shadow: inset 2px 2px 5px var(--theme-shadow-dark);
+}
+
+/* --- Main Header Container --- */
 .main-header {
-  background-color: var(--color-bg-dark);
-  color: var(--color-text-light);
+  background-color: var(--theme-bg-primary);
+  color: var(--theme-text-primary);
   position: fixed;
   top: 0;
   width: 100%;
   z-index: 1000;
   padding: 10px 40px;
-  border-bottom: 1px solid var(--color-border-dark);
-  white-space: nowrap; /* Keeps elements on one line where possible */
+  border-bottom: 1px solid var(--theme-border-color);
+  white-space: nowrap;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 @media (max-width: 768px) {
@@ -33,9 +66,9 @@
   align-items: center;
   gap: 16px;
   cursor: pointer;
-  color: var(--color-text-light);
-  text-decoration: none; /* Ensure logo link doesn't get underline */
-  transition: opacity 0.2s ease; /* Subtle fade on hover */
+  color: var(--theme-text-logo);
+  text-decoration: none;
+  transition: opacity 0.2s ease;
 }
 
 .logo-area:hover {
@@ -48,9 +81,9 @@
 }
 
 .logo-area .logo-text {
-  font-size: 1.25rem; /* Slightly larger for prominence, was 1.125rem */
+  font-size: 1.25rem;
   font-weight: 700;
-  letter-spacing: -0.025em; /* Slightly tighter tracking */
+  letter-spacing: -0.025em;
   line-height: 1.25;
 }
 
@@ -65,60 +98,53 @@
 
 @media (max-width: 1024px) {
   .main-nav {
-    display: none; /* Hide navigation links on smaller screens */
+    display: none;
   }
 }
 
 .nav-link {
-  color: var(--color-text-light);
-  font-size: 0.95rem; /* Improved: Slightly larger for prominence */
+  color: var(--theme-text-secondary);
+  font-size: 1.05rem;
   font-weight: 500;
   line-height: 1.5;
   text-decoration: none;
   cursor: pointer;
   padding: 5px 0;
   position: relative;
-  /* Enhanced transitions for a smoother experience */
   transition: color 0.2s ease, font-weight 0.2s ease, transform 0.2s ease;
 }
 
-/* Subtle "grow" effect on hover */
 .nav-link:hover {
-  color: var(--color-accent-hover);
-  font-weight: 600; /* Bolder on hover */
-  transform: translateY(-2px); /* Slight lift */
+  color: var(--theme-accent-hover);
+  font-weight: 600;
+  transform: translateY(-2px);
 }
 
-/* Custom underline effect for hover and active states */
 .nav-link::after {
-  content: '';
+  content: "";
   position: absolute;
   left: 0;
   bottom: 0;
-  width: 0; /* Starts at 0 width */
+  width: 0;
   height: 2px;
-  background-color: var(--color-accent-hover);
-  transition: width 0.3s ease-out; /* Smooth width transition */
+  background-color: var(--theme-accent-hover);
+  transition: width 0.3s ease-out, background-color 0.3s ease;
 }
 
 .nav-link:hover::after {
-  width: 100%; /* Expands to full width on hover */
+  width: 100%;
 }
 
-/* Active Navigation Link Style (applied by Angular's routerLinkActive="active-link") */
 .nav-link.active-link {
-  color: var(--color-active-link); /* Distinct color for active link */
-  font-weight: 700; /* Bold for active link */
-  /* Remove transform on active link to make it "settle" */
+  color: var(--theme-accent-active);
+  font-weight: 700;
   transform: translateY(0);
 }
 
-/* Active link's underline should always be present and use the active color */
 .nav-link.active-link::after {
   width: 100%;
-  background-color: var(--color-active-link);
+  background-color: var(--theme-accent-active);
 }
-
 
 /* --- Header Actions (Buttons) --- */
 .header-actions {
@@ -136,19 +162,19 @@
 }
 
 .button-primary {
-  background-color: var(--color-border-dark);
+  background-color: var(--theme-bg-secondary);
   min-width: 84px;
   max-width: 480px;
   padding: 0 16px;
-  font-size: 0.9375rem; /* Slightly larger text for buttons */
+  font-size: 0.9375rem;
 }
 
 .button-primary:hover {
-  background-color: lighten(#26214a, 5%); /* Slightly lighter on hover */
+  background-color: var(--theme-accent-hover);
 }
 
 .button-icon-only {
-  background-color: var(--color-border-dark);
+  background-color: var(--theme-bg-secondary);
   max-width: 480px;
   height: 40px;
   padding: 0 10px;
@@ -157,11 +183,11 @@
 }
 
 .button-icon-only:hover {
-  background-color: lighten(#26214a, 5%);
+  background-color: var(--theme-accent-hover);
 }
 
 .button-icon-only .icon-wrapper {
-  color: var(--color-text-light);
+  color: var(--theme-text-logo);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -172,4 +198,35 @@
 .button-icon-only .icon-wrapper svg {
   width: 100%;
   height: 100%;
+  color: currentColor;
+}
+
+.theme-toggle-btn {
+  position: relative;
+  padding: 0.5rem;
+  background-color: #f3f4f6;
+  color: #374151;
+  border: none;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.theme-toggle-btn:hover {
+  background-color: #e5e7eb;
+}
+
+.theme-toggle-btn.dark {
+  background-color: #1f2937;
+  color: #d1d5db;
+}
+
+.icon {
+  width: 20px;
+  height: 20px;
+  transition: opacity 0.3s ease;
+}
+
+.hidden {
+  display: none;
 }

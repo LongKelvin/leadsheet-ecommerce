@@ -1,60 +1,86 @@
+/* --- Global Font Import --- */
+/* --- CSS Variables for Theme Colors (Default: Dark Mode) --- */
+/* These variables MUST be defined at the :root level so all components can access them */
 :root {
-  --color-bg-dark: #121023; /* Main background - deep indigo */
-  --color-border-dark: #26214a; /* Header border, button backgrounds - darker purple */
-  --color-text-light: #f0f0f0; /* Soft white for primary text */
-  --color-text-muted: #b0b0c0; /* Lighter gray for secondary text/placeholders */
-  --color-accent-primary: #7564fb; /* Main accent color - vibrant violet */
-  --color-accent-hover: #8a7cff; /* Slightly lighter violet for hover states */
-  --color-active-link: #a093ff; /* Even lighter violet for active navigation */
-  --color-shadow-dark: rgba(0, 0, 0, 0.4); /* Darker shadow for depth */
-  --color-shadow-light: rgba(255, 255, 255, 0.05); /* Lighter shadow for inner glow/highlights */
+  /* Backgrounds */
+  --theme-bg-primary: #121023; /* Main page background */
+  --theme-bg-secondary: #26214a; /* Header border, button/card backgrounds */
+  --theme-bg-tertiary: #1b1835; /* Input fields, deeper elements */
+
+  /* Text Colors */
+  --theme-text-primary: #f0f0f0; /* Main body text, primary headings */
+  --theme-text-secondary: #b0b0c0; /* Muted text, placeholders, nav links */
+  --theme-text-logo: #ffffff; /* Logo text color */
+
+  /* Borders & Accents */
+  --theme-border-color: #362f6a; /* Input borders, general separators */
+  --theme-accent-primary: #7564fb; /* Main interactive accent color (e.g., primary buttons) */
+  --theme-accent-hover: #8a7cff; /* Lighter accent for hover states */
+  --theme-accent-active: #a093ff; /* Even lighter accent for active/selected states */
+
+  /* Shadows */
+  --theme-shadow-dark: rgba(0, 0, 0, 0.4);
+  --theme-shadow-light: rgba(255, 255, 255, 0.05);
+
+  /* Checkbox tick SVG (can remain static or be themed if needed) */
+  --checkbox-tick-svg: url("data:image/svg+xml,%3csvg viewBox=%270 0 16 16%27 fill=%27rgb(255,255,255)%27 xmlns=%27http://www.w3.org/2000/svg%27%3e%3cpath d=%27M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z%27/%3e%3c/svg%3e");
 }
 
+/* --- Light Mode Theme Overrides --- */
+/* When the 'data-theme="light"' attribute is present on the <html> tag */
+html[data-theme="light"] {
+  /* Backgrounds */
+  --theme-bg-primary: #ffffff;
+  --theme-bg-secondary: #f0f0f0;
+  --theme-bg-tertiary: #e8e8e8;
 
-/* --- Global Font Import --- */
+  /* Text Colors */
+  --theme-text-primary: #333333;
+  --theme-text-secondary: #666666;
+  --theme-text-logo: #1a1a1a;
+
+  /* Borders & Accents */
+  --theme-border-color: #cccccc;
+  --theme-accent-primary: #5a4bda;
+  --theme-accent-hover: #6a5edb;
+  --theme-accent-active: #7a6de0;
+
+  /* Shadows */
+  --theme-shadow-dark: rgba(0, 0, 0, 0.1);
+  --theme-shadow-light: rgba(255, 255, 255, 0);
+
+  /* Optional: if checkbox tick needs to change color for light mode */
+  --checkbox-tick-svg: url("data:image/svg+xml,%3csvg viewBox=%270 0 16 16%27 fill=%27rgb(0,0,0)%27 xmlns=%27http://www.w3.org/2000/svg%27%3e%3cpath d=%27M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z%27/%3e%3c/svg%3e");
+}
+
+/* --- Base HTML Element Styles (Applies to all pages) --- */
+html,
 body {
-  font-family: "Open Sans", sans-serif;
-  -webkit-font-smoothing: antialiased; /* Smoother font rendering */
-  -moz-osx-font-smoothing: grayscale; /* Smoother font rendering */
   margin: 0;
   padding: 0;
   height: 100%;
   box-sizing: border-box;
-  padding-top: 60px;
-  background-color: var(--color-bg-dark);
 }
 
-html {
-  height: 100%;
-  box-sizing: border-box;
+body {
+  font-family: "Open Sans", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: var(--theme-bg-primary);
+  color: var(--theme-text-primary); /* Default text color, use variable */
+  padding-top: 60px; /* Space for fixed header */
+  transition: background-color 0.3s ease, color 0.3s ease; /* Smooth theme transition for body */
 }
 
-/* --- Base Button Styles --- */
-.button {
+/* Styles for the app-root host element (if app.component.ts has its own stylesheet) */
+
+/*
+app-root {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  height: 40px;
-  border-radius: 9999px;
-  font-size: 0.875rem;
-  font-weight: 700;
-  line-height: 1.5;
-  letter-spacing: 0.015em;
-  color: var(--color-text-light);
-  border: none;
-  overflow: hidden;
-  transition: background-color 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease; /* Enhanced transitions */
-  box-shadow: 2px 2px 5px var(--color-shadow-dark), -2px -2px 5px var(--color-shadow-light); /* Subtle initial shadow */
+  flex-direction: column;
+  min-height: 100vh;
 }
-
-.button:hover {
-  transform: translateY(-2px); /* Lift slightly on hover */
-  box-shadow: 4px 4px 8px var(--color-shadow-dark), -4px -4px 8px var(--color-shadow-light); /* Stronger shadow on hover */
+main {
+  flex-grow: 1;
 }
-
-.button:active {
-  transform: translateY(0); /* Press down on active */
-  box-shadow: inset 2px 2px 5px var(--color-shadow-dark); /* Inset shadow for pressed effect */
-}
-
+*/
