@@ -1,0 +1,11 @@
+/* src/app/app.component.css */
+:host {
+  display: block;
+  min-height: 100vh;
+  background-color: #121023; /* Match the theme */
+}
+
+main {
+  padding-top: 60px; /* Space below fixed header */
+  padding-bottom: 20px; /* Space above footer */
+}
