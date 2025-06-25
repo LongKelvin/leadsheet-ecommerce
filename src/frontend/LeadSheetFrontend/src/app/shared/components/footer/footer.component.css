@@ -1,9 +1,7 @@
 .footer {
-  background-color: #121023;
-  color: #ffffff;
   padding: 20px 40px;
   text-align: center;
-  border-top: 1px solid #26214a;
+  border-top: 1px solid;
 
   .footer-container {
     max-width: 1200px;
@@ -15,4 +13,18 @@
     font-weight: 400;
     line-height: 1.5;
   }
+}
+
+/* Dark theme */
+[data-theme="dark"] .footer {
+  background-color: #121023;
+  color: #ffffff;
+  border-top-color: #26214a;
+}
+
+/* Light theme */
+[data-theme="light"] .footer {
+  background-color: #f9f9fb;
+  color: #1e1e2f;
+  border-top-color: #e0e0ea;
 }
