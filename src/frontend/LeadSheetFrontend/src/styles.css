@@ -1,1 +1,60 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --color-bg-dark: #121023; /* Main background - deep indigo */
+  --color-border-dark: #26214a; /* Header border, button backgrounds - darker purple */
+  --color-text-light: #f0f0f0; /* Soft white for primary text */
+  --color-text-muted: #b0b0c0; /* Lighter gray for secondary text/placeholders */
+  --color-accent-primary: #7564fb; /* Main accent color - vibrant violet */
+  --color-accent-hover: #8a7cff; /* Slightly lighter violet for hover states */
+  --color-active-link: #a093ff; /* Even lighter violet for active navigation */
+  --color-shadow-dark: rgba(0, 0, 0, 0.4); /* Darker shadow for depth */
+  --color-shadow-light: rgba(255, 255, 255, 0.05); /* Lighter shadow for inner glow/highlights */
+}
+
+
+/* --- Global Font Import --- */
+body {
+  font-family: "Open Sans", sans-serif;
+  -webkit-font-smoothing: antialiased; /* Smoother font rendering */
+  -moz-osx-font-smoothing: grayscale; /* Smoother font rendering */
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  box-sizing: border-box;
+  padding-top: 60px;
+  background-color: var(--color-bg-dark);
+}
+
+html {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+/* --- Base Button Styles --- */
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  height: 40px;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.015em;
+  color: var(--color-text-light);
+  border: none;
+  overflow: hidden;
+  transition: background-color 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease; /* Enhanced transitions */
+  box-shadow: 2px 2px 5px var(--color-shadow-dark), -2px -2px 5px var(--color-shadow-light); /* Subtle initial shadow */
+}
+
+.button:hover {
+  transform: translateY(-2px); /* Lift slightly on hover */
+  box-shadow: 4px 4px 8px var(--color-shadow-dark), -4px -4px 8px var(--color-shadow-light); /* Stronger shadow on hover */
+}
+
+.button:active {
+  transform: translateY(0); /* Press down on active */
+  box-shadow: inset 2px 2px 5px var(--color-shadow-dark); /* Inset shadow for pressed effect */
+}
+
