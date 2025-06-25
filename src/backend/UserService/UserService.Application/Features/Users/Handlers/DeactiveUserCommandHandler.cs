@@ -30,7 +30,7 @@ namespace UserService.Application.Features.Users.Handlers
 
             // Deactive user
 
-            if (userToDeactive.IsActive())
+            if (userToDeactive.IsActive)
                 userToDeactive.Deactivate();
 
             var result = await _userManager.UpdateAsync(userToDeactive);

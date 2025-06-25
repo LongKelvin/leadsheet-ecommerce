@@ -30,7 +30,7 @@ public class LoginUserCommandHandler(
             return Result.Failure("Invalid credentials.", "INVALID_CREDENTIALS");
         }
 
-        if (!user.IsActive())
+        if (!user.IsActive)
         {
             _logger.LogWarning("Login attempt for inactive user: {Email}", request.EmailOrUserName);
             return Result.Failure("Account is inactive.", "ACCOUNT_INACTIVE");

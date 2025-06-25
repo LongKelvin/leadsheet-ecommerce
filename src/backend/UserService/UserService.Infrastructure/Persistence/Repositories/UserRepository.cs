@@ -54,12 +54,12 @@ namespace UserService.Infrastructure.Persistence.Repositories
 
         public async Task<IEnumerable<ApplicationUser>> GetActiveUsersAsync()
         {
-            return await _dbSet.Where(u => u.IsActive()).ToListAsync();
+            return await _dbSet.Where(u => u.IsActive).ToListAsync();
         }
 
         public async Task<IEnumerable<ApplicationUser>> GetInactiveUsersAsync()
         {
-            return await _dbSet.Where(u => !u.IsActive()).ToListAsync();
+            return await _dbSet.Where(u => !u.IsActive).ToListAsync();
         }
 
         public async Task<IEnumerable<string>> GetUsernamesBySearchTermAsync(string searchTerm, int take = 10)
@@ -104,7 +104,7 @@ namespace UserService.Infrastructure.Persistence.Repositories
 
             if (request.IsActive.HasValue)
             {
-                query = query.Where(u => u.IsActive() == request.IsActive.Value);
+                query = query.Where(u => u.IsActive == request.IsActive.Value);
             }
 
             // Sorting

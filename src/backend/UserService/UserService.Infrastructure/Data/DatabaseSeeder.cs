@@ -38,11 +38,18 @@ namespace UserService.Infrastructure.Data
             _logger.LogInformation("Seeding roles...");
             var roles = new[]
             {
-                // For Lead-sheet E commerce:
-                new { Name = UserRoleName.Customer, Description = "Default role for customers.", IsSystem = false, UserTypeAssociation = UserType.Member },
-                new { Name = UserRoleName.Composer, Description = "Role for users who upload and manage lead-sheets.", IsSystem = false, UserTypeAssociation = UserType.Composer },
-                new { Name = UserRoleName.Moderator, Description = "Role for content moderation.", IsSystem = false, UserTypeAssociation = UserType.InternalStaff },
-                new { Name = UserRoleName.Admin, Description = "Administrative role with full access.", IsSystem = true, UserTypeAssociation = UserType.Admin } // Admin is a system role
+                // Public-facing roles
+                new { Name = UserType.Member.ToString(), Description = "Default role for standard registered users.", IsSystem = false, UserTypeAssociation = UserType.Member },
+                new { Name = UserType.Composer.ToString(), Description = "Role for users who create, upload, and manage original music scores (lead sheets).", IsSystem = false, UserTypeAssociation = UserType.Composer },
+                new { Name = UserType.Seller.ToString(), Description = "Role for users or entities who list and sell music scores on the platform.", IsSystem = false, UserTypeAssociation = UserType.Seller },
+                new { Name = UserType.Publisher.ToString(), Description = "Role for entities managing catalogs of scores or representing multiple composers.", IsSystem = false, UserTypeAssociation = UserType.Publisher },
+                new { Name = UserType.Affiliate.ToString(), Description = "Role for users who promote scores and earn commissions.", IsSystem = false, UserTypeAssociation = UserType.Affiliate },
+
+                // Internal/Administrative roles
+                new { Name = UserType.InternalStaff.ToString(), Description = "General internal staff with access to operational tools and customer support.", IsSystem = false, UserTypeAssociation = UserType.InternalStaff },
+                new { Name = UserType.Moderator.ToString(), Description = "Internal staff role specifically for content moderation (reviews, comments).", IsSystem = false, UserTypeAssociation = UserType.Moderator },
+                new { Name = UserType.FinanceStaff.ToString(), Description = "Internal staff role for managing financial transactions, payouts, and reporting.", IsSystem = false, UserTypeAssociation = UserType.FinanceStaff },
+                new { Name = UserType.Admin.ToString(), Description = "Administrative role with full system access and control.", IsSystem = true, UserTypeAssociation = UserType.Admin } // Admin is a system role
             };
 
             foreach (var roleInfo in roles)
@@ -118,7 +125,7 @@ namespace UserService.Infrastructure.Data
                 };
                 _context.UserProfiles.Add(adminProfile);
 
-                result = await _userManager.AddToRoleAsync(adminUser, UserRoleName.Admin);
+                result = await _userManager.AddToRoleAsync(adminUser, UserType.Admin.ToString());
                 if (!result.Succeeded)
                 {
                     // Attempt to clean up if role assignment fails
@@ -127,22 +134,22 @@ namespace UserService.Infrastructure.Data
                     _logger.LogError(errorMsg);
                     throw new InvalidOperationException(errorMsg);
                 }
-                _logger.LogInformation("Role '{AdminRole}' assigned to admin user '{AdminEmail}'.", UserRoleName.Admin, adminEmail);
+                _logger.LogInformation("Role '{AdminRole}' assigned to admin user '{AdminEmail}'.", UserType.Admin.ToString(), adminEmail);
             }
             else
             {
                 _logger.LogInformation("Admin user '{AdminEmail}' already exists.", adminEmail);
                 // Ensure admin user has Admin role even if they exist
-                if (!await _userManager.IsInRoleAsync(adminUser, UserRoleName.Admin))
+                if (!await _userManager.IsInRoleAsync(adminUser, UserType.Admin.ToString()))
                 {
-                    var result = await _userManager.AddToRoleAsync(adminUser, UserRoleName.Admin);
+                    var result = await _userManager.AddToRoleAsync(adminUser, UserType.Admin.ToString());
                     if (!result.Succeeded)
                     {
                         _logger.LogWarning("Failed to assign Admin role to existing admin user {AdminEmail}: {Errors}", adminEmail, string.Join(", ", result.Errors.Select(e => e.Description)));
                     }
                     else
                     {
-                        _logger.LogInformation("Role '{AdminRole}' assigned to existing admin user '{AdminEmail}'.", UserRoleName.Admin, adminEmail);
+                        _logger.LogInformation("Role '{AdminRole}' assigned to existing admin user '{AdminEmail}'.", UserType.Admin.ToString(), adminEmail);
                     }
                 }
             }
@@ -186,13 +193,13 @@ namespace UserService.Infrastructure.Data
                 {
                     UserId = testUser.Id,
                     User = testUser,
-                    Bio = "A regular test customer.",
+                    Bio = "A regular test member.",
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };
                 _context.UserProfiles.Add(testProfile);
 
-                result = await _userManager.AddToRoleAsync(testUser, UserRoleName.Customer);
+                result = await _userManager.AddToRoleAsync(testUser, UserType.Member.ToString());
                 if (!result.Succeeded)
                 {
                     await _userManager.DeleteAsync(testUser);
@@ -200,34 +207,24 @@ namespace UserService.Infrastructure.Data
                     _logger.LogError(errorMsg);
                     throw new InvalidOperationException(errorMsg);
                 }
-                _logger.LogInformation("Role '{CustomerRole}' assigned to test user '{TestEmail}'.", UserRoleName.Customer, testEmail);
+                _logger.LogInformation("Role '{CustomerRole}' assigned to test user '{TestEmail}'.", UserType.Member.ToString(), testEmail);
             }
             else
             {
                 _logger.LogInformation("Test user '{TestEmail}' already exists.", testEmail);
-                if (!await _userManager.IsInRoleAsync(testUser, UserRoleName.Customer))
+                if (!await _userManager.IsInRoleAsync(testUser, UserType.Member.ToString()))
                 {
-                    var result = await _userManager.AddToRoleAsync(testUser, UserRoleName.Customer);
+                    var result = await _userManager.AddToRoleAsync(testUser, UserType.Member.ToString());
                     if (!result.Succeeded)
                     {
                         _logger.LogWarning("Failed to assign Customer role to existing test user {TestEmail}: {Errors}", testEmail, string.Join(", ", result.Errors.Select(e => e.Description)));
                     }
                     else
                     {
-                        _logger.LogInformation("Role '{CustomerRole}' assigned to existing test user '{TestEmail}'.", UserRoleName.Customer, testEmail);
+                        _logger.LogInformation("Role '{CustomerRole}' assigned to existing test user '{TestEmail}'.", UserType.Member.ToString(), testEmail);
                     }
                 }
             }
         }
-    }
-
-    // Define role names as constants for consistency
-    public static class UserRoleName
-    {
-        public const string Admin = "Admin";
-        public const string Customer = "Customer";
-        public const string Composer = "Composer";
-        public const string Moderator = "Moderator";
-        public const string Member = "Member";
     }
 }

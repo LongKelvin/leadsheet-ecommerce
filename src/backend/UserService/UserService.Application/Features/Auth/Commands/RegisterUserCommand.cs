@@ -13,8 +13,8 @@ namespace UserService.Application.Features.Auth.Commands
         string UserName,
         string Password,
         string ConfirmPassword,
-        UserType UserType,
         string FirstName,
-        string LastName)
+        string LastName,
+        UserType UserType = UserType.Member)
     : IRequest<Result<UserDto>>;
 }

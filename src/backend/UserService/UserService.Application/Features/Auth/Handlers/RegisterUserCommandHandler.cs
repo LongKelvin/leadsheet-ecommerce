@@ -39,6 +39,12 @@ namespace UserService.Application.Features.Auth.Handlers
                 return Result<UserDto>.Failure($"User with email '{request.Email}' already exists.", $"{UserErrorCodes.USER_ALREADY_EXISTS}");
             }
 
+            var existingUserByUserName = await _userManager.FindByNameAsync(request.UserName);
+            if (existingUserByUserName != null)
+            {
+                return Result<UserDto>.Failure($"User with user name '{request.UserName}' already exists.", $"{UserErrorCodes.USER_ALREADY_EXISTS}");
+            }
+
             var user = RegisterCommandMapper.ToApplicationUser(request);
             user.Activate();
 

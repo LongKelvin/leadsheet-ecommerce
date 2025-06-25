@@ -25,7 +25,7 @@ namespace UserService.Application.Features.Users.Handlers
 
             // Active user
 
-            if (!userToActive.IsActive())
+            if (!userToActive.IsActive)
                 userToActive.Activate();
 
             var result = await _userManager.UpdateAsync(userToActive);

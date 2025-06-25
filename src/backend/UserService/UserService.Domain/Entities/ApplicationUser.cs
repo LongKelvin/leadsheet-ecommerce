@@ -31,7 +31,6 @@ namespace UserService.Domain.Entities
         // For audit logs initiated by this user
         public virtual ICollection<AuditLogEntry> AuthoredAuditLogEntries { get; set; } = [];
 
-
         public ApplicationUser()
         {
             Activate();
@@ -55,13 +54,12 @@ namespace UserService.Domain.Entities
         }
 
         public void Activate() => Status = UserStatus.Active;
+
         public void Deactivate() => Status = UserStatus.Inactive;
 
         public string? DeactivationReason { get; set; } = string.Empty;
 
-        public bool IsActive() => Status == UserStatus.Active;
-
-
+        public bool IsActive => Status == UserStatus.Active;
 
         public void UpdateLastLogin() => LastLoginAt = DateTime.UtcNow;
 

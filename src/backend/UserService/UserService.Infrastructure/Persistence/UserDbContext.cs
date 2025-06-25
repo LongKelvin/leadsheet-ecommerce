@@ -56,6 +56,9 @@ namespace UserService.Infrastructure.Persistence
                 b.Property(u => u.CreatedAt).IsRequired().HasDefaultValueSql("timezone('utc', now())");
                 b.Property(u => u.DeactivationReason).HasMaxLength(500);
 
+                b.Property(u => u.Status)
+                    .HasConversion<string>();
+
                 b.HasOne(u => u.Profile)
                  .WithOne(p => p.User)
                  .HasForeignKey<UserProfile>(p => p.UserId)
