@@ -13,11 +13,14 @@ namespace UserService.Api.Controllers
 {
     [Route("api/users")]
     [ApiController]
+    [ApiExplorerSettings(GroupName = "user")]
     public class UserController(IMediator mediator) : ControllerBase
     {
         private readonly IMediator _mediator = mediator;
 
         [HttpGet("{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result<UserDto>))]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<ActionResult<UserProfileDto>> GetUserProfile(string id)
         {
             // Convert from string to Guid
@@ -32,6 +35,8 @@ namespace UserService.Api.Controllers
         }
 
         [HttpPut("{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result))]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<ActionResult<Result>> UpdateUserProfile([FromBody] UpdateUserProfileCommand request)
         {
             var result = await _mediator.Send(request);

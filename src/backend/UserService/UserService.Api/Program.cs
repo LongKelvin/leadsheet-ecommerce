@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 using OpenIddict.Validation.AspNetCore;
 
+using UserService.Api.Configs;
 using UserService.Application;
 using UserService.Infrastructure;
 using UserService.Infrastructure.Data;
@@ -53,23 +54,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
 // Add Swagger config
-builder.Services.AddOpenApiDocument(config =>
-{
-    config.Title = "ApplicationUser Service API";
-    config.Version = "v1";
-
-    config.AddSecurity("Bearer", Enumerable.Empty<string>(), new NSwag.OpenApiSecurityScheme
-    {
-        Type = NSwag.OpenApiSecuritySchemeType.Http,
-        Scheme = "bearer",
-        BearerFormat = "JWT",
-        Description = "Enter 'Bearer <your_token>' to authenticate requests."
-    });
-
-    // Apply to ALL operations (not just those with [Authorize])
-    config.OperationProcessors.Add(
-        new NSwag.Generation.Processors.Security.OperationSecurityScopeProcessor("Bearer"));
-});
+builder.Services.AddOpenApiConfigure();
 
 var app = builder.Build();
 
