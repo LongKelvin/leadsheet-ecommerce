@@ -1,53 +1,80 @@
+/* src/styles.css */
+
 /* --- Global Font Import --- */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&family=Noto+Sans:wght@400;500;700;900&display=swap');
+
+
 /* --- CSS Variables for Theme Colors (Default: Dark Mode) --- */
-/* These variables MUST be defined at the :root level so all components can access them */
 :root {
   /* Backgrounds */
   --theme-bg-primary: #121023; /* Main page background */
   --theme-bg-secondary: #26214a; /* Header border, button/card backgrounds */
   --theme-bg-tertiary: #1b1835; /* Input fields, deeper elements */
+  --theme-bg-card: #1b1835; /* Specific for form card background */
+  --theme-bg-input: #26214a; /* Specific for input fields background */
+
 
   /* Text Colors */
   --theme-text-primary: #f0f0f0; /* Main body text, primary headings */
   --theme-text-secondary: #b0b0c0; /* Muted text, placeholders, nav links */
   --theme-text-logo: #ffffff; /* Logo text color */
+  --theme-text-muted: #968ecc; /* For form helper text, footer links */
+  --theme-text-white: #ffffff; /* Explicitly white text for certain buttons/elements */
+
 
   /* Borders & Accents */
-  --theme-border-color: #362f6a; /* Input borders, general separators */
+  --theme-border-color: #362f6a; /* General borders, header border */
+  --theme-border-color-input: #362f6a; /* Specific for input borders */
   --theme-accent-primary: #7564fb; /* Main interactive accent color (e.g., primary buttons) */
   --theme-accent-hover: #8a7cff; /* Lighter accent for hover states */
   --theme-accent-active: #a093ff; /* Even lighter accent for active/selected states */
 
-  /* Shadows */
-  --theme-shadow-dark: rgba(0, 0, 0, 0.4);
-  --theme-shadow-light: rgba(255, 255, 255, 0.05);
+  /* NEW: RGB versions for RGBA shadows/focus rings */
+  --theme-accent-primary-rgb: 117, 100, 251; /* RGB for #7564fb */
+
+  /* NEW: Shadow Variables - Adjusted for better distinctness */
+  --theme-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.15); /* Subtle shadow for smaller elements */
+  --theme-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.25), 0 2px 4px -2px rgba(0, 0, 0, 0.1); /* Standard button shadow */
+  --theme-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.2); /* Stronger shadow for cards/modals */
+  --theme-shadow-inset: inset 0 2px 4px rgba(0, 0, 0, 0.3); /* For active states */
+
 
   /* Checkbox tick SVG (can remain static or be themed if needed) */
   --checkbox-tick-svg: url("data:image/svg+xml,%3csvg viewBox=%270 0 16 16%27 fill=%27rgb(255,255,255)%27 xmlns=%27http://www.w3.org/2000/svg%27%3e%3cpath d=%27M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z%27/%3e%3c/svg%3e");
 }
 
 /* --- Light Mode Theme Overrides --- */
-/* When the 'data-theme="light"' attribute is present on the <html> tag */
 html[data-theme="light"] {
   /* Backgrounds */
-  --theme-bg-primary: #ffffff;
-  --theme-bg-secondary: #f0f0f0;
-  --theme-bg-tertiary: #e8e8e8;
+  --theme-bg-primary: #f8f8f8; /* Very light grey for main page */
+  --theme-bg-secondary: #eef0f4; /* Slightly darker light grey for header/buttons */
+  --theme-bg-tertiary: #e0e2e6; /* Input fields, deeper elements */
+  --theme-bg-card: #ffffff; /* White for form card background */
+  --theme-bg-input: #f0f2f5; /* Light grey for input fields background */
 
   /* Text Colors */
   --theme-text-primary: #333333;
   --theme-text-secondary: #666666;
   --theme-text-logo: #1a1a1a;
+  --theme-text-muted: #888888;
+  --theme-text-white: #ffffff; /* Buttons might remain white or change to dark */
+
 
   /* Borders & Accents */
-  --theme-border-color: #cccccc;
+  --theme-border-color: #dddddd;
+  --theme-border-color-input: #cccccc;
   --theme-accent-primary: #5a4bda;
   --theme-accent-hover: #6a5edb;
   --theme-accent-active: #7a6de0;
 
-  /* Shadows */
-  --theme-shadow-dark: rgba(0, 0, 0, 0.1);
-  --theme-shadow-light: rgba(255, 255, 255, 0);
+  /* NEW: RGB versions for RGBA shadows/focus rings in light mode */
+  --theme-accent-primary-rgb: 90, 75, 218; /* RGB for #5a4bda */
+
+  /* NEW: Light mode shadow adjustments (lighter, less opaque) */
+  --theme-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --theme-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+  --theme-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+  --theme-shadow-inset: inset 0 2px 4px rgba(0, 0, 0, 0.1);
 
   /* Optional: if checkbox tick needs to change color for light mode */
   --checkbox-tick-svg: url("data:image/svg+xml,%3csvg viewBox=%270 0 16 16%27 fill=%27rgb(0,0,0)%27 xmlns=%27http://www.w3.org/2000/svg%27%3e%3cpath d=%27M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z%27/%3e%3c/svg%3e");
@@ -63,24 +90,61 @@ body {
 }
 
 body {
-  font-family: "Open Sans", sans-serif;
+  font-family: "Inter", "Noto Sans", sans-serif; /* Corrected font-family based on your imports */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background-color: var(--theme-bg-primary);
-  color: var(--theme-text-primary); /* Default text color, use variable */
-  padding-top: 60px; /* Space for fixed header */
-  transition: background-color 0.3s ease, color 0.3s ease; /* Smooth theme transition for body */
+  color: var(--theme-text-primary);
+  /* The padding-top here assumes a fixed header */
+  padding-top: 60px; /* Adjust this value to match your header's height */
+  transition: background-color 0.3s ease, color 0.3s ease;
+  min-height: 100vh; /* Ensure body takes full viewport height */
+  display: flex; /* Make body a flex container */
+  flex-direction: column; /* Stack children vertically */
 }
 
-/* Styles for the app-root host element (if app.component.ts has its own stylesheet) */
-
-/*
+/* This is a common pattern for Angular app-root if you want it to fill the height */
 app-root {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: calc(100vh - 60px); /* Fill remaining height, adjusting for fixed header */
+  flex-grow: 1; /* Allow app-root to grow */
 }
-main {
-  flex-grow: 1;
+
+/* Styles for general buttons, assuming they are used throughout */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  height: 40px;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.015em;
+  color: var(--theme-text-white); /* Keep this as white for primary/social buttons initially */
+  border: none;
+  overflow: hidden;
+  transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+  box-shadow: var(--theme-shadow-md); /* Apply the medium shadow */
 }
-*/
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 16px rgba(var(--theme-accent-primary-rgb), 0.3), var(--theme-shadow-md); /* More pronounced hover shadow with accent color */
+}
+
+.btn:active {
+  transform: translateY(0);
+  box-shadow: var(--theme-shadow-inset); /* Inset shadow on click */
+}
+
+/* You might want a base for the main content area in app.component.css or globally */
+.app-main-content { /* Assuming your main content area has this class */
+  flex-grow: 1; /* Make it take up all available vertical space */
+  display: flex; /* Use flexbox to center its children (the form) */
+  justify-content: center; /* Center horizontally */
+  align-items: center; /* Center vertically */
+  padding: 20px; /* Some padding around the content area */
+}
