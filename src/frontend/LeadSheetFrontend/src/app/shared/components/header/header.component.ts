@@ -6,7 +6,7 @@ import { PLATFORM_ID } from '@angular/core';
 
 @Component({
   selector: 'app-header',
-  standalone: true, 
+  standalone: true,
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.css'],
   imports: [CommonModule],
@@ -69,8 +69,9 @@ export class HeaderComponent implements OnInit {
     }
   }
 
-  navigate(path: string): void {
-    this.router.navigate([path]);
+  navigate(path: string) {
+    console.log('Navigating to:', path); // Debug log
+    this.router.navigate([path]).catch(err => console.error('Navigation error:', err));
   }
 
   logout(): void {
