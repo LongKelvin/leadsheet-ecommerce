@@ -41,7 +41,32 @@
 
   /* Checkbox tick SVG (can remain static or be themed if needed) */
   --checkbox-tick-svg: url("data:image/svg+xml,%3csvg viewBox=%270 0 16 16%27 fill=%27rgb(255,255,255)%27 xmlns=%27http://www.w3.org/2000/svg%27%3e%3cpath d=%27M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z%27/%3e%3c/svg%3e");
+
+
+   /* --- NEW VARIABLES FOR STATUS/SUCCESS PAGES --- */
+  /* Success State (Green) */
+  --theme-accent-success: #22c55e;
+
+  /* Info State (Blue) */
+  --theme-bg-info: #1e293b; /* Dark Blue/Slate */
+  --theme-border-info: #334155;
+  --theme-accent-info: #38bdf8; /* Light Blue */
+  --theme-text-info-heading: #e2e8f0;
+  --theme-text-info-body: #94a3b8;
+
+  /* Warning State (Yellow/Amber) */
+  --theme-bg-warning: #422006;
+  --theme-text-warning: #fef3c7;
+
+  /* Danger State (Red) */
+  --theme-bg-danger: #3f1212;
+  --theme-border-danger: #5b2121;
+  --theme-accent-danger: #f87171;
+  --theme-text-danger: #fecaca;
+
 }
+
+
 
 /* --- Light Mode Theme Overrides --- */
 html[data-theme="light"] {
@@ -78,6 +103,28 @@ html[data-theme="light"] {
 
   /* Optional: if checkbox tick needs to change color for light mode */
   --checkbox-tick-svg: url("data:image/svg+xml,%3csvg viewBox=%270 0 16 16%27 fill=%27rgb(0,0,0)%27 xmlns=%27http://www.w3.org/2000/svg%27%3e%3cpath d=%27M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z%27/%3e%3c/svg%3e");
+
+  /* --- NEW LIGHT THEME VARIABLES --- */
+  /* Success State (Green) */
+  --theme-accent-success: #22c55e;
+
+  /* Info State (Blue) */
+  --theme-bg-info: #f0f9ff;
+  --theme-border-info: #bae6fd;
+  --theme-accent-info: #0ea5e9;
+  --theme-text-info-heading: #0c4a6e;
+  --theme-text-info-body: #075985;
+
+  /* Warning State (Yellow/Amber) */
+  --theme-bg-warning: #fef3c7;
+  --theme-text-warning: #92400e;
+
+  /* Danger State (Red) */
+  --theme-bg-danger: #fef2f2;
+  --theme-border-danger: #fecaca;
+  --theme-accent-danger: #dc2626;
+  --theme-text-danger: #b91c1c;
+
 }
 
 /* --- Base HTML Element Styles (Applies to all pages) --- */

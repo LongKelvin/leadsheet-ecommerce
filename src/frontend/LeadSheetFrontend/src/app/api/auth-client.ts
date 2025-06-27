@@ -11,7 +11,7 @@
 import { mergeMap as _observableMergeMap, catchError as _observableCatch } from 'rxjs/operators';
 import { Observable, throwError as _observableThrow, of as _observableOf } from 'rxjs';
 import { Injectable, Inject, Optional, InjectionToken } from '@angular/core';
-import { HttpClient, HttpHeaders, HttpResponse, HttpResponseBase } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpInterceptor, HttpResponse, HttpResponseBase } from '@angular/common/http';
 
 export const API_BASE_URL = new InjectionToken<string>('API_BASE_URL');
 
@@ -95,7 +95,7 @@ export class AuthApiClient implements IAuthApiClient {
         return _observableOf(null as any);
     }
 
-    login(request: LoginUserCommand): Observable<Result> {
+    login(request: LoginUserCommand): Observable<ResultOfUserDto> {
         let url_ = this.baseUrl + "/api/Auth/login";
         url_ = url_.replace(/[?&]$/, "");
 
@@ -118,14 +118,14 @@ export class AuthApiClient implements IAuthApiClient {
                 try {
                     return this.processLogin(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<Result>;
+                    return _observableThrow(e) as any as Observable<ResultOfUserDto>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<Result>;
+                return _observableThrow(response_) as any as Observable<ResultOfUserDto>;
         }));
     }
 
-    protected processLogin(response: HttpResponseBase): Observable<Result> {
+    protected processLogin(response: HttpResponseBase): Observable<ResultOfUserDto> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -136,7 +136,7 @@ export class AuthApiClient implements IAuthApiClient {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result200: any = null;
             let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = Result.fromJS(resultData200);
+            result200 = ResultOfUserDto.fromJS(resultData200);
             return _observableOf(result200);
             }));
         } else if (status === 400) {

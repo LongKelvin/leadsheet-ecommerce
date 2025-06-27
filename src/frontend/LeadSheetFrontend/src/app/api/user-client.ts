@@ -13,26 +13,25 @@ import { Observable, throwError as _observableThrow, of as _observableOf } from 
 import { Injectable, Inject, Optional, InjectionToken } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpResponse, HttpResponseBase } from '@angular/common/http';
 
-export const API_BASE_URL = new InjectionToken<string>('API_BASE_URL');
+export const API_BASE_URL = new InjectionToken<any>('API_BASE_URL');
 
-export interface IUserApiClient {
-    getUserProfile(id: string): Observable<ResultOfUserDto>;
-    updateUserProfile(request: UpdateUserProfileCommand, id: string): Observable<Result>;
+export interface IUserClient {
+    getUserProfile(id: string): Observable<UserProfileDto>;
+    updateUserProfile(id: string, request: UpdateUserProfileCommand): Observable<Result>;
 }
 
 @Injectable()
-export class UserApiClient extends null implements IUserApiClient {
+export class UserApiClient implements IUserClient {
     private http: HttpClient;
     private baseUrl: string;
     protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
 
     constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
-        super();
         this.http = http;
         this.baseUrl = baseUrl ?? "https://localhost:5001";
     }
 
-    getUserProfile(id: string): Observable<ResultOfUserDto> {
+    getUserProfile(id: string): Observable<UserProfileDto> {
         let url_ = this.baseUrl + "/api/users/{id}";
         if (id === undefined || id === null)
             throw new Error("The parameter 'id' must be defined.");
@@ -54,14 +53,14 @@ export class UserApiClient extends null implements IUserApiClient {
                 try {
                     return this.processGetUserProfile(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<ResultOfUserDto>;
+                    return _observableThrow(e) as any as Observable<UserProfileDto>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<ResultOfUserDto>;
+                return _observableThrow(response_) as any as Observable<UserProfileDto>;
         }));
     }
 
-    protected processGetUserProfile(response: HttpResponseBase): Observable<ResultOfUserDto> {
+    protected processGetUserProfile(response: HttpResponseBase): Observable<UserProfileDto> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -69,28 +68,21 @@ export class UserApiClient extends null implements IUserApiClient {
 
         let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
         if (status === 200) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return blobToText(responseBlob).pipe(_observableMergeMap(_responseText => {
             let result200: any = null;
             let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = ResultOfUserDto.fromJS(resultData200);
+            result200 = UserProfileDto.fromJS(resultData200);
             return _observableOf(result200);
             }));
-        } else if (status === 400) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result400: any = null;
-            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result400 = ProblemDetails.fromJS(resultData400);
-            return throwException("A server side error occurred.", status, _responseText, _headers, result400);
-            }));
         } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return blobToText(responseBlob).pipe(_observableMergeMap(_responseText => {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
             }));
         }
-        return _observableOf(null as any);
+        return _observableOf<UserProfileDto>(null as any);
     }
 
-    updateUserProfile(request: UpdateUserProfileCommand, id: string): Observable<Result> {
+    updateUserProfile(id: string, request: UpdateUserProfileCommand): Observable<Result> {
         let url_ = this.baseUrl + "/api/users/{id}";
         if (id === undefined || id === null)
             throw new Error("The parameter 'id' must be defined.");
@@ -131,98 +123,45 @@ export class UserApiClient extends null implements IUserApiClient {
 
         let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
         if (status === 200) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return blobToText(responseBlob).pipe(_observableMergeMap(_responseText => {
             let result200: any = null;
             let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
             result200 = Result.fromJS(resultData200);
             return _observableOf(result200);
             }));
-        } else if (status === 400) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result400: any = null;
-            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result400 = ProblemDetails.fromJS(resultData400);
-            return throwException("A server side error occurred.", status, _responseText, _headers, result400);
-            }));
         } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return blobToText(responseBlob).pipe(_observableMergeMap(_responseText => {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
             }));
         }
-        return _observableOf(null as any);
+        return _observableOf<Result>(null as any);
     }
 }
 
-export class ResultOfUserDto implements IResultOfUserDto {
-    succeeded?: boolean;
-    data?: UserDto | undefined;
-    message?: string;
-    errors?: string[];
-
-    constructor(data?: IResultOfUserDto) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (<any>this)[property] = (<any>data)[property];
-            }
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            this.succeeded = _data["succeeded"];
-            this.data = _data["data"] ? UserDto.fromJS(_data["data"]) : <any>undefined;
-            this.message = _data["message"];
-            if (Array.isArray(_data["errors"])) {
-                this.errors = [] as any;
-                for (let item of _data["errors"])
-                    this.errors!.push(item);
-            }
-        }
-    }
-
-    static fromJS(data: any): ResultOfUserDto {
-        data = typeof data === 'object' ? data : {};
-        let result = new ResultOfUserDto();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        data["succeeded"] = this.succeeded;
-        data["data"] = this.data ? this.data.toJSON() : <any>undefined;
-        data["message"] = this.message;
-        if (Array.isArray(this.errors)) {
-            data["errors"] = [];
-            for (let item of this.errors)
-                data["errors"].push(item);
-        }
-        return data;
-    }
-}
-
-export interface IResultOfUserDto {
-    succeeded?: boolean;
-    data?: UserDto | undefined;
-    message?: string;
-    errors?: string[];
-}
-
-export class UserDto implements IUserDto {
+export class UserProfileDto implements IUserProfileDto {
     id?: string;
+    userId?: string;
     userName?: string;
-    email?: string;
     firstName?: string;
     lastName?: string;
-    fullName?: string;
+    email?: string;
+    phoneNumber?: string | undefined;
     userType?: UserType;
-    status?: UserStatus;
+    bio?: string | undefined;
+    profilePictureUrl?: string | undefined;
+    companyName?: string | undefined;
+    dateOfBirth?: Date | undefined;
+    musicalGenres?: string | undefined;
+    instruments?: string | undefined;
+    website?: string | undefined;
     createdAt?: Date;
-    lastLoginAt?: Date | undefined;
+    updatedAt?: Date;
+    isActive?: boolean;
+    preferences?: UserPreferenceDto[];
+    addresses?: UserAddressDto[];
     roles?: string[];
 
-    constructor(data?: IUserDto) {
+    constructor(data?: IUserProfileDto) {
         if (data) {
             for (var property in data) {
                 if (data.hasOwnProperty(property))
@@ -234,15 +173,33 @@ export class UserDto implements IUserDto {
     init(_data?: any) {
         if (_data) {
             this.id = _data["id"];
+            this.userId = _data["userId"];
             this.userName = _data["userName"];
-            this.email = _data["email"];
             this.firstName = _data["firstName"];
             this.lastName = _data["lastName"];
-            this.fullName = _data["fullName"];
+            this.email = _data["email"];
+            this.phoneNumber = _data["phoneNumber"];
             this.userType = _data["userType"];
-            this.status = _data["status"];
+            this.bio = _data["bio"];
+            this.profilePictureUrl = _data["profilePictureUrl"];
+            this.companyName = _data["companyName"];
+            this.dateOfBirth = _data["dateOfBirth"] ? new Date(_data["dateOfBirth"].toString()) : <any>undefined;
+            this.musicalGenres = _data["musicalGenres"];
+            this.instruments = _data["instruments"];
+            this.website = _data["website"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
-            this.lastLoginAt = _data["lastLoginAt"] ? new Date(_data["lastLoginAt"].toString()) : <any>undefined;
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : <any>undefined;
+            this.isActive = _data["isActive"];
+            if (Array.isArray(_data["preferences"])) {
+                this.preferences = [] as any;
+                for (let item of _data["preferences"])
+                    this.preferences!.push(UserPreferenceDto.fromJS(item));
+            }
+            if (Array.isArray(_data["addresses"])) {
+                this.addresses = [] as any;
+                for (let item of _data["addresses"])
+                    this.addresses!.push(UserAddressDto.fromJS(item));
+            }
             if (Array.isArray(_data["roles"])) {
                 this.roles = [] as any;
                 for (let item of _data["roles"])
@@ -251,9 +208,9 @@ export class UserDto implements IUserDto {
         }
     }
 
-    static fromJS(data: any): UserDto {
+    static fromJS(data: any): UserProfileDto {
         data = typeof data === 'object' ? data : {};
-        let result = new UserDto();
+        let result = new UserProfileDto();
         result.init(data);
         return result;
     }
@@ -261,15 +218,33 @@ export class UserDto implements IUserDto {
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
         data["id"] = this.id;
+        data["userId"] = this.userId;
         data["userName"] = this.userName;
-        data["email"] = this.email;
         data["firstName"] = this.firstName;
         data["lastName"] = this.lastName;
-        data["fullName"] = this.fullName;
+        data["email"] = this.email;
+        data["phoneNumber"] = this.phoneNumber;
         data["userType"] = this.userType;
-        data["status"] = this.status;
+        data["bio"] = this.bio;
+        data["profilePictureUrl"] = this.profilePictureUrl;
+        data["companyName"] = this.companyName;
+        data["dateOfBirth"] = this.dateOfBirth ? this.dateOfBirth.toISOString() : <any>undefined;
+        data["musicalGenres"] = this.musicalGenres;
+        data["instruments"] = this.instruments;
+        data["website"] = this.website;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
-        data["lastLoginAt"] = this.lastLoginAt ? this.lastLoginAt.toISOString() : <any>undefined;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : <any>undefined;
+        data["isActive"] = this.isActive;
+        if (Array.isArray(this.preferences)) {
+            data["preferences"] = [];
+            for (let item of this.preferences)
+                data["preferences"].push(item ? item.toJSON() : <any>undefined);
+        }
+        if (Array.isArray(this.addresses)) {
+            data["addresses"] = [];
+            for (let item of this.addresses)
+                data["addresses"].push(item ? item.toJSON() : <any>undefined);
+        }
         if (Array.isArray(this.roles)) {
             data["roles"] = [];
             for (let item of this.roles)
@@ -279,17 +254,27 @@ export class UserDto implements IUserDto {
     }
 }
 
-export interface IUserDto {
+export interface IUserProfileDto {
     id?: string;
+    userId?: string;
     userName?: string;
-    email?: string;
     firstName?: string;
     lastName?: string;
-    fullName?: string;
+    email?: string;
+    phoneNumber?: string | undefined;
     userType?: UserType;
-    status?: UserStatus;
+    bio?: string | undefined;
+    profilePictureUrl?: string | undefined;
+    companyName?: string | undefined;
+    dateOfBirth?: Date | undefined;
+    musicalGenres?: string | undefined;
+    instruments?: string | undefined;
+    website?: string | undefined;
     createdAt?: Date;
-    lastLoginAt?: Date | undefined;
+    updatedAt?: Date;
+    isActive?: boolean;
+    preferences?: UserPreferenceDto[];
+    addresses?: UserAddressDto[];
     roles?: string[];
 }
 
@@ -306,24 +291,15 @@ export enum UserType {
     Admin = 9,
 }
 
-export enum UserStatus {
-    Active = 1,
-    Inactive = 2,
-    PendingVerification = 3,
-    Suspended = 4,
-    Deleted = 5,
-}
+export class UserPreferenceDto implements IUserPreferenceDto {
+    id?: string;
+    userId?: string;
+    key?: string;
+    value?: string;
+    createdAt?: Date;
+    updatedAt?: Date;
 
-export class ProblemDetails implements IProblemDetails {
-    type?: string | undefined;
-    title?: string | undefined;
-    status?: number | undefined;
-    detail?: string | undefined;
-    instance?: string | undefined;
-
-    [key: string]: any;
-
-    constructor(data?: IProblemDetails) {
+    constructor(data?: IUserPreferenceDto) {
         if (data) {
             for (var property in data) {
                 if (data.hasOwnProperty(property))
@@ -334,48 +310,132 @@ export class ProblemDetails implements IProblemDetails {
 
     init(_data?: any) {
         if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
-            this.type = _data["type"];
-            this.title = _data["title"];
-            this.status = _data["status"];
-            this.detail = _data["detail"];
-            this.instance = _data["instance"];
+            this.id = _data["id"];
+            this.userId = _data["userId"];
+            this.key = _data["key"];
+            this.value = _data["value"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : <any>undefined;
         }
     }
 
-    static fromJS(data: any): ProblemDetails {
+    static fromJS(data: any): UserPreferenceDto {
         data = typeof data === 'object' ? data : {};
-        let result = new ProblemDetails();
+        let result = new UserPreferenceDto();
         result.init(data);
         return result;
     }
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
-        data["type"] = this.type;
-        data["title"] = this.title;
-        data["status"] = this.status;
-        data["detail"] = this.detail;
-        data["instance"] = this.instance;
+        data["id"] = this.id;
+        data["userId"] = this.userId;
+        data["key"] = this.key;
+        data["value"] = this.value;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : <any>undefined;
         return data;
     }
 }
 
-export interface IProblemDetails {
-    type?: string | undefined;
-    title?: string | undefined;
-    status?: number | undefined;
-    detail?: string | undefined;
-    instance?: string | undefined;
+export interface IUserPreferenceDto {
+    id?: string;
+    userId?: string;
+    key?: string;
+    value?: string;
+    createdAt?: Date;
+    updatedAt?: Date;
+}
 
-    [key: string]: any;
+export class UserAddressDto implements IUserAddressDto {
+    id?: string;
+    userId?: string;
+    addressType?: AddressType;
+    street?: string;
+    city?: string;
+    state?: string;
+    postalCode?: string;
+    countryCode?: string;
+    country?: string;
+    additionalInfo?: string | undefined;
+    isPrimary?: boolean;
+    createdAt?: Date;
+    updatedAt?: Date;
+
+    constructor(data?: IUserAddressDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.userId = _data["userId"];
+            this.addressType = _data["addressType"];
+            this.street = _data["street"];
+            this.city = _data["city"];
+            this.state = _data["state"];
+            this.postalCode = _data["postalCode"];
+            this.countryCode = _data["countryCode"];
+            this.country = _data["country"];
+            this.additionalInfo = _data["additionalInfo"];
+            this.isPrimary = _data["isPrimary"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): UserAddressDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new UserAddressDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["userId"] = this.userId;
+        data["addressType"] = this.addressType;
+        data["street"] = this.street;
+        data["city"] = this.city;
+        data["state"] = this.state;
+        data["postalCode"] = this.postalCode;
+        data["countryCode"] = this.countryCode;
+        data["country"] = this.country;
+        data["additionalInfo"] = this.additionalInfo;
+        data["isPrimary"] = this.isPrimary;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IUserAddressDto {
+    id?: string;
+    userId?: string;
+    addressType?: AddressType;
+    street?: string;
+    city?: string;
+    state?: string;
+    postalCode?: string;
+    countryCode?: string;
+    country?: string;
+    additionalInfo?: string | undefined;
+    isPrimary?: boolean;
+    createdAt?: Date;
+    updatedAt?: Date;
+}
+
+export enum AddressType {
+    Billing = 1,
+    Shipping = 2,
+    Office = 3,
+    Other = 99,
 }
 
 export class Result implements IResult {
@@ -490,7 +550,7 @@ export interface IUpdateUserProfileCommand {
     bio?: string | undefined;
 }
 
-export class ApiException extends Error {
+export class SwaggerException extends Error {
     override message: string;
     status: number;
     response: string;
@@ -507,10 +567,10 @@ export class ApiException extends Error {
         this.result = result;
     }
 
-    protected isApiException = true;
+    protected isSwaggerException = true;
 
-    static isApiException(obj: any): obj is ApiException {
-        return obj.isApiException === true;
+    static isSwaggerException(obj: any): obj is SwaggerException {
+        return obj.isSwaggerException === true;
     }
 }
 
@@ -518,7 +578,7 @@ function throwException(message: string, status: number, response: string, heade
     if (result !== null && result !== undefined)
         return _observableThrow(result);
     else
-        return _observableThrow(new ApiException(message, status, response, headers, null));
+        return _observableThrow(new SwaggerException(message, status, response, headers, null));
 }
 
 function blobToText(blob: any): Observable<string> {
