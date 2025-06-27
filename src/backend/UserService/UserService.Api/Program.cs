@@ -49,6 +49,17 @@ builder.Services.AddAuthentication(options =>
 // Register application services
 builder.Services.AddApplicationServices();
 
+// Add CORS policy
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAngularApp", builder =>
+    {
+        builder.AllowAnyOrigin()
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
+
 // App-specific services
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -84,6 +95,8 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+// Enable CORS middleware
+app.UseCors("AllowAngularApp");
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseAuthentication();

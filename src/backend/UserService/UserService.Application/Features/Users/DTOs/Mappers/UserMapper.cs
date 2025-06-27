@@ -24,6 +24,7 @@ namespace UserService.Application.Features.Users.DTOs.Mappers
             {
                 Id = user.Id,
                 Email = user.Email ?? string.Empty, // Handle null ability
+                UserName = user.UserName!,
                 FirstName = user.FirstName!,
                 LastName = user.LastName!,
                 FullName = user.GetFullName(), // Leverage domain method
