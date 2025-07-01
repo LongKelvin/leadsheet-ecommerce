@@ -56,7 +56,7 @@
   align-items: center;
   max-width: 1200px;
   margin: 0 auto;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 1.5rem;
 }
 
@@ -69,6 +69,7 @@
   color: var(--theme-text-logo);
   text-decoration: none;
   transition: opacity 0.2s ease;
+  flex-shrink: 0;
 }
 
 .logo-area:hover {
@@ -90,8 +91,8 @@
 /* --- Main Navigation --- */
 .main-nav {
   display: flex;
-  flex: 1;
-  justify-content: flex-end;
+  flex-grow: 1;
+  justify-content: center;
   gap: 36px;
   align-items: center;
 }
@@ -149,15 +150,27 @@
 /* --- Header Actions (Buttons) --- */
 .header-actions {
   display: flex;
-  gap: 8px;
+  justify-content: flex-end;
+  gap: 20px; /* Gap between cart button and right-aligned group */
   align-items: center;
+  flex-shrink: 0;
+}
+
+.right-aligned-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px; /* Gap between toggle and user info */
 }
 
 @media (max-width: 768px) {
   .header-actions {
     width: 100%;
-    justify-content: center;
+    justify-content: flex-end;
     margin-top: 15px;
+  }
+  .right-aligned-actions {
+    justify-content: flex-end;
+    width: auto;
   }
 }
 
@@ -201,26 +214,6 @@
   color: currentColor;
 }
 
-.theme-toggle-btn {
-  position: relative;
-  padding: 0.5rem;
-  background-color: #f3f4f6;
-  color: #374151;
-  border: none;
-  border-radius: 0.5rem;
-  cursor: pointer;
-  transition: background-color 0.3s ease;
-}
-
-.theme-toggle-btn:hover {
-  background-color: #e5e7eb;
-}
-
-.theme-toggle-btn.dark {
-  background-color: #1f2937;
-  color: #d1d5db;
-}
-
 .icon {
   width: 20px;
   height: 20px;
@@ -230,3 +223,104 @@
 .hidden {
   display: none;
 }
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* Crucial: Establishes a positioning context for absolute children */
+  position: relative;
+  /* Add overflow: visible to ensure the context menu is not clipped by this container */
+  overflow: visible;
+  /* Ensure this element does not cause horizontal scroll issues if its children extend too far */
+  min-width: fit-content;
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  cursor: pointer;
+  border: 2px solid var(--theme-border-color);
+  transition: border-color 0.3s ease;
+}
+
+/* Context Menu Styles */
+.context-menu {
+  position: absolute;
+  /* Position 5px below the avatar.
+     Adjusting `top` slightly based on the height of the avatar (40px)
+     and the padding/margin might be more precise.
+     Let's try 'calc(100% + 5px)' relative to the .user-info bottom edge.
+     Or, if you want it aligned with the avatar's bottom:
+     top: 45px; // Avatar height (40px) + 5px gap
+  */
+  top: calc(100% + 5px); /* This calculates from the bottom of .user-info */
+
+  /* Align to the right edge of the user-info container. */
+  right: 0;
+
+  background-color: var(--theme-bg-primary);
+  border: 1px solid var(--theme-border-color);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  /* Increased z-index to ensure it sits on top of all other header elements */
+  z-index: 1002;
+  min-width: 180px;
+  padding: 8px 0;
+  /* Initial hidden state, ensuring it's completely out of the flow */
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px);
+  transition: opacity 0.2s ease-out, transform 0.2s ease-out, visibility 0s linear 0.2s;
+}
+
+/* Active state for context menu (when visible) */
+.context-menu.active {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition-delay: 0s;
+}
+
+.context-menu-item {
+  display: block;
+  width: 100%;
+  padding: 10px 20px;
+  background: none;
+  border: none;
+  text-align: left;
+  font-size: 0.95rem;
+  color: var(--theme-text-primary);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.context-menu-item:hover {
+  background-color: var(--theme-bg-secondary);
+  color: var(--theme-accent-hover);
+}
+
+
+/* Add this new style */
+.avatar-text-placeholder {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: var(--theme-accent-active); /* A nice background color */
+  color: var(--theme-text-primary); /* Or a contrasting color like white */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 1rem; /* Adjust font size as needed */
+  cursor: pointer;
+  border: 2px solid var(--theme-border-color);
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.avatar-text-placeholder:hover {
+  background-color: var(--theme-accent-hover);
+}
+
