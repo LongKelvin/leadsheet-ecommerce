@@ -1,0 +1,169 @@
+<div class="user-info-container">
+  <div class="form-card">
+    <h2 class="form-title">Update User Information</h2>
+    <form [formGroup]="profileForm" (ngSubmit)="onSubmit()">
+      <!-- Avatar Section -->
+      <div class="avatar-section">
+        <img
+          [src]="profilePicturePreview || 'assets/images/default-avatar.png'"
+          alt="Profile Picture"
+          class="avatar"
+        >
+        <label class="file-upload-label">
+          Upload New Picture
+          <input type="file" accept="image/*" (change)="onFileChange($event)" hidden>
+        </label>
+      </div>
+
+      <!-- Form Fields -->
+      <div class="form-group">
+        <label for="userName">Username</label>
+        <input
+          id="userName"
+          formControlName="userName"
+          type="text"
+          placeholder="Enter username"
+          [class.invalid]="profileForm.get('userName')?.invalid && profileForm.get('userName')?.touched"
+        >
+        <span class="error-text" *ngIf="profileForm.get('userName')?.hasError('required') && profileForm.get('userName')?.touched">
+          Username is required.
+        </span>
+      </div>
+
+      <div class="form-group">
+        <label for="firstName">First Name</label>
+        <input
+          id="firstName"
+          formControlName="firstName"
+          type="text"
+          placeholder="Enter first name"
+          [class.invalid]="profileForm.get('firstName')?.invalid && profileForm.get('firstName')?.touched"
+        >
+        <span class="error-text" *ngIf="profileForm.get('firstName')?.hasError('required') && profileForm.get('firstName')?.touched">
+          First name is required.
+        </span>
+      </div>
+
+      <div class="form-group">
+        <label for="lastName">Last Name</label>
+        <input
+          id="lastName"
+          formControlName="lastName"
+          type="text"
+          placeholder="Enter last name"
+          [class.invalid]="profileForm.get('lastName')?.invalid && profileForm.get('lastName')?.touched"
+        >
+        <span class="error-text" *ngIf="profileForm.get('lastName')?.hasError('required') && profileForm.get('lastName')?.touched">
+          Last name is required.
+        </span>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input
+          id="email"
+          formControlName="email"
+          type="email"
+          placeholder="Enter email"
+          [class.invalid]="profileForm.get('email')?.invalid && profileForm.get('email')?.touched"
+        >
+        <span class="error-text" *ngIf="profileForm.get('email')?.hasError('required') && profileForm.get('email')?.touched">
+          Email is required.
+        </span>
+        <span class="error-text" *ngIf="profileForm.get('email')?.hasError('email') && profileForm.get('email')?.touched">
+          Please enter a valid email.
+        </span>
+      </div>
+
+      <div class="form-group">
+        <label for="phoneNumber">Phone Number</label>
+        <input
+          id="phoneNumber"
+          formControlName="phoneNumber"
+          type="tel"
+          placeholder="Enter phone number"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="bio">Bio</label>
+        <textarea
+          id="bio"
+          formControlName="bio"
+          placeholder="Tell us about yourself"
+        ></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="companyName">Company Name</label>
+        <input
+          id="companyName"
+          formControlName="companyName"
+          type="text"
+          placeholder="Enter company name"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="dateOfBirth">Date of Birth</label>
+        <input
+          id="dateOfBirth"
+          formControlName="dateOfBirth"
+          type="date"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="musicalGenres">Musical Genres</label>
+        <input
+          id="musicalGenres"
+          formControlName="musicalGenres"
+          type="text"
+          placeholder="e.g., Jazz, Rock, Classical"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="instruments">Instruments</label>
+        <input
+          id="instruments"
+          formControlName="instruments"
+          type="text"
+          placeholder="e.g., Guitar, Piano"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="website">Website</label>
+        <input
+          id="website"
+          formControlName="website"
+          type="url"
+          placeholder="https://yourwebsite.com"
+          [class.invalid]="profileForm.get('website')?.invalid && profileForm.get('website')?.touched"
+        >
+        <span class="error-text" *ngIf="profileForm.get('website')?.hasError('pattern') && profileForm.get('website')?.touched">
+          Please enter a valid URL.
+        </span>
+      </div>
+
+      <!-- Feedback Messages -->
+      <div class="feedback-message" *ngIf="errorMessage">
+        <span class="error-text">{{ errorMessage }}</span>
+      </div>
+      <div class="feedback-message" *ngIf="successMessage">
+        <span class="success-text">{{ successMessage }}</span>
+      </div>
+
+      <!-- Buttons -->
+      <div class="form-buttons">
+        <button type="submit" class="btn btn-primary" [disabled]="isSubmitting">
+          <span class="btn-text">Save Changes</span>
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="cancel()">
+          <span class="btn-text">Cancel</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

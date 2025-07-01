@@ -16,7 +16,7 @@ import { AuthUser } from '../../../core/models/auth.models';
 })
 export class HeaderComponent implements OnInit {
   navigateToProfile() {
-    throw new Error('Method not implemented.');
+    this.navigate("user/profile")
   }
   navItems = [
     { label: 'Home', path: '/' },
