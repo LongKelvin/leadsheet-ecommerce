@@ -23,7 +23,11 @@ namespace UserService.Application.Features.Users.Handlers
 
         public async Task<Result<UserDto>> Handle(GetUserByIdQuery request, CancellationToken cancellationToken)
         {
-            var user = await _userRepository.GetByIdAsync(request.UserId);
+            var user = await _userRepository.GetUserByIdAsync(request.UserId,
+        u => u.Profile!,
+    u => u.UserRoles,
+    u => u.Preferences,
+    u => u.Addresses);
 
             if (user == null)
             {
