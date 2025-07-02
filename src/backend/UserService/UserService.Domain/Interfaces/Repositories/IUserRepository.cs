@@ -1,4 +1,6 @@
-﻿using UserService.Domain.Entities;
+﻿using System.Linq.Expressions;
+
+using UserService.Domain.Entities;
 using UserService.Domain.Enums;
 
 namespace UserService.Domain.Interfaces.Repositories
@@ -29,5 +31,11 @@ namespace UserService.Domain.Interfaces.Repositories
         Task<bool> IsEmailConfirmedAsync(Guid userId);
 
         Task<string?> GetUserFullNameAsync(Guid userId);
+
+
+        Task<ApplicationUser?> GetUserByIdAsync(Guid userId, params Expression<Func<ApplicationUser, object>>[] includes);
+
+        Task<int> SaveChangesAsync();
+
     }
 }

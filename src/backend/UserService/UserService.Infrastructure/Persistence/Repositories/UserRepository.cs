@@ -1,5 +1,7 @@
 ﻿// Ignore Spelling: Usernames
 
+using System.Linq.Expressions;
+
 using Microsoft.EntityFrameworkCore;
 
 using UserService.Application.Common.Models;
@@ -120,7 +122,6 @@ namespace UserService.Infrastructure.Persistence.Repositories
                 {
                     query = request.SortAscending ? query.OrderBy(u => u.UserName) : query.OrderByDescending(u => u.UserName);
                 }
-
             }
             else
             {
@@ -134,6 +135,23 @@ namespace UserService.Infrastructure.Persistence.Repositories
                 .ToListAsync();
 
             return new PaginatedList<ApplicationUser>(users, totalCount, request.PageNumber, request.PageSize);
+        }
+
+        public async Task<ApplicationUser?> GetUserByIdAsync(Guid userId, params Expression<Func<ApplicationUser, object>>[] includes)
+        {
+            IQueryable<ApplicationUser> query = _context.Users;
+
+            foreach (var include in includes)
+            {
+                query = query.Include(include);
+            }
+
+            return await query.FirstOrDefaultAsync(u => u.Id == userId);
+        }
+
+        public async Task<int> SaveChangesAsync()
+        {
+            return await _context.SaveChangesAsync();
         }
     }
 }
