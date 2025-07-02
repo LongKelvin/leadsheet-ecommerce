@@ -60,7 +60,6 @@ export class HeaderComponent implements OnInit {
   }
 
   isAuthenticated() {
-    console.info('is authenticated: ', this.authService.isAuthenticated());
     return this.authService.isAuthenticated();
   }
 
