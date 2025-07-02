@@ -7,6 +7,7 @@ import { AuthUser } from '../../../../core/models/auth.models';
 import { UserService } from '../../../../core/services/user.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { UserProfileDto } from '../../../../api/user-client';
+import { generateUserAvatarTextByUserName } from '../../../../shared/utils/user.utils';
 
 @Component({
   selector: 'app-user-information',
@@ -22,6 +23,9 @@ export class UserInformationComponent implements OnInit {
   errorMessage: string | null = null;
   successMessage: string | null = null;
   isSubmitting = false;
+
+  // userTextAvatar
+  userTextAvatar: string = "N/A"
 
   constructor(
     private fb: FormBuilder,
@@ -57,6 +61,9 @@ export class UserInformationComponent implements OnInit {
   loadUserProfile(): void {
     this.userService.getUserProfile().subscribe({
       next: (dto) => {
+
+        console.info("user profile: ", {dto})
+
         this.profileForm.patchValue({
           userName: dto.userName,
           firstName: dto.firstName,
@@ -71,7 +78,10 @@ export class UserInformationComponent implements OnInit {
           website: dto.website,
           profilePictureUrl: dto.profilePictureUrl,
         });
-        this.profilePicturePreview = dto.profilePictureUrl || 'assets/images/default-avatar.png';
+        this.profilePicturePreview = dto.profilePictureUrl || '';
+
+        this.userTextAvatar = generateUserAvatarTextByUserName(this.profileForm.value.userName);
+
       },
       error: (err) => {
         this.errorMessage = err.message || 'Failed to load profile. Please try again.';

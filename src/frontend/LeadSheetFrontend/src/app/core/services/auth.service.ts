@@ -447,7 +447,7 @@ export class AuthService {
 
   // Private helper methods
 
-  private updateAuthState(newState: Partial<AuthState>): void {
+  public updateAuthState(newState: Partial<AuthState>): void {
     const currentState = this._authState();
     const updatedState = { ...currentState, ...newState };
 
@@ -569,7 +569,7 @@ export class AuthService {
     return null;
   }
 
-  private storeUser(user: AuthUser): void {
+  public storeUser(user: AuthUser): void {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(this.USER_KEY, JSON.stringify(user));
     }

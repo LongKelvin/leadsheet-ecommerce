@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable, throwError } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
+import { catchError, map, switchMap, tap } from 'rxjs/operators';
 import { HttpClient } from '@angular/common/http';
 import { UpdateUserProfileCommand, UserApiClient, UserProfileDto } from '../../api/user-client';
 import { AuthService } from './auth.service';
@@ -23,18 +23,22 @@ export class UserService {
    * @returns Observable<UserProfileDto> with the user's profile data.
    */
   getUserProfile(): Observable<UserProfileDto> {
-    const user = this.authService.currentUser();
-    if (!user?.id) {
-      return throwError(() => new Error('No authenticated user found.'));
-    }
+      const user = this.authService.currentUser();
+      if (!user?.id) {
+        return throwError(() => new Error('No authenticated user found.'));
+      }
 
-    return this.userApiClient.getUserProfile(user.id).pipe(
-      catchError((error) => {
-        console.error('Error fetching user profile:', error);
-        return throwError(() => new Error('Failed to fetch user profile. Please try again.'));
-      })
-    );
+      return this.userApiClient.getUserProfile(user.id).pipe(
+        tap((response) => {
+          console.log('User profile response:', response);
+        }),
+        catchError((error) => {
+          console.error('Error fetching user profile:', error);
+          return throwError(() => new Error('Failed to fetch user profile. Please try again.'));
+        })
+      );
   }
+
 
   /**
    * Updates the user profile with the provided data.
@@ -47,7 +51,7 @@ export class UserService {
       return throwError(() => new Error('No authenticated user found.'));
     }
 
-    const command: UpdateUserProfileCommand = {
+    const command = new UpdateUserProfileCommand({
       userId: user.id,
       firstName: dto.firstName,
       lastName: dto.lastName,
@@ -55,13 +59,7 @@ export class UserService {
       dateOfBirth: dto.dateOfBirth,
       profilePictureUrl: dto.profilePictureUrl,
       bio: dto.bio,
-      init: function (_data?: any): void {
-        throw new Error('Function not implemented.');
-      },
-      toJSON: function (data?: any) {
-        throw new Error('Function not implemented.');
-      }
-    };
+    });
 
     return this.userApiClient.updateUserProfile(user.id, command).pipe(
       map((result) => {

@@ -5,10 +5,11 @@
       <!-- Avatar Section -->
       <div class="avatar-section">
         <img
-          [src]="profilePicturePreview || 'assets/images/default-avatar.png'"
+          [src]="profilePicturePreview || 'https://ui-avatars.com/api/?name=' + userTextAvatar + '&background=random&color=fff'"
           alt="Profile Picture"
           class="avatar"
-        >
+        />
+
         <label class="file-upload-label">
           Upload New Picture
           <input type="file" accept="image/*" (change)="onFileChange($event)" hidden>
