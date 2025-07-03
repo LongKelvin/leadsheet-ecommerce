@@ -24,12 +24,13 @@ import {
   RegisterRequest,
   ResetPasswordRequest,
 } from '../models/auth.models';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
+
   private readonly authClient: AuthApiClient;
   private readonly router: Router;
   private readonly http: HttpClient;
@@ -318,7 +319,9 @@ export class AuthService {
       confirmNewPassword: request.confirmNewPassword,
     });
 
-    return this.authClient.changePassword(command).pipe(
+    const token = this.getStoredToken();
+
+    return this.authClient.changePassword(command,token || '').pipe(
       map((result) => {
         if (result.succeeded) {
           return result.message || 'Password changed successfully';
@@ -597,6 +600,15 @@ export class AuthService {
     }
     return null;
   }
+
+  private getAuthHeaders(): HttpHeaders {
+    const token = this.getStoredToken();
+    return new HttpHeaders({
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    });
+  }
+
 
   private clearStoredData(): void {
     if (typeof localStorage !== 'undefined') {

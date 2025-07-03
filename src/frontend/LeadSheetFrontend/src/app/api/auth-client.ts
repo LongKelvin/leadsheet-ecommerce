@@ -19,7 +19,7 @@ export interface IAuthApiClient {
     register(request: RegisterUserCommand): Observable<ResultOfUserDto>;
     login(request: LoginUserCommand): Observable<Result>;
     confirmEmail(request: ConfirmEmailCommand): Observable<Result>;
-    changePassword(cmd: ChangePasswordCommand): Observable<Result>;
+    changePassword(cmd: ChangePasswordCommand, token: string): Observable<Result>;
     requestReset(cmd: RequestPasswordResetCommand): Observable<Result>;
     resetPassword(cmd: ResetPasswordCommand): Observable<Result>;
     logout(): Observable<Result>;
@@ -213,7 +213,7 @@ export class AuthApiClient implements IAuthApiClient {
         return _observableOf(null as any);
     }
 
-    changePassword(cmd: ChangePasswordCommand): Observable<Result> {
+    changePassword(cmd: ChangePasswordCommand, token: any): Observable<Result> {
         let url_ = this.baseUrl + "/api/Auth/change-password";
         url_ = url_.replace(/[?&]$/, "");
 
@@ -225,7 +225,8 @@ export class AuthApiClient implements IAuthApiClient {
             responseType: "blob",
             headers: new HttpHeaders({
                 "Content-Type": "application/json",
-                "Accept": "application/json"
+                "Accept": "application/json",
+                'Authorization': `Bearer ${token}`,
             })
         };
 
