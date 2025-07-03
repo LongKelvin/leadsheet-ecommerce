@@ -73,7 +73,7 @@ namespace UserService.Infrastructure
 
             // Register service DI
             services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
-            services.Configure<EmailFrontendOptions>(configuration.GetSection("Frontend"));
+            services.Configure<EmailFrontendOptions>(configuration.GetSection("FrontendEndpoint"));
 
             services.AddSingleton<IEmailTemplateRenderer, EmailTemplateRenderer>();
             services.AddSingleton<IEmailService, EmailService>();
