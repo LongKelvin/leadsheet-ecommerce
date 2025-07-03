@@ -195,3 +195,6 @@ app-root {
   align-items: center; /* Center vertically */
   padding: 20px; /* Some padding around the content area */
 }
+
+html, body { height: 100%; }
+body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }

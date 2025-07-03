@@ -6,6 +6,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { PLATFORM_ID } from '@angular/core';
 import { AuthService } from '../../../core/services/auth.service';
 import { AuthUser } from '../../../core/models/auth.models';
+import { generateUserAvatarTextByUserName } from '../../utils/user.utils';
 
 @Component({
   selector: 'app-header',
@@ -42,7 +43,8 @@ export class HeaderComponent implements OnInit {
     this.user = this.authService.currentUser;
 
     // Generate avatar text initially
-    this.userAvatarText = this.generateUserAvatarText();
+    let currentUser = this.user();
+    this.userAvatarText = generateUserAvatarTextByUserName(currentUser?.userName ?? '');
   }
 
   ngOnInit(): void {
@@ -126,42 +128,5 @@ export class HeaderComponent implements OnInit {
     ) {
       this.isContextMenuOpen = false;
     }
-  }
-
-  generateUserAvatarText(): string {
-    const currentUser = this.user(); // Access the signal's value
-
-    if (!currentUser) {
-      return '??'; // No user logged in
-    }
-
-    // Prioritize fullName
-    if (currentUser.fullName) {
-      const nameParts = currentUser.fullName
-        .split(' ')
-        .filter((part) => part.length > 0);
-      if (nameParts.length > 1) {
-        return (
-          nameParts[0].charAt(0) + nameParts[nameParts.length - 1].charAt(0)
-        ).toUpperCase();
-      } else if (nameParts.length === 1) {
-        // If only one name part (e.g., just a first name or last name)
-        return nameParts[0].substring(0, 2).toUpperCase();
-      }
-    }
-
-    // Fallback to userName if fullName is missing or doesn't yield 2 chars
-    if (currentUser.userName) {
-      return currentUser.userName.substring(0, 2).toUpperCase();
-    }
-
-    // Fallback to email if both fullName and userName are missing
-    if (currentUser.email) {
-      // Take the first two characters of the email's local part
-      return currentUser.email.substring(0, 2).toUpperCase();
-    }
-
-    // Default fallback if no useful info is available
-    return '??';
   }
 }
