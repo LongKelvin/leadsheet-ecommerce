@@ -16,9 +16,7 @@ import { generateUserAvatarTextByUserName } from '../../utils/user.utils';
   imports: [CommonModule],
 })
 export class HeaderComponent implements OnInit {
-  navigateToProfile() {
-    this.navigate("user/profile")
-  }
+
   navItems = [
     { label: 'Home', path: '/' },
     { label: 'New Releases', path: '/leadsheet/new-releases' },
@@ -95,6 +93,10 @@ export class HeaderComponent implements OnInit {
     this.router
       .navigate([path])
       .catch((err) => console.error('Navigation error:', err));
+  }
+
+   navigateToProfile() {
+    this.navigate("user/profile")
   }
 
   logout(): void {
