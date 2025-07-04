@@ -8,86 +8,118 @@ using UserService.Api.Configs;
 using UserService.Application;
 using UserService.Infrastructure;
 using UserService.Infrastructure.Data;
+using UserService.Infrastructure.ExternalAuth;
 using UserService.Infrastructure.OpenIddict;
 using UserService.Infrastructure.Persistence;
 
-var rootPath = Directory.GetParent(Directory.GetCurrentDirectory())!.FullName;
-var envPath = Path.Combine(rootPath, ".env");
-Env.Load(envPath); // Load early
+// ====================================================================================
+// CONFIGURATION & INITIAL SETUP
+// ====================================================================================
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add env vars
+// Load .env file early to ensure configurations are available for service registration.
+var rootPath = Directory.GetParent(Directory.GetCurrentDirectory())!.FullName;
+var envPath = Path.Combine(rootPath, ".env");
+Env.Load(envPath);
+
 builder.Configuration.AddEnvironmentVariables();
 
-// Manually load connection string into configuration
+// Manually bind the connection string to fail fast if it's missing.
 var connectionString = Environment.GetEnvironmentVariable("DATABASE_CONNECTION_STRING");
 if (string.IsNullOrWhiteSpace(connectionString))
 {
-    throw new InvalidOperationException("DATABASE_CONNECTION_STRING is not set in the environment.");
+    throw new InvalidOperationException("DATABASE_CONNECTION_STRING is not set.");
 }
 builder.Configuration["ConnectionStrings:UserDbContext"] = connectionString;
 
-// Add Infrastructure (Identity + OpenIddict + DB context)
+// ====================================================================================
+// SERVICE REGISTRATION (Dependency Injection)
+// ====================================================================================
+
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddApplicationServices();
 
-builder.Services.AddAuthorization(options =>
-{
-    options.AddPolicy("SelfOrAdmin", policy =>
-        policy.RequireAssertion(context =>
-            context.User.HasClaim("sub", context.Resource!.ToString()!) ||
-            context.User.IsInRole("Admin")));
-});
-
-// Add authentication middleware
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme;
     options.DefaultChallengeScheme = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme;
-});
+})
+// External login with Google
+.AddExternalAuthentication(builder.Configuration);
 
-// Register application services
-builder.Services.AddApplicationServices();
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("SelfOrAdmin", policy =>
+        policy.RequireAssertion(context =>
+            context.User.HasClaim("sub", context.Resource!.ToString()!) ||
+            context.User.IsInRole("Admin")));
 
-// Add CORS policy
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddOpenApiConfigure();
+
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowAngularApp", builder =>
+    options.AddPolicy("AllowAngularApp", policyBuilder =>
     {
-        builder.AllowAnyOrigin()
-              .AllowAnyHeader()
-              .AllowAnyMethod();
+        policyBuilder.WithOrigins("http://localhost:4200")
+                     .AllowAnyHeader()
+                     .AllowAnyMethod()
+                     .AllowCredentials();
     });
 });
 
-// App-specific services
-builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(30);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    // SameSite.None and SecurePolicy.Always are needed for external OAuth providers.
+    options.Cookie.SameSite = SameSiteMode.None;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+});
 
-// Add Swagger config
-builder.Services.AddOpenApiConfigure();
+builder.Services.Configure<CookiePolicyOptions>(options =>
+{
+    options.MinimumSameSitePolicy = SameSiteMode.None;
+    options.Secure = CookieSecurePolicy.Always;
+});
+
+// ====================================================================================
+// BUILD & CONFIGURE HTTP PIPELINE
+// ====================================================================================
 
 var app = builder.Build();
 
-if (builder.Configuration.GetValue<bool>("AllowMigrateDbAtStartUp"))
+// --- Conditional Startup Tasks ---
+// --- Database Seed and Migration ---
+if (app.Configuration.GetValue<bool>("AllowMigrateDbAtStartUp"))
 {
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<UserDbContext>();
-    await dbContext.Database.MigrateAsync(); // async migration
+    await dbContext.Database.MigrateAsync();
 }
 
-if (builder.Configuration.GetValue<bool>("AllowSeedDataAtStartUp"))
+if (app.Configuration.GetValue<bool>("AllowSeedDataAtStartUp"))
 {
     using var scope = app.Services.CreateScope();
     var seeder = scope.ServiceProvider.GetRequiredService<DatabaseSeeder>();
     await seeder.SeedAsync();
 }
 
-// HTTP pipeline
+// Seed OpenIddict clients required for authentication.
+using (var scope = app.Services.CreateScope())
+{
+    await ApplicationDescriptor.SeedClientsAsync(scope.ServiceProvider);
+}
+
+// --- Development-Specific Configuration ---
 if (app.Environment.IsDevelopment())
 {
     app.UseOpenApi();
     app.UseSwaggerUi();
+    // Redirect root to Swagger for easier testing.
     app.MapGet("/", ctx =>
     {
         ctx.Response.Redirect("/swagger");
@@ -95,17 +127,20 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-// Enable CORS middleware
-app.UseCors("AllowAngularApp");
+// --- Middle ware Pipeline ---
+// The order here is critical for security and functionality.
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseCors("AllowAngularApp");
+app.UseCookiePolicy();
+app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapControllers();
 
-using (var scope = app.Services.CreateScope())
-{
-    await ApplicationDescriptor.SeedClientsAsync(scope.ServiceProvider);
-}
+// ====================================================================================
+// RUN APPLICATION
+// ====================================================================================
 
 await app.RunAsync();
