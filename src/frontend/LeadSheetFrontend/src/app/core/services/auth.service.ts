@@ -76,6 +76,8 @@ export class AuthService {
       this._authState().user?.userType === UserType.Moderator
   );
 
+  apiUrl: any = 'https://localhost:5001'
+
   constructor() {
 
     // Use inject() in constructor, not as class properties
@@ -185,6 +187,27 @@ export class AuthService {
       }),
       catchError((error) => this.handleError(error)),
       finalize(() => this.setLoading(false))
+    );
+  }
+
+  loginWithGoogle(returnUrl: string = '/home'): void {
+    const googleLoginUrl = `${this.apiUrl}/connect/google?returnUrl=${encodeURIComponent(returnUrl)}`;
+    window.location.href = googleLoginUrl;
+  }
+
+  handleGoogleCallback(): Observable<any> {
+    return this.http.get(`${this.apiUrl}/connect/google/callback`, { withCredentials: true }).pipe(
+      tap((response: any) => {
+        if (response.access_token && response.refresh_token) {
+
+          this.storeToken(response.access_token);
+          this.storeRefreshToken(response.refresh_token);
+        }
+      }),
+      catchError(error => {
+        console.error('Google callback error:', error);
+        return throwError(() => new Error('Google authentication failed'));
+      })
     );
   }
 
@@ -319,9 +342,9 @@ export class AuthService {
       confirmNewPassword: request.confirmNewPassword,
     });
 
-    const token = this.getStoredToken();
+    let token = this.getStoredToken();
 
-    return this.authClient.changePassword(command,token || '').pipe(
+    return this.authClient.changePassword(command,token).pipe(
       map((result) => {
         if (result.succeeded) {
           return result.message || 'Password changed successfully';

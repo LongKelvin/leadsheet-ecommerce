@@ -1,4 +1,4 @@
-<form [formGroup]="loginForm" (ngSubmit)="login()">>
+<form [formGroup]="loginForm" (ngSubmit)="login()">
   <div class="form-outer-wrapper">
     <div class="form-card">
       <h2 class="form-main-title">Welcome back</h2>
@@ -74,7 +74,7 @@
       </div>
 
       <div class="form-action-group">
-        <button class="btn btn-social">
+        <button class="btn btn-social" type="button" (click)="loginWithGoogle()">
           <div class="social-icon">
             <svg
               xmlns="http://www.w3.org/2000/svg"

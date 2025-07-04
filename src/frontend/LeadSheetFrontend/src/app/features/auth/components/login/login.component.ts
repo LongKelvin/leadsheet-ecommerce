@@ -1,11 +1,6 @@
-import { Component } from '@angular/core';
-import {
-  ReactiveFormsModule,
-  FormBuilder,
-  FormGroup,
-  Validators,
-} from '@angular/forms';
-import { Router } from '@angular/router';
+import { Component, OnInit } from '@angular/core';
+import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Router, ActivatedRoute } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../../core/services/auth.service';
 
@@ -14,9 +9,9 @@ import { AuthService } from '../../../../core/services/auth.service';
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './login.component.html',
-  styleUrls: ['./login.component.css'],
+  styleUrls: ['./login.component.css']
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   loginForm: FormGroup;
   isLoading = false;
   errorMessage = '';
@@ -24,15 +19,25 @@ export class LoginComponent {
   constructor(
     private fb: FormBuilder,
     private router: Router,
+    private route: ActivatedRoute,
     private authService: AuthService
   ) {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(6)]],
+      password: ['', [Validators.required, Validators.minLength(6)]]
     });
   }
 
-  login() {
+  ngOnInit(): void {
+    // Check for Google callback parameters
+    this.route.queryParams.subscribe(params => {
+      if (params['code'] || params['error']) {
+        this.handleGoogleCallback();
+      }
+    });
+  }
+
+  login(): void {
     console.info('login button is invoking');
 
     if (this.loginForm.valid) {
@@ -44,7 +49,7 @@ export class LoginComponent {
       this.authService
         .login({
           emailOrUserName: this.loginForm.value.email,
-          password: this.loginForm.value.password,
+          password: this.loginForm.value.password
         })
         .subscribe({
           next: (result) => {
@@ -58,17 +63,41 @@ export class LoginComponent {
           },
           complete: () => {
             this.isLoading = false;
-          },
+          }
         });
     } else {
-      // Mark all fields as touched to show validation errors
       Object.keys(this.loginForm.controls).forEach((key) => {
         this.loginForm.get(key)?.markAsTouched();
       });
     }
   }
 
-  navigate(path: string) {
+  loginWithGoogle(): void {
+    console.info('Google login button is invoking');
+    this.isLoading = true;
+    this.errorMessage = '';
+    this.authService.loginWithGoogle('/home');
+  }
+
+  private handleGoogleCallback(): void {
+    this.isLoading = true;
+    this.authService.handleGoogleCallback().subscribe({
+      next: (result) => {
+        console.log('Google login successful', result);
+        this.router.navigate(['/home']);
+      },
+      error: (error) => {
+        console.error('Google login failed', error);
+        this.errorMessage = 'Google login failed. Please try again.';
+        this.isLoading = false;
+      },
+      complete: () => {
+        this.isLoading = false;
+      }
+    });
+  }
+
+  navigate(path: string): void {
     console.log('Navigating to:', path);
     this.router
       .navigate([path])
