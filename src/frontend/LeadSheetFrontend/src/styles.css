@@ -187,7 +187,7 @@ app-root {
   box-shadow: var(--theme-shadow-inset); /* Inset shadow on click */
 }
 
-/* You might want a base for the main content area in app.component.css or globally */
+
 .app-main-content { /* Assuming your main content area has this class */
   flex-grow: 1; /* Make it take up all available vertical space */
   display: flex; /* Use flexbox to center its children (the form) */
@@ -196,5 +196,4 @@ app-root {
   padding: 20px; /* Some padding around the content area */
 }
 
-html, body { height: 100%; }
-body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+
