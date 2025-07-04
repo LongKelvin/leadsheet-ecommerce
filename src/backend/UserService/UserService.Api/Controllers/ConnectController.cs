@@ -2,6 +2,8 @@
 
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Google;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
@@ -42,7 +44,11 @@ public class ConnectController(
             return await HandleRefreshTokenFlow(request);
         }
 
-        return BadRequest("Unsupported grant type");
+        return BadRequest(new TokenErrorResponse
+        {
+            Error = "unsupported_grant_type",
+            ErrorDescription = "The specified grant type is not supported."
+        });
     }
 
     private async Task<IActionResult> HandlePasswordFlow(OpenIddictRequest request)
@@ -76,6 +82,10 @@ public class ConnectController(
             var principal = await _signInManager.CreateUserPrincipalAsync(user);
             principal.Identities.First().SetClaim(OpenIddictConstants.Claims.Subject, user.Id.ToString());
             principal.SetScopes(request.GetScopes());
+
+            // Add additional claims
+            principal.SetClaim(OpenIddictConstants.Claims.Email, user.Email);
+            principal.SetClaim(OpenIddictConstants.Claims.Name, user.UserName ?? user.UserName);
 
             return SignIn(principal, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         }
@@ -116,6 +126,60 @@ public class ConnectController(
         principal.Identities.First().SetClaim(OpenIddictConstants.Claims.Subject, user.Id.ToString());
         principal.SetScopes(request.GetScopes());
 
+        // Add additional claims
+        principal.SetClaim(OpenIddictConstants.Claims.Email, user.Email);
+        principal.SetClaim(OpenIddictConstants.Claims.Name, user.UserName ?? user.UserName);
+
         return SignIn(principal, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+    }
+
+    [HttpGet("google")]
+    [AllowAnonymous]
+    public IActionResult GoogleLogin(string? returnUrl = null)
+    {
+
+        returnUrl = "http://localhost:4200/home/";
+
+        var properties = new AuthenticationProperties
+        {
+            RedirectUri = Url.Action(nameof(GoogleCallback), new { returnUrl })
+        };
+        return Challenge(properties, GoogleDefaults.AuthenticationScheme);
+    }
+
+    [HttpGet("google/callback")]
+    [AllowAnonymous]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public async Task<IActionResult> GoogleCallback(string? returnUrl = null)
+    {
+        var authResult = await HttpContext.AuthenticateAsync(GoogleDefaults.AuthenticationScheme);
+        var command = new GoogleLoginCommand
+        {
+            AuthenticationResult = authResult,
+            ReturnUrl = returnUrl
+        };
+
+        var result = await _mediator.Send(command);
+        if (!result.Succeeded || result.Principal == null)
+        {
+            return BadRequest(result.Error ?? new TokenErrorResponse
+            {
+                Error = OpenIddictConstants.Errors.InvalidGrant,
+                ErrorDescription = "External authentication failed."
+            });
+        }
+
+        return SignIn(result.Principal, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+    }
+
+    [HttpPost("revoke")]
+    [Authorize(AuthenticationSchemes = OpenIddictServerAspNetCoreDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> Revoke()
+    {
+        var request = HttpContext.GetOpenIddictServerRequest() ??
+            throw new InvalidOperationException("OpenIddict request cannot be retrieved");
+
+        // Try to revoke the token
+        return SignOut(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 }

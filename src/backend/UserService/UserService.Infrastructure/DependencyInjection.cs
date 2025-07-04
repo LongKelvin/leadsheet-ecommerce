@@ -53,14 +53,6 @@ namespace UserService.Infrastructure
             // Add OpenIddict
             services.AddOpenIddictConfiguration(configuration);
 
-            // Add external authentication
-            //services.AddAuthentication()
-            //    .AddGoogle(options =>
-            //    {
-            //        options.ClientId = configuration["Authentication:Google:ClientId"]!;
-            //        options.ClientSecret = configuration["Authentication:Google:ClientSecret"]!;
-            //    });
-
             //services.AddScoped<IEmailService>(sp =>
             //{
             //    IEmailService? emailService = (IEmailService?)sp.GetRequiredService<EmailService>();
