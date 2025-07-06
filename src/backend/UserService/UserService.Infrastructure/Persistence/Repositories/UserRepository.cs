@@ -1,8 +1,8 @@
 ﻿// Ignore Spelling: Usernames
 
-using System.Linq.Expressions;
-
 using Microsoft.EntityFrameworkCore;
+
+using System.Linq.Expressions;
 
 using UserService.Application.Common.Models;
 using UserService.Application.Common.Models.Paginates;

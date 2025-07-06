@@ -1,6 +1,7 @@
 using DotNetEnv;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 using OpenIddict.Validation.AspNetCore;
 

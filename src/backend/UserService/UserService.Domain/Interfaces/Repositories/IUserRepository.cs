@@ -32,10 +32,8 @@ namespace UserService.Domain.Interfaces.Repositories
 
         Task<string?> GetUserFullNameAsync(Guid userId);
 
-
         Task<ApplicationUser?> GetUserByIdAsync(Guid userId, params Expression<Func<ApplicationUser, object>>[] includes);
 
         Task<int> SaveChangesAsync();
-
     }
 }

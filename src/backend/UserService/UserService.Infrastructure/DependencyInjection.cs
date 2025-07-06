@@ -53,6 +53,13 @@ namespace UserService.Infrastructure
             // Add OpenIddict
             services.AddOpenIddictConfiguration(configuration);
 
+            // Add Redis for distributed cache
+            services.AddStackExchangeRedisCache(options =>
+            {
+                options.Configuration = configuration["Redis:ConnectionString"];
+                options.InstanceName = "LeadSheetECommerce_";
+            });
+
             //services.AddScoped<IEmailService>(sp =>
             //{
             //    IEmailService? emailService = (IEmailService?)sp.GetRequiredService<EmailService>();
