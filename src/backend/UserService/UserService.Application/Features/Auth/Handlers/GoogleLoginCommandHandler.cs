@@ -1,26 +1,32 @@
 ﻿// Ignore Spelling: Auth
 
-using System.Security.Claims;
-
 using MediatR;
 
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 
 using OpenIddict.Abstractions;
+
+using System.Security.Claims;
 
 using UserService.Application.Common.Models.Token;
 using UserService.Application.Extensions;
 using UserService.Application.Features.Auth.Commands;
 using UserService.Domain.Entities;
+using UserService.Domain.Enums;
 
 namespace UserService.Application.Features.Auth.Handlers
 {
     public class GoogleLoginCommandHandler(
         UserManager<ApplicationUser> userManager,
-        SignInManager<ApplicationUser> signInManager) : IRequestHandler<GoogleLoginCommand, GoogleLoginResult>
+        SignInManager<ApplicationUser> signInManager,
+        RoleManager<ApplicationRole> roleManager,
+        ILogger<GoogleLoginCommandHandler> logger) : IRequestHandler<GoogleLoginCommand, GoogleLoginResult>
     {
         private readonly UserManager<ApplicationUser> _userManager = userManager;
         private readonly SignInManager<ApplicationUser> _signInManager = signInManager;
+        private readonly RoleManager<ApplicationRole> _roleManager = roleManager;
+        private readonly ILogger<GoogleLoginCommandHandler> _logger = logger;
 
         public async Task<GoogleLoginResult> Handle(GoogleLoginCommand request, CancellationToken cancellationToken)
         {
@@ -39,7 +45,15 @@ namespace UserService.Application.Features.Auth.Handlers
             }
 
             var email = result.Principal.FindFirstValue(ClaimTypes.Email);
-            var name = result.Principal.FindFirstValue(ClaimTypes.Name);
+            var userName = result.Principal.FindFirstValue(ClaimTypes.Name);
+
+            // get the first and last name using standard ClaimTypes
+            var firstName = result.Principal.FindFirstValue(ClaimTypes.GivenName);
+            var lastName = result.Principal.FindFirstValue(ClaimTypes.Surname);
+
+            // The userName claim from Google is often the full name, which might be sufficient.
+            var name = string.IsNullOrWhiteSpace(userName) ? $"{firstName} {lastName}" : userName;
+
             var providerKey = result.Principal.FindFirstValue(ClaimTypes.NameIdentifier);
 
             if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(providerKey))
@@ -62,7 +76,11 @@ namespace UserService.Application.Features.Auth.Handlers
                 {
                     UserName = email,
                     Email = email,
-                    DisplayName = name ?? email
+                    DisplayName = name ?? email,
+                    FirstName = firstName,
+                    LastName = lastName,
+                    EmailConfirmed = true,
+                    PhoneNumber = result.Principal.FindFirstValue(ClaimTypes.MobilePhone),
                 };
 
                 var createResult = await _userManager.CreateAsync(user);
@@ -92,6 +110,21 @@ namespace UserService.Application.Features.Auth.Handlers
                             ErrorDescription = $"Failed to link Google login: {addLoginResult.Errors.ToSingleString()}"
                         }
                     };
+                }
+
+                // Assign default role based on UserType
+                var roleName = UserType.Member.ToString();
+
+                if (!await _roleManager.RoleExistsAsync(roleName))
+                {
+                    // Optionally create the role if it doesn't exist, or log an error
+                    _logger.LogWarning("Default role '{RoleName}' for UserType '{UserType}' not found during registration.", roleName, UserType.Member);
+                }
+
+                var roleResult = await _userManager.AddToRoleAsync(user, roleName.ToString());
+                if (!roleResult.Succeeded)
+                {
+                    _logger.LogWarning("Failed to assign role '{RoleName}' to user {UserId} during registration.", roleName, user.Id);
                 }
             }
             else
