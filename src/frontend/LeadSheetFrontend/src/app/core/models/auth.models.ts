@@ -61,3 +61,18 @@ export interface RegistrationError {
   errors: string[];
   status?: number;
 }
+
+export interface TokenResponse {
+  access_token: string;
+  token_type: string;
+  expires_in: number;
+  refresh_token?: string;
+  scope: string;
+}
+
+export interface ClientIdResponse {
+  succeeded: boolean;
+  message: string;
+  data: string | null;
+  errors: string[];
+}

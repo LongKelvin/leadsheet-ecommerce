@@ -5,12 +5,15 @@ import { RegisterComponent } from './components/register/register.component';
 import { UserInformationComponent } from '../user/components/user-information/user-information.component';
 import { ForgotPasswordComponent } from './components/forgot-password/forgot-password.component';
 import { ResetPasswordComponent } from './components/reset-password/reset-password.component';
+import { CallbackComponent } from './components/external-callback/external-callback.component';
+
 
 const routes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
   { path: 'forgot-password', component: ForgotPasswordComponent },
   { path: 'reset-password', component: ResetPasswordComponent },
+  { path: 'callback', component: CallbackComponent },
   { path: '', redirectTo: 'login', pathMatch: 'full' }
 ];
 
@@ -19,3 +22,5 @@ const routes: Routes = [
   exports: [RouterModule]
 })
 export class AuthRoutingModule {}
+
+

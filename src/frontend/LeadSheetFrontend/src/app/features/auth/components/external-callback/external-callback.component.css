@@ -1,0 +1,12 @@
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  background-color: var(--theme-bg-danger);
+  color: #ffffff;
+}
+mat-spinner {
+  --mdc-circular-progress-active-indicator-color: #9c27b0; /* Purple accent */
+}
