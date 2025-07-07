@@ -1,5 +1,7 @@
 ﻿// Ignore Spelling: Auth
 
+using System.Security.Claims;
+
 using MediatR;
 
 using Microsoft.AspNetCore.Authentication;
@@ -11,15 +13,19 @@ using OpenIddict.Server.AspNetCore;
 
 using UserService.Application.Common.Models;
 using UserService.Application.Features.Auth.Commands;
+using UserService.Application.Features.Auth.Queries;
 using UserService.Application.Features.Users.DTOs;
+using UserService.Application.Features.Users.Queries;
 
 namespace UserService.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
 [ApiExplorerSettings(GroupName = "auth")]
-public class AuthController(IMediator mediator) : ControllerBase
+public class AuthController(IMediator mediator, ILogger<AuthController> logger) : ControllerBase
 {
+    private readonly ILogger<AuthController> _logger = logger;
+
     [HttpPost("register")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result<UserDto>))]
@@ -97,5 +103,83 @@ public class AuthController(IMediator mediator) : ControllerBase
         {
             return BadRequest(Result.Failure("Logout failed.", ex.Message));
         }
+    }
+
+    [HttpGet("me")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result<UserDto>))]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetCurrentUser()
+    {
+        try
+        {
+            if (User.FindFirst(ClaimTypes.NameIdentifier)?.Value is not string userId ||
+                !Guid.TryParse(userId, out var userIdGuid))
+            {
+                return BadRequest(new
+                {
+                    succeeded = false,
+                    message = "User ID not found or invalid in token",
+                    data = (object)null,
+                    errors = new[] { "Invalid token claims" }
+                });
+            }
+
+            var user = await mediator.Send(new GetUserByIdQuery(userIdGuid));
+
+            if (user is null)
+            {
+                return NotFound(new
+                {
+                    succeeded = false,
+                    message = "User not found",
+                    data = (object)null,
+                    errors = new[] { "User does not exist" }
+                });
+            }
+
+            return Ok(new
+            {
+                succeeded = true,
+                message = "User data retrieved successfully",
+                data = user,
+                errors = Array.Empty<string>()
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error retrieving current user data");
+
+            return StatusCode(500, new
+            {
+                succeeded = false,
+                message = "An error occurred while retrieving user data",
+                data = (object)null,
+                errors = new[] { "Internal server error" }
+            });
+        }
+    }
+
+    [HttpGet("client-id/{provider}")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result<string>))]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetAuthClientId(string provider)
+    {
+        if (string.IsNullOrEmpty(provider))
+            throw new ArgumentNullException(provider);
+
+        var getClientIdByPeroviderQuery = new GetProviderClientIdQuery(provider);
+        var result = await mediator.Send(getClientIdByPeroviderQuery);
+
+        if (!result.Succeeded)
+            return NotFound(new
+            {
+                succeeded = false,
+                message = "Client Id not found",
+                data = (object)null,
+                errors = new[] { $"Client Id for {provider} does not exist" }
+            });
+
+        return Ok(result);
     }
 }
