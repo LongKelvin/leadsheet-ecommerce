@@ -28,7 +28,7 @@ public static class ApplicationDescriptor
         var clientId = configuration["OpenIddict:ClientId"] ?? "lead-sheet-client";
         var clientSecret = configuration["OpenIddict:ClientSecret"];
         var displayName = configuration["OpenIddict:DisplayName"] ?? "Lead Sheet Client";
-        var redirectUri = configuration["OpenIddict:RedirectUri"] ?? "https://localhost:4200/callback";
+        var redirectUri = configuration["OpenIddict:RedirectUri"] ?? "http://localhost:4200/auth/callback";
 
         if (string.IsNullOrEmpty(clientSecret))
         {
@@ -46,19 +46,26 @@ public static class ApplicationDescriptor
         await applicationManager.CreateAsync(new OpenIddictApplicationDescriptor
         {
             ClientId = clientId,
-            ClientSecret = clientSecret,
+            //ClientSecret = clientSecret,
+            ClientType = OpenIddictConstants.ClientTypes.Public,
             DisplayName = displayName,
             RedirectUris = { new Uri(redirectUri) },
             Permissions =
             {
                 OpenIddictConstants.Permissions.Endpoints.Token,
                 OpenIddictConstants.Permissions.Endpoints.Authorization,
+                OpenIddictConstants.Permissions.GrantTypes.AuthorizationCode,
                 OpenIddictConstants.Permissions.GrantTypes.Password,
                 OpenIddictConstants.Permissions.GrantTypes.RefreshToken,
+                OpenIddictConstants.Permissions.ResponseTypes.Code,
                 OpenIddictConstants.Permissions.Scopes.Email,
                 OpenIddictConstants.Permissions.Scopes.Profile,
                 OpenIddictConstants.Permissions.Scopes.Roles,
                 OpenIddictConstants.Permissions.Prefixes.Scope + "userservice_api"
+            },
+            Requirements =
+            {
+                OpenIddictConstants.Requirements.Features.ProofKeyForCodeExchange
             }
         });
     }

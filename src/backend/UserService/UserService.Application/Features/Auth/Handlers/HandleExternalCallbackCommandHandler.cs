@@ -1,12 +1,12 @@
-﻿using MediatR;
+﻿using System.Security.Claims;
+using System.Text.Json;
+
+using MediatR;
 
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Caching.Distributed;
 
 using OpenIddict.Abstractions;
-
-using System.Security.Claims;
-using System.Text.Json;
 
 using UserService.Application.Common.Models.ExternalAuth;
 using UserService.Application.Common.Models.Token;
@@ -121,13 +121,32 @@ public class HandleExternalCallbackCommandHandler(IUserRepository userRepository
             }, cancellationToken);
 
             var uriBuilder = new UriBuilder(originalRequest!.RedirectUri!);
+
+            // Parse existing query parameters (if any)
             var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uriBuilder.Query);
-            query["code"] = code;
-            if (originalRequest.State != null)
+
+            // Create a dictionary to hold new query params, starting from existing ones
+            var newQueryParams = new Dictionary<string, string>();
+
+            foreach (var kvp in query)
             {
-                query["state"] = originalRequest.State;
+                // ParseQuery returns StringValues, we want the first value only
+                newQueryParams[kvp.Key] = kvp.Value.ToString();
             }
-            uriBuilder.Query = query.ToString();
+
+            // Add or update code and state
+            newQueryParams["code"] = code;
+
+            if (!string.IsNullOrEmpty(originalRequest.State))
+            {
+                newQueryParams["state"] = originalRequest.State!;
+            }
+
+            // Now build the new query string with all parameters properly encoded
+            var newQueryString = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(string.Empty, newQueryParams);
+
+            // Set the new query string on UriBuilder
+            uriBuilder.Query = newQueryString.TrimStart('?');
 
             return new CallbackResult
             {
