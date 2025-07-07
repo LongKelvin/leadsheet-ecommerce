@@ -97,6 +97,20 @@ export class LoginComponent implements OnInit {
     });
   }
 
+  testGoogleSignIn(): void {
+    console.info('Testing Google Sign-In');
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    // Simulate Google Sign-In initiation
+    console.log('Initiating Google Sign-In');
+    this.authService.loginWithGoogle('/home');
+
+    // Note: Actual callback testing requires backend redirect to /auth/callback
+    // Use browser dev tools to inspect redirects and responses
+    console.log('Check browser network tab for /connect/authorize and /connect/google/callback requests');
+  }
+
   navigate(path: string): void {
     console.log('Navigating to:', path);
     this.router

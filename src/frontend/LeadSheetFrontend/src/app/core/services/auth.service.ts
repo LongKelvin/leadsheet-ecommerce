@@ -1,6 +1,7 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
-import { Router } from '@angular/router';
-import { BehaviorSubject, Observable, throwError, of } from 'rxjs';
+import { Injectable, inject, signal, computed, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Router, ActivatedRoute } from '@angular/router';
+import { BehaviorSubject, Observable, throwError, of, from } from 'rxjs';
 import { map, catchError, tap, finalize, switchMap } from 'rxjs/operators';
 import {
   AuthApiClient,
@@ -23,17 +24,45 @@ import {
   LoginRequest,
   RegisterRequest,
   ResetPasswordRequest,
+  TokenResponse,
 } from '../models/auth.models';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
+
+// Utility functions for PKCE
+function generateCodeVerifier(): string {
+  if (typeof crypto === 'undefined' || !crypto.subtle) {
+    throw new Error('Crypto API not available');
+  }
+  const array = new Uint8Array(32);
+  crypto.getRandomValues(array);
+  return btoa(String.fromCharCode(...array))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}
+
+async function generateCodeChallenge(codeVerifier: string): Promise<string> {
+  if (typeof crypto === 'undefined' || !crypto.subtle) {
+    throw new Error('Crypto API not available');
+  }
+  const encoder = new TextEncoder();
+  const data = encoder.encode(codeVerifier);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return btoa(String.fromCharCode(...new Uint8Array(digest)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}
 
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
-
-  private readonly authClient: AuthApiClient;
-  private readonly router: Router;
-  private readonly http: HttpClient;
+  private readonly authClient: AuthApiClient = inject(AuthApiClient);
+  private readonly router: Router = inject(Router);
+  private readonly route: ActivatedRoute = inject(ActivatedRoute);
+  private readonly http: HttpClient = inject(HttpClient);
+  private readonly platformId: Object = inject(PLATFORM_ID);
 
   // Token management
   private readonly TOKEN_KEY = 'auth_token';
@@ -76,15 +105,9 @@ export class AuthService {
       this._authState().user?.userType === UserType.Moderator
   );
 
-  apiUrl: any = 'https://localhost:5001'
+  apiUrl: string = 'https://localhost:5001';
 
   constructor() {
-
-    // Use inject() in constructor, not as class properties
-    this.authClient = inject(AuthApiClient);
-    this.router = inject(Router);
-    this.http = inject(HttpClient);
-
     this.initializeAuthState();
   }
 
@@ -92,6 +115,9 @@ export class AuthService {
    * Initialize authentication state from stored data
    */
   private initializeAuthState(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return; // Skip in SSR
+    }
     try {
       const token = this.getStoredToken();
       const userData = this.getStoredUser();
@@ -113,9 +139,7 @@ export class AuthService {
   /**
    * Register a new user
    */
-  register(
-    request: RegisterRequest
-  ): Observable<{ user: AuthUser; message: string }> {
+  register(request: RegisterRequest): Observable<{ user: AuthUser; message: string }> {
     this.setLoading(true);
 
     const command = new RegisterUserCommand({
@@ -148,9 +172,7 @@ export class AuthService {
   /**
    * Login user - Two-step authentication flow
    */
-  login(
-    request: LoginRequest
-  ): Observable<{ user: AuthUser; message: string }> {
+  login(request: LoginRequest): Observable<{ user: AuthUser; message: string }> {
     this.setLoading(true);
 
     const command = new LoginUserCommand({
@@ -161,14 +183,13 @@ export class AuthService {
     return this.authClient.login(command).pipe(
       switchMap((result) => {
         if (result.succeeded) {
-          // Step 2: If validation succeeds, call OpenIddict token endpoint
           return this.getTokenFromOpenIddict(
             request.emailOrUserName,
             request.password
           ).pipe(
             map((tokenResponse) => {
-              // Handle successful token acquisition
-              this.handleSuccessfulTokenLogin(result.data,
+              this.handleSuccessfulTokenLogin(
+                result.data,
                 tokenResponse,
                 result.message || 'Login successful'
               );
@@ -190,25 +211,178 @@ export class AuthService {
     );
   }
 
+  /**
+   * Initiate Google Sign-In
+   */
   loginWithGoogle(returnUrl: string = '/home'): void {
-    const googleLoginUrl = `${this.apiUrl}/connect/google?returnUrl=${encodeURIComponent(returnUrl)}`;
-    window.location.href = googleLoginUrl;
+    if (!isPlatformBrowser(this.platformId)) {
+      console.warn('Google login skipped: running in SSR');
+      this.router.navigate(['/auth/login'], { queryParams: { error: 'Google login only available in browser environment' } });
+      return;
+    }
+
+    this.setLoading(true);
+    const state = Math.random().toString(36).substring(2);
+    let codeVerifier: string;
+
+    try {
+      codeVerifier = generateCodeVerifier();
+    } catch (error) {
+      this.setLoading(false);
+      console.error('Failed to generate code verifier:', error);
+      this.router.navigate(['/auth/login'], { queryParams: { error: 'Failed to initiate Google Sign-In' } });
+      return;
+    }
+
+    localStorage.setItem('oauth_state', state);
+    localStorage.setItem('oauth_code_verifier', codeVerifier);
+    localStorage.setItem('return_url', returnUrl);
+
+    from(generateCodeChallenge(codeVerifier)).subscribe({
+      next: (codeChallenge) => {
+        const redirectUri = 'http://localhost:4200/auth/callback';
+        const authUrl = `${this.apiUrl}/connect/authorize?client_id=${encodeURIComponent(
+          'lead-sheet-client'
+        )}&provider=google&scope=openid%20email%20profile&response_type=code&redirect_uri=${encodeURIComponent(
+          redirectUri
+        )}&state=${state}&code_challenge=${encodeURIComponent(
+          codeChallenge
+        )}&code_challenge_method=S256`;
+        window.location.href = authUrl;
+      },
+      error: (err) => {
+        this.setLoading(false);
+        console.error('Failed to initiate Google Sign-In:', err);
+        this.router.navigate(['/auth/login'], { queryParams: { error: 'Failed to initiate Google Sign-In' } });
+      }
+    });
   }
 
-  handleGoogleCallback(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/connect/google/callback`, { withCredentials: true }).pipe(
-      tap((response: any) => {
-        if (response.access_token && response.refresh_token) {
+  /**
+   * Handle Google Sign-In callback
+   */
+  handleGoogleCallback(): Observable<{ user: AuthUser; message: string }> {
+    if (!isPlatformBrowser(this.platformId)) {
+      console.warn('Google login skipped: running in SSR');
+      return throwError(() => this.createAuthError('Google login only available in browser environment', []));
+    }
 
-          this.storeToken(response.access_token);
-          this.storeRefreshToken(response.refresh_token);
+    this.setLoading(true);
+
+    return this.route.queryParams.pipe(
+      switchMap(params => {
+        const code = params['code'];
+        const state = params['state'];
+        const error = params['error'];
+        const storedState = localStorage.getItem('oauth_state');
+
+        if (error) {
+          this.setLoading(false);
+          return throwError(() => this.createAuthError(`Google login failed: ${error}`, []));
         }
+
+        if (!code || !state || state !== storedState) {
+          this.setLoading(false);
+          return throwError(() => this.createAuthError('Invalid or missing OAuth parameters', []));
+        }
+
+        localStorage.removeItem('oauth_state');
+        const returnUrl = localStorage.getItem('return_url') || '/home';
+        localStorage.removeItem('return_url');
+
+        return this.exchangeGoogleCodeForToken(code).pipe(
+          switchMap((tokenResponse) =>
+            this.getCurrentUser().pipe(
+              map((result) => {
+                if (result.succeeded && result.data) {
+                  this.handleSuccessfulTokenLogin(
+                    result.data,
+                    tokenResponse,
+                    'Google login successful'
+                  );
+                  this.router.navigate([returnUrl]);
+                  return {
+                    user: this.currentUser()!,
+                    message: 'Google login successful',
+                  };
+                }
+                throw this.createAuthError(
+                  result.message || 'Failed to fetch user data',
+                  result.errors || []
+                );
+              })
+            )
+          )
+        );
       }),
-      catchError(error => {
-        console.error('Google callback error:', error);
-        return throwError(() => new Error('Google authentication failed'));
-      })
+      catchError((err) => {
+        this.setLoading(false);
+        return throwError(() => this.handleError(err));
+      }),
+      finalize(() => this.setLoading(false))
     );
+  }
+
+  /**
+   * Get current user from API
+   */
+  getCurrentUser(): Observable<any> {
+    const token = this.getStoredToken();
+    if (!token) {
+      return throwError(() => this.createAuthError('No authentication token found', []));
+    }
+
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    });
+
+    return this.http
+      .get(`${this.apiUrl}/api/auth/me`, { headers })
+      .pipe(catchError((error) => this.handleError(error)));
+  }
+
+  /**
+   * Exchange Google authorization code for tokens
+   */
+  private exchangeGoogleCodeForToken(code: string): Observable<TokenResponse> {
+    if (!isPlatformBrowser(this.platformId)) {
+      return throwError(() => this.createAuthError('Token exchange only available in browser environment', []));
+    }
+
+    const codeVerifier = localStorage.getItem('oauth_code_verifier');
+    if (!codeVerifier) {
+      return throwError(() => this.createAuthError('Missing code verifier for PKCE exchange', []));
+    }
+
+    const body = new URLSearchParams({
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: 'http://localhost:4200/auth/callback',
+      client_id: 'lead-sheet-client',
+      code_verifier: codeVerifier,
+    });
+
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/x-www-form-urlencoded',
+    });
+
+    return this.http
+      .post<TokenResponse>(`${this.apiUrl}/connect/token`, body.toString(), { headers })
+      .pipe(
+        tap((response) => {
+          this.storeToken(response.access_token);
+          if (response.refresh_token) {
+            this.storeRefreshToken(response.refresh_token);
+          }
+          localStorage.removeItem('oauth_code_verifier');
+        }),
+        catchError((error) =>
+          this.handleError(
+            this.createAuthError('Failed to exchange Google code for token', error.errors || [])
+          )
+        )
+      );
   }
 
   /**
@@ -218,8 +392,6 @@ export class AuthService {
     username: string,
     password: string
   ): Observable<any> {
-    const tokenUrl = 'https://localhost:5001/connect/token'; // Adjust this URL to your OpenIddict endpoint, JUST FOR TEST ONLY
-
     const body = new URLSearchParams({
       grant_type: 'password',
       username: username,
@@ -229,22 +401,19 @@ export class AuthService {
       scope: 'userservice_api',
     });
 
-    const headers = {
+    const headers = new HttpHeaders({
       'Content-Type': 'application/x-www-form-urlencoded',
-    };
+    });
 
-    // Using HttpClient to make the token request
-    return this.http.post(tokenUrl, body.toString(), { headers }).pipe(
+    return this.http.post(`${this.apiUrl}/connect/token`, body.toString(), { headers }).pipe(
       catchError((error) => {
         console.error('Token request failed:', error);
-        throw this.createAuthError('Failed to obtain access token', [
-          'Token request failed',
-        ]);
+        throw this.createAuthError('Failed to obtain access token', ['Token request failed']);
       })
     );
   }
 
-    /**
+  /**
    * Handle successful token login
    */
   private handleSuccessfulTokenLogin(
@@ -256,13 +425,11 @@ export class AuthService {
       throw this.createAuthError('User data is missing after login.', []);
     }
 
-    // Extract tokens from OpenIddict response
     const accessToken = tokenResponse.access_token;
     const refreshToken = tokenResponse.refresh_token;
 
-    let authUser = this.mapUserDtoToAuthUser(userData);
+    const authUser = this.mapUserDtoToAuthUser(userData);
 
-    // Store the real tokens
     this.storeToken(accessToken);
     if (refreshToken) {
       this.storeRefreshToken(refreshToken);
@@ -280,7 +447,7 @@ export class AuthService {
    * Store refresh token
    */
   private storeRefreshToken(refreshToken: string): void {
-    if (typeof localStorage !== 'undefined') {
+    if (isPlatformBrowser(this.platformId)) {
       localStorage.setItem(this.REFRESH_TOKEN_KEY, refreshToken);
     }
   }
@@ -297,7 +464,6 @@ export class AuthService {
       }),
       map(() => void 0),
       catchError((error) => {
-        // Even if logout fails on server, clear local state
         this.handleLogout();
         return of(void 0);
       }),
@@ -317,12 +483,11 @@ export class AuthService {
       map((result) => {
         if (result.succeeded) {
           return result.message || 'Email confirmed successfully';
-        } else {
-          throw this.createAuthError(
-            result.message || 'Email confirmation failed',
-            result.errors || []
-          );
         }
+        throw this.createAuthError(
+          result.message || 'Email confirmation failed',
+          result.errors || []
+        );
       }),
       catchError((error) => this.handleError(error)),
       finalize(() => this.setLoading(false))
@@ -342,18 +507,17 @@ export class AuthService {
       confirmNewPassword: request.confirmNewPassword,
     });
 
-    let token = this.getStoredToken();
+    const token = this.getStoredToken();
 
-    return this.authClient.changePassword(command,token).pipe(
+    return this.authClient.changePassword(command, token).pipe(
       map((result) => {
         if (result.succeeded) {
           return result.message || 'Password changed successfully';
-        } else {
-          throw this.createAuthError(
-            result.message || 'Password change failed',
-            result.errors || []
-          );
         }
+        throw this.createAuthError(
+          result.message || 'Password change failed',
+          result.errors || []
+        );
       }),
       catchError((error) => this.handleError(error)),
       finalize(() => this.setLoading(false))
@@ -372,12 +536,11 @@ export class AuthService {
       map((result) => {
         if (result.succeeded) {
           return result.message || 'Password reset email sent';
-        } else {
-          throw this.createAuthError(
-            result.message || 'Password reset request failed',
-            result.errors || []
-          );
         }
+        throw this.createAuthError(
+          result.message || 'Password reset request failed',
+          result.errors || []
+        );
       }),
       catchError((error) => this.handleError(error)),
       finalize(() => this.setLoading(false))
@@ -401,12 +564,11 @@ export class AuthService {
       map((result) => {
         if (result.succeeded) {
           return result.message || 'Password reset successfully';
-        } else {
-          throw this.createAuthError(
-            result.message || 'Password reset failed',
-            result.errors || []
-          );
         }
+        throw this.createAuthError(
+          result.message || 'Password reset failed',
+          result.errors || []
+        );
       }),
       catchError((error) => this.handleError(error)),
       finalize(() => this.setLoading(false))
@@ -459,8 +621,6 @@ export class AuthService {
    * Refresh authentication state
    */
   refreshAuth(): Observable<AuthUser | null> {
-    // This would typically call a refresh endpoint
-    // For now, we'll just return the current user
     return of(this.currentUser());
   }
 
@@ -471,15 +631,12 @@ export class AuthService {
     this.handleLogout();
   }
 
-  // Private helper methods
-
-  public updateAuthState(newState: Partial<AuthState>): void {
+  updateAuthState(newState: Partial<AuthState>): void {
     const currentState = this._authState();
     const updatedState = { ...currentState, ...newState };
 
     this._authState.set(updatedState);
 
-    // Update legacy BehaviorSubjects
     this._currentUser$.next(updatedState.user);
     this._isAuthenticated$.next(updatedState.isAuthenticated);
     this._isLoading$.next(updatedState.isLoading);
@@ -490,8 +647,6 @@ export class AuthService {
   }
 
   private handleSuccessfulLogin(user: AuthUser | null, message: string): void {
-    // In a real implementation, you'd receive user data and token from the login response
-    // For demo purposes, we'll create a mock user
     const mockUser: AuthUser = {
       id: '123',
       userName: 'testuser',
@@ -507,7 +662,7 @@ export class AuthService {
     };
 
     const authUser = user || mockUser;
-    const token = 'mock-jwt-token'; // This would come from the server
+    const token = 'mock-jwt-token';
 
     this.storeToken(token);
     this.storeUser(authUser);
@@ -545,11 +700,7 @@ export class AuthService {
     };
   }
 
-  private createAuthError(
-    message: string,
-    errors: string[],
-    status?: number
-  ): AuthError {
+  private createAuthError(message: string, errors: string[], status?: number): AuthError {
     return { message, errors, status };
   }
 
@@ -580,40 +731,35 @@ export class AuthService {
     return throwError(() => authError);
   }
 
-  // Token and user storage methods
-
   private storeToken(token: string): void {
-    if (typeof localStorage !== 'undefined') {
+    if (isPlatformBrowser(this.platformId)) {
       localStorage.setItem(this.TOKEN_KEY, token);
     }
   }
 
   private getStoredToken(): string | null {
-    if (typeof localStorage !== 'undefined') {
+    if (isPlatformBrowser(this.platformId)) {
       return localStorage.getItem(this.TOKEN_KEY);
     }
     return null;
   }
 
-  public storeUser(user: AuthUser): void {
-    if (typeof localStorage !== 'undefined') {
+  storeUser(user: AuthUser): void {
+    if (isPlatformBrowser(this.platformId)) {
       localStorage.setItem(this.USER_KEY, JSON.stringify(user));
     }
   }
 
   private getStoredUser(): AuthUser | null {
-    if (typeof localStorage !== 'undefined') {
+    if (isPlatformBrowser(this.platformId)) {
       const userData = localStorage.getItem(this.USER_KEY);
       if (userData) {
         try {
           const parsed = JSON.parse(userData);
-          // Convert date strings back to Date objects
           return {
             ...parsed,
             createdAt: new Date(parsed.createdAt),
-            lastLoginAt: parsed.lastLoginAt
-              ? new Date(parsed.lastLoginAt)
-              : undefined,
+            lastLoginAt: parsed.lastLoginAt ? new Date(parsed.lastLoginAt) : undefined,
           };
         } catch (error) {
           console.error('Error parsing stored user data:', error);
@@ -627,32 +773,28 @@ export class AuthService {
   private getAuthHeaders(): HttpHeaders {
     const token = this.getStoredToken();
     return new HttpHeaders({
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
     });
   }
 
-
   private clearStoredData(): void {
-    if (typeof localStorage !== 'undefined') {
+    if (isPlatformBrowser(this.platformId)) {
       localStorage.removeItem(this.TOKEN_KEY);
       localStorage.removeItem(this.USER_KEY);
       localStorage.removeItem(this.REFRESH_TOKEN_KEY);
+      localStorage.removeItem('oauth_state');
+      localStorage.removeItem('oauth_code_verifier');
+      localStorage.removeItem('return_url');
     }
   }
 
-  /**
-   * Get current authentication token
-   */
   getToken(): string | null {
     return this._authState().token || this.getStoredToken();
   }
 
-  /**
-   * Check if token exists (for guards)
-   */
   hasValidToken(): boolean {
     const token = this.getToken();
-    return !!token; // In a real app, you'd also check token expiration
+    return !!token;
   }
 }
