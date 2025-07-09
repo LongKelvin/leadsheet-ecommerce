@@ -1,95 +1,216 @@
-﻿using MediatR;
+﻿// Optimized version of ConnectController.cs
+
+// Ignore Spelling: Oidc
+
+using MediatR;
 
 using Microsoft.AspNetCore;
-using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Distributed;
 
 using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 
+using UserService.Api.Extensions;
+using UserService.Api.Extensions.CacheExtensions;
+using UserService.Api.Extensions.StringExtensions;
+using UserService.Application.Common.Models.Auth;
+using UserService.Application.Common.Models.ExternalAuth;
 using UserService.Application.Common.Models.Token;
 using UserService.Application.Features.Auth.Commands;
+using UserService.Domain.Entities;
 
 namespace UserService.Api.Controllers;
 
 [ApiController]
 [Route("connect")]
-public class ConnectController(IMediator mediator) : ControllerBase
+public class ConnectController(
+    IMediator mediator,
+    SignInManager<ApplicationUser> signInManager,
+    UserManager<ApplicationUser> userManager,
+    IDistributedCache cache) : ControllerBase
 {
-    private readonly IMediator _mediator = mediator;
-
-    [HttpGet("authorize")]
-    [HttpPost("authorize")]
-    [IgnoreAntiforgeryToken]
-    public async Task<IActionResult> Authorize()
-    {
-        var request = HttpContext.GetOpenIddictServerRequest() ??
-            throw new InvalidOperationException("OpenIddict request cannot be retrieved");
-
-        var providerParam = request.GetParameter("provider")?.ToString();
-        if (!string.IsNullOrEmpty(providerParam))
+    private ForbidResult ForbidWithError(string error, string description) =>
+        Forbid(new AuthenticationProperties(new Dictionary<string, string?>
         {
-            var authorizeCommand = new AuthorizeExternalProviderCommand
-            {
-                Provider = providerParam,
-                RedirectUri = request.RedirectUri!,
-                Scope = request.Scope!,
-                State = request.State,
-                ResponseType = request.ResponseType!,
-                CodeChallenge = request.CodeChallenge,
-                CodeChallengeMethod = request.CodeChallengeMethod,
-                HttpContext = HttpContext
-            };
-            var result = await _mediator.Send(authorizeCommand);
-            return result.IsSuccess ? Challenge(result.AuthenticationProperties!, result.AuthenticationScheme!)
-                                    : BadRequest(result.Error);
-        }
-
-        return BadRequest(new TokenErrorResponse
-        {
-            Error = OpenIddictConstants.Errors.InteractionRequired,
-            ErrorDescription = "Interactive authentication is required."
-        });
-    }
-
-    [HttpGet("{provider}/callback")]
-    [AllowAnonymous]
-    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public async Task<IActionResult> ExternalCallback(string provider, string state)
-    {
-        var callbackCommand = new HandleExternalCallbackCommand
-        {
-            Provider = provider,
-            State = state,
-            HttpContext = HttpContext
-        };
-        var result = await _mediator.Send(callbackCommand);
-        return result.IsSuccess ? Redirect(result.RedirectUrl!) : BadRequest(result.Error);
-    }
+            [OpenIddictServerAspNetCoreConstants.Properties.Error] = error,
+            [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = description
+        }), OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
 
     [HttpPost("token")]
+    [Produces("application/json")]
     public async Task<IActionResult> Exchange()
     {
         var request = HttpContext.GetOpenIddictServerRequest() ??
-            throw new InvalidOperationException("OpenIddict request cannot be retrieved");
+            throw new InvalidOperationException("The OpenID Connect request cannot be found.");
 
-        if (request.IsAuthorizationCodeGrantType())
+        return request.GrantType switch
         {
-            var authCodeCommand = new ExchangeAuthorizationCodeCommand
+            OpenIddictConstants.GrantTypes.Password => await HandlePasswordFlow(request),
+            OpenIddictConstants.GrantTypes.RefreshToken => await HandleRefreshTokenFlow(request),
+            OpenIddictConstants.GrantTypes.AuthorizationCode => await HandleExchangeAuthCodeFlow(),
+            _ => throw new InvalidOperationException("Unsupported grant type.")
+        };
+    }
+
+    [HttpGet("authorize")]
+    [HttpPost("authorize")]
+    public async Task<IActionResult> Authorize(string? correlationId = null)
+    {
+        var request = HttpContext.GetOpenIddictServerRequest() ??
+            throw new InvalidOperationException("The OpenID Connect request cannot be found.");
+
+        if (!string.IsNullOrEmpty(correlationId))
+            return await CompleteExternalLogin(correlationId);
+
+        if (request.HasParameter("provider"))
+        {
+            correlationId = Guid.NewGuid().ToString();
+
+            var originalRequestData = new OriginalRequestData
             {
-                Code = request.Code!,
+                ClientId = request.ClientId,
+                RedirectUri = request.RedirectUri,
+                ResponseType = request.ResponseType,
+                Scope = request.Scope,
+                State = request.State,
+                CodeChallenge = request.CodeChallenge,
+                CodeChallengeMethod = request.CodeChallengeMethod,
+                Nonce = request.Nonce,
+                ResponseMode = request.ResponseMode,
                 Scopes = [.. request.GetScopes()],
-                HttpContext = HttpContext
+                Parameters = request!.GetParameters()!
+                    .Where(p => p.Key != "provider")
+                    .ToDictionary(p => p.Key, p => p.Value.ToString())!
             };
-            var result = await _mediator.Send(authCodeCommand);
-            return result.IsSuccess ? SignIn(result.Principal!, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme)
-                                    : BadRequest(result.Error);
+
+            await cache.SetJsonAsync(RedisOidcCacheKeys.OidcRequest(correlationId), originalRequestData, TimeSpan.FromMinutes(10));
+
+            var command = new ChallengeExternalProviderCommand
+            {
+                Provider = request.GetParameter("provider")!.Value.ToString()!,
+                ReturnUrl = Url.Action(nameof(ExternalLoginCallback), "Connect", new { correlationId })!
+            };
+
+            var result = await mediator.Send(command);
+            if (result.IsSuccess)
+            {
+                result.AuthenticationProperties!.Items["correlation_id"] = correlationId;
+                return Challenge(result.AuthenticationProperties, result.Provider!);
+            }
+
+            return BadRequest(result.Error);
         }
 
-        return BadRequest(new TokenErrorResponse
+        return BadRequest(new { error = "A login provider must be specified." });
+    }
+
+    [HttpGet("externallogincallback")]
+    [HttpPost("externallogincallback")]
+    [IgnoreAntiforgeryToken]
+    public async Task<IActionResult> ExternalLoginCallback(string? correlationId = null)
+    {
+        var externalResult = await HttpContext.AuthenticateAsync(IdentityConstants.ExternalScheme);
+        correlationId ??= externalResult.Properties?.Items.TryGetValue("correlation_id", out var cid) == true ? cid : null;
+
+        if (string.IsNullOrEmpty(correlationId))
+            return BadRequest(new { error = "Missing correlation ID." });
+
+        var originalRequestData = await cache.GetJsonAsync<OriginalRequestData>(RedisOidcCacheKeys.OidcRequest(correlationId));
+        if (originalRequestData is null)
+            return BadRequest(new { error = "Original request context not found or expired." });
+
+        var result = await mediator.Send(new HandleExternalLoginCallbackCommand { Scopes = originalRequestData.Scopes });
+
+        if (!result.IsSuccess)
         {
-            Error = OpenIddictConstants.Errors.UnsupportedGrantType,
-            ErrorDescription = "The specified grant type is not supported."
-        });
+            await cache.RemoveAsync(RedisOidcCacheKeys.OidcRequest(correlationId));
+
+            var errorUrl = originalRequestData.ToOidcServerErrorRedirect(result.Error);
+            return Redirect(errorUrl);
+        }
+
+        var completionData = new CompletionData
+        {
+            UserId = result.Principal!.FindFirst(OpenIddictConstants.Claims.Subject)?.Value,
+            Claims = result.Principal.ToClaimData()
+        };
+
+        await cache.SetJsonAsync(RedisOidcCacheKeys.OidcCompletion(correlationId), completionData);
+
+        // Build Openiddict authorize url
+        var url = originalRequestData.BuildAuthorizeUrl(correlationId);
+
+        return Redirect(url);
+    }
+
+    private async Task<IActionResult> CompleteExternalLogin(string correlationId)
+    {
+        var completion = await cache.GetJsonAsync<CompletionData>(RedisOidcCacheKeys.OidcCompletion(correlationId));
+        var originalRequestData = await cache.GetJsonAsync<OriginalRequestData>(RedisOidcCacheKeys.OidcRequest(correlationId));
+
+        if (completion is null || originalRequestData is null)
+            return BadRequest(new { error = "Required data not found or expired." });
+
+        await cache.RemoveAsync(RedisOidcCacheKeys.OidcCompletion(correlationId));
+        await cache.RemoveAsync(RedisOidcCacheKeys.OidcRequest(correlationId));
+
+        var user = await userManager.FindByIdAsync(completion.UserId!);
+        if (user is null)
+            return BadRequest(new { error = "User not found." });
+
+        var principal = await signInManager.CreateUserPrincipalAsync(user);
+        principal.Identities.First().SetClaim(OpenIddictConstants.Claims.Subject, user.Id.ToString());
+        principal.SetScopes(originalRequestData.Scopes);
+
+        return SignIn(principal, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+    }
+
+    private async Task<IActionResult> HandlePasswordFlow(OpenIddictRequest request)
+    {
+        var loginResult = await mediator.Send(new LoginUserCommand(request.Username!, request.Password!));
+
+        if (!loginResult.Succeeded)
+            return ForbidWithError(OpenIddictConstants.Errors.InvalidGrant, loginResult.Errors!.ToSingleString());
+
+        var user = await userManager.FindByEmailAsync(request.Username!);
+        if (user is null)
+            return BadRequest(new TokenErrorResponse { Error = "invalid_grant", ErrorDescription = "User not found." });
+
+        var principal = await signInManager.CreateUserPrincipalAsync(user);
+        principal.Identities.First().SetClaim(OpenIddictConstants.Claims.Subject, user.Id.ToString());
+        principal.SetScopes(request.GetScopes());
+
+        return SignIn(principal, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+    }
+
+    private async Task<IActionResult> HandleRefreshTokenFlow(OpenIddictRequest request)
+    {
+        var result = await HttpContext.AuthenticateAsync(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+
+        if (!result.Succeeded)
+            return ForbidWithError(OpenIddictConstants.Errors.InvalidGrant, "Invalid or expired refresh token.");
+
+        var userId = result.Principal.GetClaim(OpenIddictConstants.Claims.Subject);
+        var user = await userManager.FindByIdAsync(userId!);
+
+        if (user is null || !await signInManager.CanSignInAsync(user))
+            return ForbidWithError(OpenIddictConstants.Errors.InvalidGrant, "The user cannot sign in.");
+
+        var principal = await signInManager.CreateUserPrincipalAsync(user);
+        principal.Identities.First().SetClaim(OpenIddictConstants.Claims.Subject, user.Id.ToString());
+        principal.SetScopes(request.GetScopes());
+
+        return SignIn(principal, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+    }
+
+    private async Task<IActionResult> HandleExchangeAuthCodeFlow()
+    {
+        var result = await mediator.Send(new ExchangeAuthCodeCommand());
+        return result.IsSuccess
+            ? SignIn(result.Principal!, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme)
+            : Forbid(result.ErrorProperties!, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 }

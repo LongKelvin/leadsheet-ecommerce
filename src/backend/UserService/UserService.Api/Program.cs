@@ -1,7 +1,6 @@
 using DotNetEnv;
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 using OpenIddict.Validation.AspNetCore;
 
@@ -39,7 +38,7 @@ builder.Configuration["ConnectionStrings:UserDbContext"] = connectionString;
 // ====================================================================================
 
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddApplicationServices();
+builder.Services.AddApplicationServices(builder.Configuration);
 
 builder.Services.AddAuthentication(options =>
 {
@@ -80,6 +79,7 @@ builder.Services.AddSession(options =>
     options.Cookie.SameSite = SameSiteMode.None;
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
 });
+
 
 builder.Services.Configure<CookiePolicyOptions>(options =>
 {
