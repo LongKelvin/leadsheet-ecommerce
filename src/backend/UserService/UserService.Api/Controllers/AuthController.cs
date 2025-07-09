@@ -1,7 +1,5 @@
 ﻿// Ignore Spelling: Auth
 
-using System.Security.Claims;
-
 using MediatR;
 
 using Microsoft.AspNetCore.Authentication;
@@ -24,33 +22,22 @@ namespace UserService.Api.Controllers;
 [ApiExplorerSettings(GroupName = "auth")]
 public class AuthController(IMediator mediator, ILogger<AuthController> logger) : ControllerBase
 {
-    private readonly ILogger<AuthController> _logger = logger;
-
     [HttpPost("register")]
     [AllowAnonymous]
-    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result<UserDto>))]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<UserDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> Register([FromBody] RegisterUserCommand request)
-    {
-        var result = await mediator.Send(request);
-        return Ok(result);
-    }
+        => Ok(await mediator.Send(request));
 
     [HttpPost("login")]
     [AllowAnonymous]
-    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result))]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result), StatusCodes.Status200OK)]
     public async Task<IActionResult> Login([FromBody] LoginUserCommand request)
-    {
-        var result = await mediator.Send(request);
-        return Ok(result);
-    }
+        => Ok(await mediator.Send(request));
 
     [HttpPost("confirm-email")]
     [AllowAnonymous]
-    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result))]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<Result>> ConfirmEmail([FromBody] ConfirmEmailCommand request)
+    [ProducesResponseType(typeof(Result), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ConfirmEmail([FromBody] ConfirmEmailCommand request)
     {
         var result = await mediator.Send(request);
         return result.Succeeded ? Ok(result) : BadRequest(result);
@@ -58,12 +45,11 @@ public class AuthController(IMediator mediator, ILogger<AuthController> logger) 
 
     [HttpPost("change-password")]
     [Authorize]
-    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result))]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result), StatusCodes.Status200OK)]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordCommand cmd)
     {
         var userId = User.FindFirst(OpenIddictConstants.Claims.Subject)?.Value;
-        if (string.IsNullOrEmpty(userId))
+        if (string.IsNullOrWhiteSpace(userId))
             return Unauthorized(Result.Failure("Unauthorized", "User not authenticated"));
 
         var result = await mediator.Send(cmd);
@@ -71,8 +57,8 @@ public class AuthController(IMediator mediator, ILogger<AuthController> logger) 
     }
 
     [HttpPost("request-password-reset")]
-    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result))]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(Result), StatusCodes.Status200OK)]
     public async Task<IActionResult> RequestReset([FromBody] RequestPasswordResetCommand cmd)
     {
         var result = await mediator.Send(cmd);
@@ -80,8 +66,8 @@ public class AuthController(IMediator mediator, ILogger<AuthController> logger) 
     }
 
     [HttpPost("reset-password")]
-    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result))]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(Result), StatusCodes.Status200OK)]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordCommand cmd)
     {
         var result = await mediator.Send(cmd);
@@ -89,9 +75,8 @@ public class AuthController(IMediator mediator, ILogger<AuthController> logger) 
     }
 
     [HttpPost("logout")]
-    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result))]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [Authorize]
+    [ProducesResponseType(typeof(Result), StatusCodes.Status200OK)]
     public async Task<IActionResult> Logout()
     {
         try
@@ -101,85 +86,45 @@ public class AuthController(IMediator mediator, ILogger<AuthController> logger) 
         }
         catch (Exception ex)
         {
+            logger.LogError(ex, "Logout failed.");
             return BadRequest(Result.Failure("Logout failed.", ex.Message));
         }
     }
 
     [HttpGet("me")]
     [Authorize]
-    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result<UserDto>))]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<UserDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetCurrentUser()
     {
         try
         {
-            if (User.FindFirst(ClaimTypes.NameIdentifier)?.Value is not string userId ||
-                !Guid.TryParse(userId, out var userIdGuid))
+            if (User.FindFirst(OpenIddictConstants.Claims.Subject)?.Value is not string userIdStr ||
+                !Guid.TryParse(userIdStr, out var userId))
             {
-                return BadRequest(new
-                {
-                    succeeded = false,
-                    message = "User ID not found or invalid in token",
-                    data = (object)null,
-                    errors = new[] { "Invalid token claims" }
-                });
+                return BadRequest(Result.Failure("Invalid token", "User ID not found or invalid in token"));
             }
 
-            var user = await mediator.Send(new GetUserByIdQuery(userIdGuid));
-
+            var user = await mediator.Send(new GetUserByIdQuery(userId));
             if (user is null)
-            {
-                return NotFound(new
-                {
-                    succeeded = false,
-                    message = "User not found",
-                    data = (object)null,
-                    errors = new[] { "User does not exist" }
-                });
-            }
+                return NotFound(Result.Failure("User not found", "User does not exist"));
 
-            return Ok(new
-            {
-                succeeded = true,
-                message = "User data retrieved successfully",
-                data = user,
-                errors = Array.Empty<string>()
-            });
+            return Ok(Result<UserDto>.Success(user.Data!, "User data retrieved successfully"));
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error retrieving current user data");
-
-            return StatusCode(500, new
-            {
-                succeeded = false,
-                message = "An error occurred while retrieving user data",
-                data = (object)null,
-                errors = new[] { "Internal server error" }
-            });
+            logger.LogError(ex, "Error retrieving user data");
+            return StatusCode(500, Result.Failure("Error", "An error occurred while retrieving user data"));
         }
     }
 
     [HttpGet("client-id/{provider}")]
-    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result<string>))]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<string>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAuthClientId(string provider)
     {
-        if (string.IsNullOrEmpty(provider))
-            throw new ArgumentNullException(provider);
+        if (string.IsNullOrWhiteSpace(provider))
+            return BadRequest(Result<string>.Failure("Provider required", "Provider cannot be empty"));
 
-        var getClientIdByPeroviderQuery = new GetProviderClientIdQuery(provider);
-        var result = await mediator.Send(getClientIdByPeroviderQuery);
-
-        if (!result.Succeeded)
-            return NotFound(new
-            {
-                succeeded = false,
-                message = "Client Id not found",
-                data = (object)null,
-                errors = new[] { $"Client Id for {provider} does not exist" }
-            });
-
-        return Ok(result);
+        var result = await mediator.Send(new GetProviderClientIdQuery(provider));
+        return result.Succeeded ? Ok(result) : NotFound(Result<string>.Failure($"Client Id for {provider} not found"));
     }
 }

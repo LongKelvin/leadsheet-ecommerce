@@ -1,5 +1,7 @@
 ﻿using System.Linq.Expressions;
 
+using Microsoft.AspNetCore.Identity;
+
 using UserService.Domain.Entities;
 using UserService.Domain.Enums;
 
@@ -33,6 +35,10 @@ namespace UserService.Domain.Interfaces.Repositories
         Task<string?> GetUserFullNameAsync(Guid userId);
 
         Task<ApplicationUser?> GetUserByIdAsync(Guid userId, params Expression<Func<ApplicationUser, object>>[] includes);
+
+        // External user operation
+        Task<ApplicationUser?> GetOrCreateUserFromExternalLoginAsync(ExternalLoginInfo info);
+        Task<bool> TryLinkExternalLoginAsync(ApplicationUser user, ExternalLoginInfo info);
 
         Task<int> SaveChangesAsync();
     }

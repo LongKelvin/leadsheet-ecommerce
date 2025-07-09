@@ -28,7 +28,8 @@ public static class ApplicationDescriptor
         var clientId = configuration["OpenIddict:ClientId"] ?? "lead-sheet-client";
         var clientSecret = configuration["OpenIddict:ClientSecret"];
         var displayName = configuration["OpenIddict:DisplayName"] ?? "Lead Sheet Client";
-        var redirectUri = configuration["OpenIddict:RedirectUri"] ?? "http://localhost:4200/auth/callback";
+        var redirectUri = configuration["OpenIddict:RedirectUri"] ??
+            "http://localhost:4200/auth/callback";
 
         if (string.IsNullOrEmpty(clientSecret))
         {
@@ -46,8 +47,8 @@ public static class ApplicationDescriptor
         await applicationManager.CreateAsync(new OpenIddictApplicationDescriptor
         {
             ClientId = clientId,
-            //ClientSecret = clientSecret,
-            ClientType = OpenIddictConstants.ClientTypes.Public,
+            ClientSecret = clientSecret,
+            ClientType = OpenIddictConstants.ClientTypes.Confidential,
             DisplayName = displayName,
             RedirectUris = { new Uri(redirectUri) },
             Permissions =

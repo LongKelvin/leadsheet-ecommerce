@@ -65,6 +65,7 @@ namespace UserService.Infrastructure.OpenIddict
                         .EnableAuthorizationEndpointPassthrough()
                         .EnableUserInfoEndpointPassthrough()
                         .EnableStatusCodePagesIntegration();
+
                 })
                 .AddValidation(options =>
                 {
