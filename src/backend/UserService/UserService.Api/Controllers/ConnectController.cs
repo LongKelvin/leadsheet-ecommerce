@@ -152,6 +152,12 @@ namespace UserService.Api.Controllers
             return Redirect(url);
         }
 
+        [HttpGet("logout"), HttpPost("logout")]
+        public IActionResult Logout()
+        {
+            return SignOut(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+        }
+
         private async Task<IActionResult> CompleteExternalLogin(string correlationId)
         {
             var completion = await _cache.GetJsonAsync<CompletionData>(RedisOidcCacheKeys.OidcCompletion(correlationId));
