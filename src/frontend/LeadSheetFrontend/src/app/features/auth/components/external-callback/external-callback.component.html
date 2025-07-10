@@ -1,6 +1,12 @@
-<div class="min-h-screen flex items-center justify-center bg-gray-900">
-      <div class="text-center text-purple-300">
-        <h1 class="text-2xl font-bold">Processing Google Login...</h1>
-        <p *ngIf="error" class="text-red-500 mt-4">{{ error }}</p>
-      </div>
+<div class="callback-container">
+  <div class="callback-card">
+    <div *ngIf="loading" class="loading">
+      <mat-spinner></mat-spinner>
+      <p>Processing Google login...</p>
     </div>
+    <div *ngIf="error" class="error">
+      <p>{{ error }}</p>
+      <button (click)="router.navigate(['/auth/login'])">Return to Login</button>
+    </div>
+  </div>
+</div>
