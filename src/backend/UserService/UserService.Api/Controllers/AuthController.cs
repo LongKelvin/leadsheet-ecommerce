@@ -5,6 +5,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Distributed;
 
 using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
@@ -20,7 +21,10 @@ namespace UserService.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [ApiExplorerSettings(GroupName = "auth")]
-public class AuthController(IMediator mediator, ILogger<AuthController> logger) : ControllerBase
+public class AuthController(
+    IMediator mediator,
+    ILogger<AuthController> logger,
+    IDistributedCache _cache) : ControllerBase
 {
     [HttpPost("register")]
     [AllowAnonymous]
@@ -126,5 +130,12 @@ public class AuthController(IMediator mediator, ILogger<AuthController> logger) 
 
         var result = await mediator.Send(new GetProviderClientIdQuery(provider));
         return result.Succeeded ? Ok(result) : NotFound(Result<string>.Failure($"Client Id for {provider} not found"));
+    }
+
+    [HttpGet("validate-state")]
+    public async Task<IActionResult> ValidateState(string state)
+    {
+        var cachedState = await _cache.GetStringAsync($"oidc-state:{state}");
+        return Ok(new { isValid = cachedState == state });
     }
 }

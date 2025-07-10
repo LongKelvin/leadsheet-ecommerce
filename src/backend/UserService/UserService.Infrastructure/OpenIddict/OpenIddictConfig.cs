@@ -37,6 +37,7 @@ namespace UserService.Infrastructure.OpenIddict
                         .SetUserInfoEndpointUris("/connect/userinfo")
                         .SetIntrospectionEndpointUris("/connect/introspect");
 
+
                     options.AllowPasswordFlow()
                         .AllowRefreshTokenFlow()
                         .AllowAuthorizationCodeFlow()
