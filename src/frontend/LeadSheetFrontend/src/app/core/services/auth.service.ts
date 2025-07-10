@@ -1,4 +1,10 @@
-import { Injectable, inject, signal, computed, PLATFORM_ID } from '@angular/core';
+import {
+  Injectable,
+  inject,
+  signal,
+  computed,
+  PLATFORM_ID,
+} from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { BehaviorSubject, Observable, throwError, of, from } from 'rxjs';
@@ -27,32 +33,13 @@ import {
   TokenResponse,
 } from '../models/auth.models';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-
-// Utility functions for PKCE
-function generateCodeVerifier(): string {
-  if (typeof crypto === 'undefined' || !crypto.subtle) {
-    throw new Error('Crypto API not available');
-  }
-  const array = new Uint8Array(32);
-  crypto.getRandomValues(array);
-  return btoa(String.fromCharCode(...array))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-}
-
-async function generateCodeChallenge(codeVerifier: string): Promise<string> {
-  if (typeof crypto === 'undefined' || !crypto.subtle) {
-    throw new Error('Crypto API not available');
-  }
-  const encoder = new TextEncoder();
-  const data = encoder.encode(codeVerifier);
-  const digest = await crypto.subtle.digest('SHA-256', data);
-  return btoa(String.fromCharCode(...new Uint8Array(digest)))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-}
+import { environment } from '../../../environments/environment';
+import { OAuthGrantType } from '../config/oauth-config';
+import { createOAuthParams } from '../utils/create-oauth-params';
+import {
+  generateCodeChallenge,
+  generateCodeVerifier,
+} from '../utils/pkceOauthUtil';
 
 @Injectable({
   providedIn: 'root',
@@ -105,7 +92,7 @@ export class AuthService {
       this._authState().user?.userType === UserType.Moderator
   );
 
-  apiUrl: string = 'https://localhost:5001';
+  private readonly apiUrl: string = environment.apiUrl;
 
   constructor() {
     this.initializeAuthState();
@@ -139,7 +126,9 @@ export class AuthService {
   /**
    * Register a new user
    */
-  register(request: RegisterRequest): Observable<{ user: AuthUser; message: string }> {
+  register(
+    request: RegisterRequest
+  ): Observable<{ user: AuthUser; message: string }> {
     this.setLoading(true);
 
     const command = new RegisterUserCommand({
@@ -172,7 +161,9 @@ export class AuthService {
   /**
    * Login user - Two-step authentication flow
    */
-  login(request: LoginRequest): Observable<{ user: AuthUser; message: string }> {
+  login(
+    request: LoginRequest
+  ): Observable<{ user: AuthUser; message: string }> {
     this.setLoading(true);
 
     const command = new LoginUserCommand({
@@ -217,7 +208,11 @@ export class AuthService {
   loginWithGoogle(returnUrl: string = '/home'): void {
     if (!isPlatformBrowser(this.platformId)) {
       console.warn('Google login skipped: running in SSR');
-      this.router.navigate(['/auth/login'], { queryParams: { error: 'Google login only available in browser environment' } });
+      this.router.navigate(['/auth/login'], {
+        queryParams: {
+          error: 'Google login only available in browser environment',
+        },
+      });
       return;
     }
 
@@ -230,7 +225,9 @@ export class AuthService {
     } catch (error) {
       this.setLoading(false);
       console.error('Failed to generate code verifier:', error);
-      this.router.navigate(['/auth/login'], { queryParams: { error: 'Failed to initiate Google Sign-In' } });
+      this.router.navigate(['/auth/login'], {
+        queryParams: { error: 'Failed to initiate Google Sign-In' },
+      });
       return;
     }
 
@@ -240,11 +237,14 @@ export class AuthService {
 
     from(generateCodeChallenge(codeVerifier)).subscribe({
       next: (codeChallenge) => {
-        const redirectUri = 'http://localhost:4200/auth/callback';
-        const authUrl = `${this.apiUrl}/connect/authorize?client_id=${encodeURIComponent(
-          'lead-sheet-client'
-        )}&provider=google&scope=openid%20email%20profile&response_type=code&redirect_uri=${encodeURIComponent(
-          redirectUri
+        const authUrl = `${
+          this.apiUrl
+        }/connect/authorize?client_id=${encodeURIComponent(
+          environment.oauth.clientId
+        )}&provider=Google&scope=${encodeURIComponent(
+          environment.oauth.scope
+        )}&response_type=code&redirect_uri=${encodeURIComponent(
+          environment.oauth.redirectUri
         )}&state=${state}&code_challenge=${encodeURIComponent(
           codeChallenge
         )}&code_challenge_method=S256`;
@@ -253,8 +253,10 @@ export class AuthService {
       error: (err) => {
         this.setLoading(false);
         console.error('Failed to initiate Google Sign-In:', err);
-        this.router.navigate(['/auth/login'], { queryParams: { error: 'Failed to initiate Google Sign-In' } });
-      }
+        this.router.navigate(['/auth/login'], {
+          queryParams: { error: 'Failed to initiate Google Sign-In' },
+        });
+      },
     });
   }
 
@@ -262,15 +264,15 @@ export class AuthService {
    * Handle Google Sign-In callback
    */
   handleGoogleCallback(): Observable<{ user: AuthUser; message: string }> {
-    if (!isPlatformBrowser(this.platformId)) {
-      console.warn('Google login skipped: running in SSR');
-      return throwError(() => this.createAuthError('Google login only available in browser environment', []));
-    }
+    // if (!isPlatformBrowser(this.platformId)) {
+    //   console.warn('Google login skipped: running in SSR');
+    //   return throwError(() => this.createAuthError('Google login only available in browser environment', []));
+    // }
 
     this.setLoading(true);
 
     return this.route.queryParams.pipe(
-      switchMap(params => {
+      switchMap((params) => {
         const code = params['code'];
         const state = params['state'];
         const error = params['error'];
@@ -278,42 +280,71 @@ export class AuthService {
 
         if (error) {
           this.setLoading(false);
-          return throwError(() => this.createAuthError(`Google login failed: ${error}`, []));
+          return throwError(() =>
+            this.createAuthError(`Google login failed: ${error}`, [])
+          );
         }
 
-        if (!code || !state || state !== storedState) {
+        if (!code || !state) {
           this.setLoading(false);
-          return throwError(() => this.createAuthError('Invalid or missing OAuth parameters', []));
+          return throwError(() =>
+            this.createAuthError('Invalid or missing OAuth parameters', [])
+          );
         }
 
-        localStorage.removeItem('oauth_state');
-        const returnUrl = localStorage.getItem('return_url') || '/home';
-        localStorage.removeItem('return_url');
-
-        return this.exchangeGoogleCodeForToken(code).pipe(
-          switchMap((tokenResponse) =>
-            this.getCurrentUser().pipe(
-              map((result) => {
-                if (result.succeeded && result.data) {
-                  this.handleSuccessfulTokenLogin(
-                    result.data,
-                    tokenResponse,
-                    'Google login successful'
-                  );
-                  this.router.navigate([returnUrl]);
-                  return {
-                    user: this.currentUser()!,
-                    message: 'Google login successful',
-                  };
-                }
-                throw this.createAuthError(
-                  result.message || 'Failed to fetch user data',
-                  result.errors || []
-                );
-              })
-            )
+        // Validate state by checking against API (cached in Redis)
+        return this.http
+          .get(
+            `${this.apiUrl}/api/auth/validate-state?state=${encodeURIComponent(
+              state
+            )}`
           )
-        );
+          .pipe(
+            switchMap((stateValid: any) => {
+              if (!stateValid.isValid) {
+                this.setLoading(false);
+                return throwError(() =>
+                  this.createAuthError(
+                    'State mismatch - potential CSRF attack',
+                    []
+                  )
+                );
+              }
+
+              localStorage.removeItem('oauth_state');
+              const returnUrl = localStorage.getItem('return_url') || '/home';
+              localStorage.removeItem('return_url');
+
+              return this.exchangeGoogleCodeForToken(code).pipe(
+                switchMap((tokenResponse) =>
+                  this.getCurrentUser().pipe(
+                    map((result) => {
+                      if (result.succeeded && result.data) {
+                        this.handleSuccessfulTokenLogin(
+                          result.data,
+                          tokenResponse,
+                          'Google login successful'
+                        );
+                        this.router.navigate([returnUrl]);
+                        return {
+                          user: this.currentUser()!,
+                          message: 'Google login successful',
+                        };
+                      }
+                      throw this.createAuthError(
+                        result.message || 'Failed to fetch user data',
+                        result.errors || []
+                      );
+                    })
+                  )
+                )
+              );
+            }),
+            catchError((err) => {
+              this.setLoading(false);
+              return throwError(() => this.handleError(err));
+            })
+          );
       }),
       catchError((err) => {
         this.setLoading(false);
@@ -324,12 +355,89 @@ export class AuthService {
   }
 
   /**
+   * Handle Google Sign-In callback with params
+   */
+  /**
+   * Handle Google Sign-In callback with query params explicitly provided
+   */
+  handleGoogleCallbackWithParams(
+    code: string,
+    state: string,
+    error?: string
+  ): Observable<{ user: AuthUser; message: string }> {
+    this.setLoading(true);
+
+    if (error) {
+      return throwError(() =>
+        this.createAuthError(`Google login failed: ${error}`, [])
+      ).pipe(finalize(() => this.setLoading(false)));
+    }
+
+    if (!code || !state) {
+      return throwError(() =>
+        this.createAuthError('Invalid or missing OAuth parameters', [])
+      ).pipe(finalize(() => this.setLoading(false)));
+    }
+
+    // Validate state with your backend (e.g., Redis cache)
+    return this.http
+      .get<{ isValid: boolean }>(
+        `${this.apiUrl}/api/auth/validate-state?state=${encodeURIComponent(
+          state
+        )}`
+      )
+      .pipe(
+        switchMap((response) => {
+          if (!response.isValid) {
+            return throwError(() =>
+              this.createAuthError('State mismatch - potential CSRF attack', [])
+            );
+          }
+
+          localStorage.removeItem('oauth_state');
+          const returnUrl = localStorage.getItem('return_url') || '/home';
+          localStorage.removeItem('return_url');
+
+          return this.exchangeGoogleCodeForToken(code).pipe(
+            switchMap((tokenResponse) =>
+              this.getCurrentUser().pipe(
+                map((result) => {
+                  if (result.succeeded && result.data) {
+                    this.handleSuccessfulTokenLogin(
+                      result.data,
+                      tokenResponse,
+                      'Google login successful'
+                    );
+                    this.router.navigate([returnUrl]);
+                    return {
+                      user: this.currentUser()!,
+                      message: 'Google login successful',
+                    };
+                  } else {
+                    throw this.createAuthError(
+                      result.message || 'Failed to fetch user data',
+                      result.errors || []
+                    );
+                  }
+                })
+              )
+            )
+          );
+        }),
+        catchError((err) => throwError(() => this.handleError(err))),
+        finalize(() => this.setLoading(false))
+      );
+  }
+
+  /**
    * Get current user from API
    */
   getCurrentUser(): Observable<any> {
     const token = this.getStoredToken();
     if (!token) {
-      return throwError(() => this.createAuthError('No authentication token found', []));
+      return throwError(() =>
+        this.createAuthError('No authentication token found', [])
+      );
     }
 
     const headers = new HttpHeaders({
@@ -347,39 +455,48 @@ export class AuthService {
    */
   private exchangeGoogleCodeForToken(code: string): Observable<TokenResponse> {
     if (!isPlatformBrowser(this.platformId)) {
-      return throwError(() => this.createAuthError('Token exchange only available in browser environment', []));
+      return throwError(() =>
+        this.createAuthError(
+          'Token exchange only available in browser environment',
+          []
+        )
+      );
     }
 
     const codeVerifier = localStorage.getItem('oauth_code_verifier');
     if (!codeVerifier) {
-      return throwError(() => this.createAuthError('Missing code verifier for PKCE exchange', []));
+      return throwError(() =>
+        this.createAuthError('Missing code verifier for PKCE exchange', [])
+      );
     }
 
-    const body = new URLSearchParams({
-      grant_type: 'authorization_code',
+    const body = createOAuthParams(OAuthGrantType.AuthorizationCode, {
       code,
-      redirect_uri: 'http://localhost:4200/auth/callback',
-      client_id: 'lead-sheet-client',
-      code_verifier: codeVerifier,
+      codeVerifier,
     });
-
     const headers = new HttpHeaders({
       'Content-Type': 'application/x-www-form-urlencoded',
     });
 
     return this.http
-      .post<TokenResponse>(`${this.apiUrl}/connect/token`, body.toString(), { headers })
+      .post<TokenResponse>(`${this.apiUrl}/connect/token`, body.toString(), {
+        headers,
+      })
       .pipe(
         tap((response) => {
           this.storeToken(response.access_token);
-          if (response.refresh_token) {
+          if (response.id_token)
+            localStorage.setItem('id_token', response.id_token); // Store id_token separately
+          if (response.refresh_token)
             this.storeRefreshToken(response.refresh_token);
-          }
           localStorage.removeItem('oauth_code_verifier');
         }),
         catchError((error) =>
           this.handleError(
-            this.createAuthError('Failed to exchange Google code for token', error.errors || [])
+            this.createAuthError(
+              'Failed to exchange Google code for token',
+              error.errors || []
+            )
           )
         )
       );
@@ -392,25 +509,71 @@ export class AuthService {
     username: string,
     password: string
   ): Observable<any> {
-    const body = new URLSearchParams({
-      grant_type: 'password',
-      username: username,
-      password: password,
-      client_id: 'lead-sheet-client',
-      client_secret: '901564A5-E7FE-42CB-B10D-61EF6A8F3654',
-      scope: 'userservice_api',
+    const body = createOAuthParams(OAuthGrantType.Password, {
+      username,
+      password,
     });
-
     const headers = new HttpHeaders({
       'Content-Type': 'application/x-www-form-urlencoded',
     });
 
-    return this.http.post(`${this.apiUrl}/connect/token`, body.toString(), { headers }).pipe(
-      catchError((error) => {
-        console.error('Token request failed:', error);
-        throw this.createAuthError('Failed to obtain access token', ['Token request failed']);
+    return this.http
+      .post(`${this.apiUrl}/connect/token`, body.toString(), { headers })
+      .pipe(
+        catchError((error) => {
+          console.error('Token request failed:', error);
+          throw this.createAuthError('Failed to obtain access token', [
+            'Token request failed',
+          ]);
+        })
+      );
+  }
+
+  /**
+   * Refresh authentication token
+   */
+  refreshToken(): Observable<TokenResponse> {
+    if (!isPlatformBrowser(this.platformId)) {
+      return throwError(() =>
+        this.createAuthError(
+          'Token refresh only available in browser environment',
+          []
+        )
+      );
+    }
+
+    const refreshToken = localStorage.getItem(this.REFRESH_TOKEN_KEY);
+    if (!refreshToken) {
+      return throwError(() =>
+        this.createAuthError('No refresh token found', [])
+      );
+    }
+
+    const body = createOAuthParams(OAuthGrantType.RefreshToken, {
+      refreshToken,
+    });
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/x-www-form-urlencoded',
+    });
+
+    return this.http
+      .post<TokenResponse>(`${this.apiUrl}/connect/token`, body.toString(), {
+        headers,
       })
-    );
+      .pipe(
+        tap((response) => {
+          this.storeToken(response.access_token);
+          if (response.id_token)
+            localStorage.setItem('id_token', response.id_token); // Store id_token separately
+          if (response.refresh_token)
+            this.storeRefreshToken(response.refresh_token);
+        }),
+        catchError((error) =>
+          this.handleError(
+            this.createAuthError('Failed to refresh token', error.errors || [])
+          )
+        )
+      );
   }
 
   /**
@@ -458,7 +621,20 @@ export class AuthService {
   logout(): Observable<void> {
     this.setLoading(true);
 
-    return this.authClient.logout().pipe(
+    const token = this.getStoredToken();
+    if (!token) {
+      return throwError(() =>
+        this.createAuthError('No authentication token found', [])
+      );
+    }
+
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${token}`,
+      'Content-Type':'application/x-www-form-urlencoded',
+    });
+
+
+    return this.authClient.logoutWithCustomHeader(headers).pipe(
       tap(() => {
         this.handleLogout();
       }),
@@ -700,7 +876,11 @@ export class AuthService {
     };
   }
 
-  private createAuthError(message: string, errors: string[], status?: number): AuthError {
+  private createAuthError(
+    message: string,
+    errors: string[],
+    status?: number
+  ): AuthError {
     return { message, errors, status };
   }
 
@@ -759,7 +939,9 @@ export class AuthService {
           return {
             ...parsed,
             createdAt: new Date(parsed.createdAt),
-            lastLoginAt: parsed.lastLoginAt ? new Date(parsed.lastLoginAt) : undefined,
+            lastLoginAt: parsed.lastLoginAt
+              ? new Date(parsed.lastLoginAt)
+              : undefined,
           };
         } catch (error) {
           console.error('Error parsing stored user data:', error);
