@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using OpenIddict.Validation.AspNetCore;
 
 using UserService.Api.Configs;
+using UserService.Api.Middleware;
 using UserService.Application;
 using UserService.Infrastructure;
 using UserService.Infrastructure.Data;
@@ -39,6 +40,10 @@ builder.Configuration["ConnectionStrings:UserDbContext"] = connectionString;
 
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplicationServices(builder.Configuration);
+
+// Config client secret middle-ware for OpenIddict
+builder.Services.AddSingleton<ILogger<OpenIddictClientSecretMiddleware>>(provider =>
+    provider.GetRequiredService<ILoggerFactory>().CreateLogger<OpenIddictClientSecretMiddleware>());
 
 builder.Services.AddAuthentication(options =>
 {
@@ -135,6 +140,10 @@ app.UseRouting();
 app.UseCors("AllowAngularApp");
 app.UseCookiePolicy();
 app.UseSession();
+
+// Enable custom middle-ware for OpenIddict client-secret
+app.UseClientSecretMiddleware();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
