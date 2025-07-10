@@ -41,6 +41,7 @@
             "outputPath": "dist/lead-sheet-frontend",
             "index": "src/index.html",
             "browser": "src/main.ts",
+            "sourceMap": true,
             "polyfills": [
               "zone.js"
             ],
@@ -55,12 +56,8 @@
               "@angular/material/prebuilt-themes/azure-blue.css",
               "src/styles.css"
             ],
-            "scripts": [],
-            "server": "src/main.server.ts",
-            "prerender": true,
-            "ssr": {
-              "entry": "src/server.ts"
-            }
+            "scripts": []
+
           },
           "configurations": {
             "production": {
@@ -94,6 +91,7 @@
             },
             "development": {
               "buildTarget": "LeadSheetFrontend:build:development"
+
             }
           },
           "defaultConfiguration": "development"
