@@ -22,7 +22,7 @@ export interface IAuthApiClient {
     changePassword(cmd: ChangePasswordCommand, token: string): Observable<Result>;
     requestReset(cmd: RequestPasswordResetCommand): Observable<Result>;
     resetPassword(cmd: ResetPasswordCommand): Observable<Result>;
-    logout(): Observable<Result>;
+    logoutWithCustomHeader(header: any): Observable<Result>;
 }
 
 @Injectable()
@@ -391,16 +391,16 @@ export class AuthApiClient implements IAuthApiClient {
         return _observableOf(null as any);
     }
 
-    logout(): Observable<Result> {
-        let url_ = this.baseUrl + "/api/Auth/logout";
+
+    logoutWithCustomHeader(header: any): Observable<Result> {
+        let url_ = this.baseUrl + "/connect/logout";
         url_ = url_.replace(/[?&]$/, "");
+
 
         let options_ : any = {
             observe: "response",
             responseType: "blob",
-            headers: new HttpHeaders({
-                "Accept": "application/json"
-            })
+            headers: header
         };
 
         return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
