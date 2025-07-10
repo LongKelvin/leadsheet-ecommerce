@@ -2,13 +2,11 @@
 
 using MediatR;
 
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Distributed;
 
 using OpenIddict.Abstractions;
-using OpenIddict.Server.AspNetCore;
 
 using UserService.Application.Common.Models;
 using UserService.Application.Features.Auth.Commands;
@@ -76,23 +74,6 @@ public class AuthController(
     {
         var result = await mediator.Send(cmd);
         return result.Succeeded ? Ok(result) : BadRequest(result);
-    }
-
-    [HttpPost("logout")]
-    [Authorize]
-    [ProducesResponseType(typeof(Result), StatusCodes.Status200OK)]
-    public async Task<IActionResult> Logout()
-    {
-        try
-        {
-            await HttpContext.SignOutAsync(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
-            return Ok(Result.Success("Logout successful."));
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Logout failed.");
-            return BadRequest(Result.Failure("Logout failed.", ex.Message));
-        }
     }
 
     [HttpGet("me")]
