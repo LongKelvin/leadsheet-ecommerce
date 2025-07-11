@@ -2,7 +2,7 @@ services:
   userservice:
     container_name: userservice
     build:
-      context: .
+      context: ./src/backend/UserService
       dockerfile: UserService.Api/Dockerfile
     ports:
       - "5000:80"
@@ -13,11 +13,50 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:80
       - DATABASE_CONNECTION_STRING=Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       - REDIS__CONNECTION_STRING=redis:${REDIS_PORT}
+      - MINIO__ENDPOINT=http://minio:9000
+      - MINIO__ACCESS_KEY=${MINIO_ROOT_USER}
+      - MINIO__SECRET_KEY=${MINIO_ROOT_PASSWORD}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - leadsheet-network
+
+  filestorageservice:
+    container_name: filestorageservice
+    build:
+      context: ./src/backend/FileStorageService
+      dockerfile: FileStorageService.Api/Dockerfile
+    ports:
+      - "5100:80"
+    env_file:
+      - .env
+    depends_on:
+      minio:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:80
+      - STORAGE__ENDPOINT=http://minio:9000
+      - STORAGE__ACCESSKEY=${MINIO_ROOT_USER}
+      - STORAGE__SECRETKEY=${MINIO_ROOT_PASSWORD}
+      - STORAGE__BUCKET=${FILE_STORAGE_BUCKET}
+      - RABBITMQ__HOST=${RABBITMQ_HOST}
+      - RABBITMQ__PORT=${RABBITMQ_PORT}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:80/health"]
       interval: 30s
@@ -79,12 +118,12 @@ services:
       - "${REDIS_PORT}:6379"
     volumes:
       - redis-data:/data
-    restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
     networks:
       - leadsheet-network
 
@@ -100,11 +139,51 @@ services:
     networks:
       - leadsheet-network
 
-networks:
-  leadsheet-network:
-    driver: bridge
+  rabbitmq:
+    container_name: rabbitmq
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS}
+    healthcheck:
+      test: ["CMD", "rabbitmqctl", "status"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - leadsheet-network
+
+  minio:
+    container_name: minio
+    image: minio/minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio-data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - leadsheet-network
 
 volumes:
   leadsheet-postgres-data:
   leadsheet-pgadmin-data:
   redis-data:
+  minio-data:
+
+networks:
+  leadsheet-network:
+    driver: bridge
