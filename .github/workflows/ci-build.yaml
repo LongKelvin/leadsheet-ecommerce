@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: src/front-end/LeadSheetFrontend
+        working-directory: src/frontend/LeadSheetFrontend
     steps:
       - uses: actions/checkout@v4
 
