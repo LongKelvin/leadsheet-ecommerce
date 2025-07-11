@@ -17,6 +17,15 @@ namespace UserService.Api.Extensions.StringExtensions
 
             return string.Join(separator, source);
         }
+
+        public static List<string> ToStringList(this string input, char separator = ',')
+        {
+            if (string.IsNullOrWhiteSpace(input))
+                return [];
+
+            return [.. input.Split(separator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+        }
+
     }
 
 }

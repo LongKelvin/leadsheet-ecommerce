@@ -1,7 +1,6 @@
 ﻿using MediatR;
 
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 using UserService.Application.Common.Models;
@@ -9,24 +8,27 @@ using UserService.Application.Features.Users.DTOs;
 using UserService.Application.Features.Users.DTOs.Mappers;
 using UserService.Application.Features.Users.Queries;
 using UserService.Domain.Entities;
+using UserService.Domain.Interfaces.Repositories;
 
 namespace UserService.Application.Features.Users.Handlers
 {
     public class GetCurrentUserProfileQueryHandler(
         UserManager<ApplicationUser> userManager,
-        ILogger<GetCurrentUserProfileQueryHandler> logger) : IRequestHandler<GetCurrentUserProfileQuery, Result<UserProfileDto>>
+        ILogger<GetCurrentUserProfileQueryHandler> logger,
+        IUserRepository userRepository) : IRequestHandler<GetCurrentUserProfileQuery, Result<UserProfileDto>>
     {
         private readonly UserManager<ApplicationUser> _userManager = userManager;
 
         private readonly ILogger<GetCurrentUserProfileQueryHandler> _logger = logger;
+        private readonly IUserRepository _userRepository = userRepository;
 
         public async Task<Result<UserProfileDto>> Handle(GetCurrentUserProfileQuery request, CancellationToken cancellationToken)
         {
-            // UserManager.Users gives IQueryable, allowing Includes
-            var user = await _userManager.Users
-                .Include(u => u.Preferences)
-                .Include(u => u.Addresses)
-                .FirstOrDefaultAsync(u => u.Id == request.UserId, cancellationToken);
+            ApplicationUser? user = await _userRepository.GetUserByIdAsync(
+                request.UserId,
+                x => x.Profile!,
+                x => x.Addresses,
+                x => x.Preferences);
 
             if (user == null)
             {

@@ -39,6 +39,11 @@
             Message = message;
             Errors = [.. errors];
         }
+
+        public Result()
+        {
+
+        }
     }
 
     /// <summary>

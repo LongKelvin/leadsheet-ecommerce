@@ -26,19 +26,21 @@
 		<PackageReference Include="DotNetEnv" Version="3.1.1" />
 		<PackageReference Include="MailKit" Version="4.12.1" />
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="9.0.6" />
-		<PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.5" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.5" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.5">
+		<PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.6" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.6" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.6">
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 			<PrivateAssets>all</PrivateAssets>
 		</PackageReference>
+		<PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="9.0.6" />
 		<PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.4" />
-		<PackageReference Include="OpenIddict.AspNetCore" Version="6.3.0" />
-		<PackageReference Include="OpenIddict.EntityFrameworkCore" Version="6.3.0" />
-		<PackageReference Include="OpenIddict.Server" Version="6.4.0" />
-		<PackageReference Include="OpenIddict.Server.AspNetCore" Version="6.4.0" />
+		<PackageReference Include="OpenIddict.AspNetCore" Version="7.0.0" />
+		<PackageReference Include="OpenIddict.EntityFrameworkCore" Version="7.0.0" />
+		<PackageReference Include="OpenIddict.Server" Version="7.0.0" />
+		<PackageReference Include="OpenIddict.Server.AspNetCore" Version="7.0.0" />
 		<PackageReference Include="Polly" Version="8.6.1" />
 		<PackageReference Include="RazorLight" Version="2.3.1" />
+		<PackageReference Include="StackExchange.Redis" Version="2.8.41" />
 	</ItemGroup>
 
 	<ItemGroup>

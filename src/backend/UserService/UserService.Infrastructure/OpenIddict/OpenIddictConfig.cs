@@ -35,7 +35,8 @@ namespace UserService.Infrastructure.OpenIddict
                     options.SetTokenEndpointUris("/connect/token")
                         .SetAuthorizationEndpointUris("/connect/authorize")
                         .SetUserInfoEndpointUris("/connect/userinfo")
-                        .SetIntrospectionEndpointUris("/connect/introspect");
+                        .SetIntrospectionEndpointUris("/connect/introspect")
+                        .SetEndSessionEndpointUris("/connect/logout");
 
                     options.AllowPasswordFlow()
                         .AllowRefreshTokenFlow()
@@ -64,7 +65,8 @@ namespace UserService.Infrastructure.OpenIddict
                         .EnableTokenEndpointPassthrough()
                         .EnableAuthorizationEndpointPassthrough()
                         .EnableUserInfoEndpointPassthrough()
-                        .EnableStatusCodePagesIntegration();
+                        .EnableStatusCodePagesIntegration()
+                        .EnableEndSessionEndpointPassthrough();
                 })
                 .AddValidation(options =>
                 {

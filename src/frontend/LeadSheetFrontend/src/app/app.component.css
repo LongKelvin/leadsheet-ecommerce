@@ -1,0 +1,50 @@
+/* src/app/app.component.css */
+:host {
+  display: block;
+  min-height: 100vh;
+  background-color: var(--theme-bg-primary);
+  color: var(--theme-text-primary);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+main {
+  padding-top: 60px; /* Space below fixed header */
+  padding-bottom: 20px; /* Space above footer */
+  background-color: var(--theme-bg-primary);
+  color: var(--theme-text-primary);
+  min-height: calc(
+    100vh - 80px
+  ); /* Ensure main content fills available space */
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Additional responsive containers that adapt to theme */
+.container,
+.content-wrapper {
+  background-color: var(--theme-bg-primary);
+  color: var(--theme-text-primary);
+}
+
+section {
+  background-color: var(--theme-bg-primary);
+  color: var(--theme-text-primary);
+}
+
+/* Page wrapper for consistent theming */
+.page-wrapper {
+  background-color: var(--theme-bg-primary);
+  color: var(--theme-text-primary);
+  min-height: 100vh;
+}
+
+/* Override any specific background colors that might interfere */
+* {
+  transition: background-color 0.3s ease, color 0.3s ease,
+    border-color 0.3s ease;
+}
+
+/* Ensure router-outlet content inherits theme */
+router-outlet + * {
+  background-color: var(--theme-bg-primary);
+  color: var(--theme-text-primary);
+}

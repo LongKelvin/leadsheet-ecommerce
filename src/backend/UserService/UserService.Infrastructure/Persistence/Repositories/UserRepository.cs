@@ -1,6 +1,12 @@
 ﻿// Ignore Spelling: Usernames
 
+using System.Linq.Expressions;
+using System.Security.Claims;
+
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+
+using Sprache;
 
 using UserService.Application.Common.Models;
 using UserService.Application.Common.Models.Paginates;
@@ -10,7 +16,7 @@ using UserService.Domain.Interfaces.Repositories;
 
 namespace UserService.Infrastructure.Persistence.Repositories
 {
-    public class UserRepository(UserDbContext context) : BaseRepository<ApplicationUser>(context), IUserRepository
+    public class UserRepository(UserDbContext context, UserManager<ApplicationUser> _userManager) : BaseRepository<ApplicationUser>(context), IUserRepository
     {
         public async Task<ApplicationUser?> GetByEmailAsync(string email)
         {
@@ -120,7 +126,6 @@ namespace UserService.Infrastructure.Persistence.Repositories
                 {
                     query = request.SortAscending ? query.OrderBy(u => u.UserName) : query.OrderByDescending(u => u.UserName);
                 }
-
             }
             else
             {
@@ -134,6 +139,67 @@ namespace UserService.Infrastructure.Persistence.Repositories
                 .ToListAsync();
 
             return new PaginatedList<ApplicationUser>(users, totalCount, request.PageNumber, request.PageSize);
+        }
+
+        public async Task<ApplicationUser?> GetUserByIdAsync(Guid userId, params Expression<Func<ApplicationUser, object>>[] includes)
+        {
+            IQueryable<ApplicationUser> query = _context.Users;
+
+            foreach (var include in includes)
+            {
+                query = query.Include(include);
+            }
+
+            return await query.FirstOrDefaultAsync(u => u.Id == userId);
+        }
+
+        public async Task<int> SaveChangesAsync()
+        {
+            return await _context.SaveChangesAsync();
+        }
+
+        public async Task<ApplicationUser?> GetOrCreateUserFromExternalLoginAsync(ExternalLoginInfo info)
+        {
+            var user = await _userManager.FindByLoginAsync(info.LoginProvider, info.ProviderKey);
+            if (user != null)
+                return user;
+
+            var email = info.Principal.FindFirstValue(ClaimTypes.Email);
+            if (string.IsNullOrEmpty(email))
+                return null;
+
+            var firstName = info.Principal.FindFirstValue(ClaimTypes.GivenName);
+            var lastName = info.Principal.FindFirstValue(ClaimTypes.Surname);
+            var fullName = info.Principal.FindFirstValue(ClaimTypes.Name);
+
+            user = await _userManager.FindByEmailAsync(email);
+            if (user == null)
+            {
+                user = new ApplicationUser
+                {
+                    UserName = email,
+                    Email = email,
+                    EmailConfirmed = true,
+                    FirstName = firstName ?? string.Empty,
+                    LastName = lastName ?? string.Empty,
+                    DisplayName = fullName ?? email
+                };
+
+                user.Activate();
+
+                var created = await _userManager.CreateAsync(user);
+                if (!created.Succeeded)
+                    return null;
+            }
+
+            var linked = await _userManager.AddLoginAsync(user, info);
+            return linked.Succeeded ? user : null;
+        }
+
+        public async Task<bool> TryLinkExternalLoginAsync(ApplicationUser user, ExternalLoginInfo info)
+        {
+            var result = await _userManager.AddLoginAsync(user, info);
+            return result.Succeeded;
         }
     }
 }
