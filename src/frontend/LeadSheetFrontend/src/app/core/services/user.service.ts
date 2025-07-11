@@ -59,6 +59,10 @@ export class UserService {
       dateOfBirth: dto.dateOfBirth,
       profilePictureUrl: dto.profilePictureUrl,
       bio: dto.bio,
+      companyName: dto.companyName,
+      musicalGenres: dto.musicalGenres,
+      instruments: dto.instruments,
+      website: dto.website,
     });
 
     return this.userApiClient.updateUserProfile(user.id, command).pipe(
