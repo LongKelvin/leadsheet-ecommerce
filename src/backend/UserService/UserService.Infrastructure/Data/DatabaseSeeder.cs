@@ -28,7 +28,7 @@ namespace UserService.Infrastructure.Data
             await SeedRolesAsync();
             await SeedAdminUserAsync();
             await SeedTestUserAsync();
-            // await SeedOpenIddictClientsAndScopesAsync();
+            //await SeedOpenIddictClientsAndScopesAsync();
 
             _logger.LogInformation("Database seeding completed.");
         }

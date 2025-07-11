@@ -1,0 +1,12 @@
+<div class="callback-container">
+  <div class="callback-card">
+    <div *ngIf="loading" class="loading">
+      <mat-spinner></mat-spinner>
+      <p>Processing Google login...</p>
+    </div>
+    <div *ngIf="error" class="error">
+      <p>{{ error }}</p>
+      <button (click)="router.navigate(['/auth/login'])">Return to Login</button>
+    </div>
+  </div>
+</div>

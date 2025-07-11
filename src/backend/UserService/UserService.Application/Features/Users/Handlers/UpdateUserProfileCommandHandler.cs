@@ -1,47 +1,70 @@
 ﻿using MediatR;
 
-using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 
 using UserService.Application.Common.Models;
 using UserService.Application.Features.Users.Commands;
-using UserService.Domain.Entities;
+using UserService.Application.Features.Users.DTOs.Mappers;
+using UserService.Domain.Interfaces;
+using UserService.Domain.Interfaces.Repositories;
 
 namespace UserService.Application.Features.Users.Handlers
 {
     public class UpdateUserProfileCommandHandler(
-        UserManager<ApplicationUser> userManager,
-        ILogger<UpdateUserProfileCommandHandler> logger) : IRequestHandler<UpdateUserProfileCommand, Result>
+        IUserRepository userRepository,
+        IUnitOfWork unitOfWork,
+        ILogger<UpdateUserProfileCommandHandler> logger)
+        : IRequestHandler<UpdateUserProfileCommand, Result>
     {
-        private readonly UserManager<ApplicationUser> _userManager = userManager;
+        private readonly IUserRepository _userRepository = userRepository;
+        private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly ILogger<UpdateUserProfileCommandHandler> _logger = logger;
 
         public async Task<Result> Handle(UpdateUserProfileCommand request, CancellationToken cancellationToken)
         {
-            ApplicationUser? user = await _userManager.FindByIdAsync(request.UserId.ToString());
-            if (user == null)
+            // Get user (with navigation includes if needed)
+            var user = await _userRepository.GetUserByIdAsync(
+                request.UserId,
+                u => u.Profile!,
+                u => u.UserRoles,
+                u => u.Preferences,
+                u => u.Addresses
+            );
+
+            if (user is null)
             {
                 _logger.LogWarning("Attempt to update profile for non-existent user ID: {UserId}", request.UserId);
                 return Result.Failure("User not found.", "USER_NOT_FOUND");
             }
 
-            user.FirstName = request.FirstName;
-            user.LastName = request.LastName;
-            user.PhoneNumber = request.PhoneNumber;
-            user.Profile!.DateOfBirth = request.DateOfBirth;
-            user.Profile.ProfilePictureUrl = request.ProfilePictureUrl;
-            user.Profile.Bio = request.Bio;
+            // Map basic user fields
+            user.MapBasicProfileUpdate(request);
 
-            var result = await _userManager.UpdateAsync(user);
-            if (!result.Succeeded)
+            // If user has no profile, create a new one
+            if (user.Profile is null)
             {
-                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-                _logger.LogWarning("User profile update failed for {UserId}: {Errors}", request.UserId, errors);
-                return Result.Failure(errors, "USER_PROFILE_UPDATE_FAILED");
+                var newProfile = request.ToNewUserProfile(user.Id);
+                user.Profile = newProfile;
+                await _unitOfWork.UserProfiles.AddAsync(newProfile);
+            }
+            else
+            {
+                user.Profile.MapProfileUpdate(request);
             }
 
-            _logger.LogInformation("User profile updated successfully for {UserId}", request.UserId);
-            return Result.Success();
+            try
+            {
+                _userRepository.Update(user);
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+                _logger.LogInformation("User profile updated successfully for {UserId}", request.UserId);
+                return Result.Success();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "User profile update failed for {UserId}: {ErrorMessage}", request.UserId, ex.Message);
+                return Result.Failure("An error occurred while updating the profile.", "USER_PROFILE_UPDATE_FAILED");
+            }
         }
     }
 }

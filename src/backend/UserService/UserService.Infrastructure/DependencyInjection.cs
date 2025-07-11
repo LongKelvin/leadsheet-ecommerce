@@ -9,6 +9,7 @@ using UserService.Application.Common.Models.Email;
 using UserService.Application.Interfaces;
 using UserService.Domain.Entities;
 using UserService.Domain.Enums;
+using UserService.Domain.Interfaces;
 using UserService.Domain.Interfaces.Repositories;
 using UserService.Infrastructure.Data;
 using UserService.Infrastructure.Email.Services;
@@ -53,13 +54,12 @@ namespace UserService.Infrastructure
             // Add OpenIddict
             services.AddOpenIddictConfiguration(configuration);
 
-            // Add external authentication
-            //services.AddAuthentication()
-            //    .AddGoogle(options =>
-            //    {
-            //        options.ClientId = configuration["Authentication:Google:ClientId"]!;
-            //        options.ClientSecret = configuration["Authentication:Google:ClientSecret"]!;
-            //    });
+            // Add Redis for distributed cache
+            services.AddStackExchangeRedisCache(options =>
+            {
+                options.Configuration = configuration["Redis:ConnectionString"];
+                options.InstanceName = "LeadSheetECommerce_";
+            });
 
             //services.AddScoped<IEmailService>(sp =>
             //{
@@ -73,7 +73,7 @@ namespace UserService.Infrastructure
 
             // Register service DI
             services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
-            services.Configure<EmailFrontendOptions>(configuration.GetSection("Frontend"));
+            services.Configure<EmailFrontendOptions>(configuration.GetSection("FrontendEndpoint"));
 
             services.AddSingleton<IEmailTemplateRenderer, EmailTemplateRenderer>();
             services.AddSingleton<IEmailService, EmailService>();
@@ -83,7 +83,9 @@ namespace UserService.Infrastructure
             services.AddScoped(typeof(IBaseRepository<>), typeof(BaseRepository<>));
 
             // Register specific repositories
+            services.AddScoped<IUnitOfWork, UnitOfWork>();
             services.AddScoped<IUserRepository, UserRepository>();
+            services.AddScoped<IUserProfileRepository, UserProfileRepository>();
             services.AddScoped<IRoleRepository, RoleRepository>();
             services.AddScoped<IPermissionRepository, PermissionRepository>();
             services.AddScoped<IUserPreferenceRepository, UserPreferenceRepository>();

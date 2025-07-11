@@ -28,7 +28,7 @@ namespace UserService.Application.Features.Auth.Handlers
         public async Task<Result> Handle(RequestPasswordResetCommand request, CancellationToken cancellationToken)
         {
             var user = await _userManager.FindByEmailAsync(request.Email);
-            if (user == null || !await _userManager.IsEmailConfirmedAsync(user))
+            if (user == null)
             {
                 // Don't reveal that the user does not exist or is not confirmed to prevent user enumeration
                 _logger.LogInformation("Password reset requested for non-existent or unconfirmed email: {Email}. Responding as if successful.", request.Email);
@@ -39,7 +39,8 @@ namespace UserService.Application.Features.Auth.Handlers
             {
                 var token = await _userManager.GeneratePasswordResetTokenAsync(user);
 
-                var resetLink = $"{_options.Value.ResetPasswordUrl}/reset-password?userId={user.Id}&token={System.Net.WebUtility.UrlEncode(token)}";
+                var resetLink = $"{_options.Value.ResetPasswordUrl}/reset-password?email={System.Net.WebUtility.UrlEncode(user.Email!)}&token={System.Net.WebUtility.UrlEncode(token)}";
+
                 await _emailService.SendPasswordResetEmailAsync(user.Email!, user.UserName!, resetLink);
                 _logger.LogInformation("Password reset email sent to {Email}", request.Email);
             }

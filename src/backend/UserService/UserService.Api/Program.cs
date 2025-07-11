@@ -4,94 +4,128 @@ using Microsoft.EntityFrameworkCore;
 
 using OpenIddict.Validation.AspNetCore;
 
+using UserService.Api.Configs;
+using UserService.Api.Middleware;
 using UserService.Application;
 using UserService.Infrastructure;
 using UserService.Infrastructure.Data;
+using UserService.Infrastructure.ExternalAuth;
 using UserService.Infrastructure.OpenIddict;
 using UserService.Infrastructure.Persistence;
 
-var rootPath = Directory.GetParent(Directory.GetCurrentDirectory())!.FullName;
-var envPath = Path.Combine(rootPath, ".env");
-Env.Load(envPath); // Load early
+// ====================================================================================
+// CONFIGURATION & INITIAL SETUP
+// ====================================================================================
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add env vars
+// Load .env file early to ensure configurations are available for service registration.
+var rootPath = Directory.GetParent(Directory.GetCurrentDirectory())!.FullName;
+var envPath = Path.Combine(rootPath, ".env");
+Env.Load(envPath);
+
 builder.Configuration.AddEnvironmentVariables();
 
-// Manually load connection string into configuration
+// Manually bind the connection string to fail fast if it's missing.
 var connectionString = Environment.GetEnvironmentVariable("DATABASE_CONNECTION_STRING");
 if (string.IsNullOrWhiteSpace(connectionString))
 {
-    throw new InvalidOperationException("DATABASE_CONNECTION_STRING is not set in the environment.");
+    throw new InvalidOperationException("DATABASE_CONNECTION_STRING is not set.");
 }
 builder.Configuration["ConnectionStrings:UserDbContext"] = connectionString;
 
-// Add Infrastructure (Identity + OpenIddict + DB context)
+// ====================================================================================
+// SERVICE REGISTRATION (Dependency Injection)
+// ====================================================================================
+
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddApplicationServices(builder.Configuration);
 
-builder.Services.AddAuthorization(options =>
-{
-    options.AddPolicy("SelfOrAdmin", policy =>
-        policy.RequireAssertion(context =>
-            context.User.HasClaim("sub", context.Resource!.ToString()!) ||
-            context.User.IsInRole("Admin")));
-});
+// Config client secret middle-ware for OpenIddict
+builder.Services.AddSingleton<ILogger<OpenIddictClientSecretMiddleware>>(provider =>
+    provider.GetRequiredService<ILoggerFactory>().CreateLogger<OpenIddictClientSecretMiddleware>());
 
-// Add authentication middleware
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme;
     options.DefaultChallengeScheme = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme;
-});
+})
+// External login with Google
+.AddExternalAuthentication(builder.Configuration);
 
-// Register application services
-builder.Services.AddApplicationServices();
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("SelfOrAdmin", policy =>
+        policy.RequireAssertion(context =>
+            context.User.HasClaim("sub", context.Resource!.ToString()!) ||
+            context.User.IsInRole("Admin")));
 
-// App-specific services
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddOpenApiConfigure();
 
-// Add Swagger config
-builder.Services.AddOpenApiDocument(config =>
+builder.Services.AddCors(options =>
 {
-    config.Title = "ApplicationUser Service API";
-    config.Version = "v1";
-
-    config.AddSecurity("Bearer", Enumerable.Empty<string>(), new NSwag.OpenApiSecurityScheme
+    options.AddPolicy("AllowAngularApp", policyBuilder =>
     {
-        Type = NSwag.OpenApiSecuritySchemeType.Http,
-        Scheme = "bearer",
-        BearerFormat = "JWT",
-        Description = "Enter 'Bearer <your_token>' to authenticate requests."
+        policyBuilder.WithOrigins("http://localhost:4200")
+                     .AllowAnyHeader()
+                     .AllowAnyMethod()
+                     .AllowCredentials();
     });
-
-    // Apply to ALL operations (not just those with [Authorize])
-    config.OperationProcessors.Add(
-        new NSwag.Generation.Processors.Security.OperationSecurityScopeProcessor("Bearer"));
 });
+
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(30);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    // SameSite.None and SecurePolicy.Always are needed for external OAuth providers.
+    options.Cookie.SameSite = SameSiteMode.None;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+});
+
+
+builder.Services.Configure<CookiePolicyOptions>(options =>
+{
+    options.MinimumSameSitePolicy = SameSiteMode.None;
+    options.Secure = CookieSecurePolicy.Always;
+});
+
+// ====================================================================================
+// BUILD & CONFIGURE HTTP PIPELINE
+// ====================================================================================
 
 var app = builder.Build();
 
-if (builder.Configuration.GetValue<bool>("AllowMigrateDbAtStartUp"))
+// --- Conditional Startup Tasks ---
+// --- Database Seed and Migration ---
+if (app.Configuration.GetValue<bool>("AllowMigrateDbAtStartUp"))
 {
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<UserDbContext>();
-    await dbContext.Database.MigrateAsync(); // async migration
+    await dbContext.Database.MigrateAsync();
 }
 
-if (builder.Configuration.GetValue<bool>("AllowSeedDataAtStartUp"))
+if (app.Configuration.GetValue<bool>("AllowSeedDataAtStartUp"))
 {
     using var scope = app.Services.CreateScope();
     var seeder = scope.ServiceProvider.GetRequiredService<DatabaseSeeder>();
     await seeder.SeedAsync();
 }
 
-// HTTP pipeline
+// Seed OpenIddict clients required for authentication.
+using (var scope = app.Services.CreateScope())
+{
+    await ApplicationDescriptor.SeedClientsAsync(scope.ServiceProvider);
+}
+
+// --- Development-Specific Configuration ---
 if (app.Environment.IsDevelopment())
 {
     app.UseOpenApi();
     app.UseSwaggerUi();
+    // Redirect root to Swagger for easier testing.
     app.MapGet("/", ctx =>
     {
         ctx.Response.Redirect("/swagger");
@@ -99,15 +133,24 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+// --- Middle ware Pipeline ---
+// The order here is critical for security and functionality.
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseCors("AllowAngularApp");
+app.UseCookiePolicy();
+app.UseSession();
+
+// Enable custom middle-ware for OpenIddict client-secret
+app.UseClientSecretMiddleware();
+
 app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapControllers();
 
-using (var scope = app.Services.CreateScope())
-{
-    await ApplicationDescriptor.SeedClientsAsync(scope.ServiceProvider);
-}
+// ====================================================================================
+// RUN APPLICATION
+// ====================================================================================
 
 await app.RunAsync();
