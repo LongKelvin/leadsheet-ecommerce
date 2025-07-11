@@ -29,7 +29,7 @@ namespace UserService.Api.Controllers
                 return BadRequest("Invalid user ID format.");
             }
 
-            var query = new GetUserByIdQuery(userId);
+            var query = new GetCurrentUserProfileQuery(userId);
             var result = await _mediator.Send(query);
             return Ok(result);
         }

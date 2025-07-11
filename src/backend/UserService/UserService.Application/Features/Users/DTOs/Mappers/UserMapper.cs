@@ -23,16 +23,16 @@ namespace UserService.Application.Features.Users.DTOs.Mappers
             return new UserDto
             {
                 Id = user.Id,
-                Email = user.Email ?? string.Empty, // Handle null ability
+                Email = user.Email ?? string.Empty,
                 UserName = user.UserName!,
                 FirstName = user.FirstName!,
                 LastName = user.LastName!,
-                FullName = user.GetFullName(), // Leverage domain method
+                FullName = user.GetFullName(),
                 UserType = user.UserType,
                 Status = user.Status,
                 CreatedAt = user.CreatedAt,
                 LastLoginAt = user.LastLoginAt,
-                Roles = roles ?? [] // Populate roles if provided
+                Roles = roles ?? []
             };
         }
 
@@ -49,8 +49,18 @@ namespace UserService.Application.Features.Users.DTOs.Mappers
 
             var profileDto = new UserProfileDto
             {
-                Id = user.Profile?.Id ?? Guid.Empty, // Assuming profile ID or empty if no profile
+                // Properties from ApplicationUser
                 UserId = user.Id,
+                UserName = user.UserName!,
+                FirstName = user.FirstName ?? string.Empty,
+                LastName = user.LastName ?? string.Empty,
+                Email = user.Email ?? string.Empty,
+                PhoneNumber = user.PhoneNumber, // From IdentityUser<Guid>
+                UserType = user.UserType, // From ApplicationUser
+                IsActive = user.IsActive, // From ApplicationUser
+
+                // Properties from UserProfile
+                Id = user.Profile?.Id ?? Guid.Empty,
                 Bio = user.Profile?.Bio,
                 ProfilePictureUrl = user.Profile?.ProfilePictureUrl,
                 CompanyName = user.Profile?.CompanyName,
@@ -58,19 +68,23 @@ namespace UserService.Application.Features.Users.DTOs.Mappers
                 MusicalGenres = user.Profile?.MusicalGenres,
                 Instruments = user.Profile?.Instruments,
                 Website = user.Profile?.Website,
-                CreatedAt = user.Profile?.CreatedAt ?? default, // Default if profile is null
-                UpdatedAt = user.Profile?.UpdatedAt ?? default, // Default if profile is null
+                CreatedAt = user.Profile?.CreatedAt ?? user.CreatedAt,
+                UpdatedAt = user.Profile?.UpdatedAt ?? DateTime.MinValue,
+
+                // Roles are passed in
                 Roles = roles ?? []
             };
 
             // Map nested collections
             if (user.Preferences != null)
             {
-                profileDto.Preferences = user.Preferences.Select(p => UserPreferenceMapper.ToDto(p)).ToList()!;
+                // Ensure UserPreferenceMapper and UserAddressMapper exist and have ToDto methods
+                profileDto.Preferences = [.. user.Preferences.Select(p => UserPreferenceMapper.ToDto(p))];
             }
+
             if (user.Addresses != null)
             {
-                profileDto.Addresses = user.Addresses.Select(a => UserAddressMapper.ToDto(a)).ToList()!;
+                profileDto.Addresses = [.. user.Addresses.Select(a => UserAddressMapper.ToDto(a))];
             }
 
             return profileDto;
