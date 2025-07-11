@@ -9,6 +9,7 @@ using UserService.Application.Common.Models.Email;
 using UserService.Application.Interfaces;
 using UserService.Domain.Entities;
 using UserService.Domain.Enums;
+using UserService.Domain.Interfaces;
 using UserService.Domain.Interfaces.Repositories;
 using UserService.Infrastructure.Data;
 using UserService.Infrastructure.Email.Services;
@@ -82,7 +83,9 @@ namespace UserService.Infrastructure
             services.AddScoped(typeof(IBaseRepository<>), typeof(BaseRepository<>));
 
             // Register specific repositories
+            services.AddScoped<IUnitOfWork, UnitOfWork>();
             services.AddScoped<IUserRepository, UserRepository>();
+            services.AddScoped<IUserProfileRepository, UserProfileRepository>();
             services.AddScoped<IRoleRepository, RoleRepository>();
             services.AddScoped<IPermissionRepository, PermissionRepository>();
             services.AddScoped<IUserPreferenceRepository, UserPreferenceRepository>();
