@@ -608,6 +608,10 @@ export class UpdateUserProfileCommand implements IUpdateUserProfileCommand {
   dateOfBirth?: Date | undefined;
   profilePictureUrl?: string | undefined;
   bio?: string | undefined;
+  companyName?: string | undefined;
+  musicalGenres?: string | undefined;
+  instruments?: string | undefined;
+  website?: string | undefined;
 
   constructor(data?: IUpdateUserProfileCommand) {
     if (data) {
@@ -626,9 +630,14 @@ export class UpdateUserProfileCommand implements IUpdateUserProfileCommand {
       this.phoneNumber = _data['phoneNumber'];
       this.dateOfBirth = _data['dateOfBirth']
         ? new Date(_data['dateOfBirth'].toString())
-        : <any>undefined;
+        : undefined; // Use 'undefined' instead of '<any>undefined' for clarity
       this.profilePictureUrl = _data['profilePictureUrl'];
       this.bio = _data['bio'];
+      // Initialize new properties
+      this.companyName = _data['companyName'];
+      this.musicalGenres = _data['musicalGenres'];
+      this.instruments = _data['instruments'];
+      this.website = _data['website'];
     }
   }
 
@@ -647,9 +656,14 @@ export class UpdateUserProfileCommand implements IUpdateUserProfileCommand {
     data['phoneNumber'] = this.phoneNumber;
     data['dateOfBirth'] = this.dateOfBirth
       ? this.dateOfBirth.toISOString()
-      : <any>undefined;
+      : undefined; // Use 'undefined' instead of '<any>undefined'
     data['profilePictureUrl'] = this.profilePictureUrl;
     data['bio'] = this.bio;
+    // Add new properties to JSON output
+    data['companyName'] = this.companyName;
+    data['musicalGenres'] = this.musicalGenres;
+    data['instruments'] = this.instruments;
+    data['website'] = this.website;
     return data;
   }
 }
@@ -662,6 +676,10 @@ export interface IUpdateUserProfileCommand {
   dateOfBirth?: Date | undefined;
   profilePictureUrl?: string | undefined;
   bio?: string | undefined;
+  companyName?: string | undefined;
+  musicalGenres?: string | undefined;
+  instruments?: string | undefined;
+  website?: string | undefined;
 }
 
 export class SwaggerException extends Error {
