@@ -1,0 +1,22 @@
+// Ignore Spelling: Auth
+
+using FileStorageService.Application.DTOs;
+
+using MediatR;
+
+namespace FileStorageService.Application.Features.Files.Upload
+{
+    public class UploadFileCommand : IRequest<FileResponseDto>
+    {
+        public FileUploadDto File { get; set; }
+        public Guid UserId { get; set; }
+        public Guid? LeadSheetId { get; set; }
+        public string AuthToken { get; set; }
+
+        public UploadFileCommand()
+        {
+            File = new FileUploadDto();
+            AuthToken = string.Empty;
+        }
+    }
+}
