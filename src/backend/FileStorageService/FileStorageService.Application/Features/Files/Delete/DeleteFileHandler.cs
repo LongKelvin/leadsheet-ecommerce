@@ -10,16 +10,27 @@ using MediatR;
 
 namespace FileStorageService.Application.Features.Files.Delete
 {
-    public class DeleteFileHandler(
-        IFileStorageService fileStorageService,
-        IMetadataRepository metadataRepository,
-        IEventPublisher eventPublisher,
-        IUserServiceClient userServiceClient) : IRequestHandler<DeleteFileCommand, bool>
+    /// <summary>
+    /// Handles file deletion: validates permissions, deletes file and metadata, publishes event.
+    /// </summary>
+    public class DeleteFileHandler : IRequestHandler<DeleteFileCommand, bool>
     {
-        private readonly IFileStorageService _fileStorageService = fileStorageService;
-        private readonly IMetadataRepository _metadataRepository = metadataRepository;
-        private readonly IEventPublisher _eventPublisher = eventPublisher;
-        private readonly IUserServiceClient _userServiceClient = userServiceClient;
+        private readonly IFileStorageService _fileStorageService;
+        private readonly IMetadataRepository _metadataRepository;
+        private readonly IEventPublisher _eventPublisher;
+        private readonly IUserServiceClient _userServiceClient;
+
+        public DeleteFileHandler(
+            IFileStorageService fileStorageService,
+            IMetadataRepository metadataRepository,
+            IEventPublisher eventPublisher,
+            IUserServiceClient userServiceClient)
+        {
+            _fileStorageService = fileStorageService;
+            _metadataRepository = metadataRepository;
+            _eventPublisher = eventPublisher;
+            _userServiceClient = userServiceClient;
+        }
 
         public async Task<bool> Handle(DeleteFileCommand request, CancellationToken cancellationToken)
         {

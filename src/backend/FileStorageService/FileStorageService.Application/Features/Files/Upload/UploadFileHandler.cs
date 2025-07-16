@@ -7,7 +7,9 @@ using FileStorageService.Domain.Interfaces;
 
 using MediatR;
 
-// Handles file upload: validates, stores, saves metadata, publishes event.
+/// <summary>
+/// Handles file upload: validates, stores, saves metadata, publishes event.
+/// </summary>
 namespace FileStorageService.Application.Features.Files.Upload
 {
     public class UploadFileHandler : IRequestHandler<UploadFileCommand, FileResponseDto>

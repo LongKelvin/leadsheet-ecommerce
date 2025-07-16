@@ -7,7 +7,9 @@ using FileStorageService.Domain.Interfaces;
 
 using MediatR;
 
-// Handles file download: validates permissions, retrieves metadata, generates secure URL, publishes event.
+/// <summary>
+/// Handles file download: validates permissions, retrieves meta-data, generates secure URL, publishes event.
+/// </summary>
 namespace FileStorageService.Application.Features.Files.Download
 {
     public class DownloadFileHandler(
@@ -24,13 +26,14 @@ namespace FileStorageService.Application.Features.Files.Download
         public async Task<FileResponseDto> Handle(DownloadFileQuery request, CancellationToken cancellationToken)
         {
             var isAuthorized = await _userServiceClient.ValidateUserAsync(request.UserId.ToString(), request.AuthToken);
+
             if (!isAuthorized)
                 throw new AccessDeniedException();
 
             // Retrieve meta-data
-            var metadataEntity = await _metadataRepository.GetByIdAsync(request.FileId) ?? throw new FileStorageService.Domain.Exceptions.FileNotFoundException();
+            var metadataEntity = await _metadataRepository.GetByIdAsync(request.FileId, cancellationToken) ?? throw new FileStorageService.Domain.Exceptions.FileNotFoundException();
 
-            // Use FilePath from metadata
+            // Use FilePath from meta-data
             var filePath = new FileStorageService.Domain.ValueObjects.FilePath(metadataEntity.Path);
             var url = await _fileStorageService.GenerateSecureUrlAsync(filePath, TimeSpan.FromMinutes(10), cancellationToken);
 

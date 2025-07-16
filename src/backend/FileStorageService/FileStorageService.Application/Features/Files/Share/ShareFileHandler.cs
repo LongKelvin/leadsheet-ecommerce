@@ -7,7 +7,9 @@ using FileStorageService.Domain.Interfaces;
 
 using MediatR;
 
-// Handles file sharing: validates permissions, updates metadata, publishes event.
+/// <summary>
+/// Handles file sharing: validates permissions, updates metadata, publishes event.
+/// </summary>
 namespace FileStorageService.Application.Features.Files.Share
 {
     public class ShareFileHandler(

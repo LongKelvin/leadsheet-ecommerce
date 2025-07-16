@@ -7,7 +7,9 @@ using FileStorageService.Domain.Interfaces;
 
 using MediatR;
 
-// Handles listing files for a user, supports filters.
+/// <summary>
+/// Handles listing files for a user, supports filters.
+/// </summary>
 namespace FileStorageService.Application.Features.Files.List
 {
     public class ListFilesHandler(

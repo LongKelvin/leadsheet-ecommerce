@@ -21,6 +21,14 @@ namespace FileStorageService.Infrastructure.Configuration;
 
 public static class ServiceCollectionExtensions
 {
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
+    {
+        services.AddFileStorageInfrastructure(config);
+        services.AddOthersInfrastructureService();
+
+        return services;
+    }
+
     public static IServiceCollection AddFileStorageInfrastructure(this IServiceCollection services, IConfiguration config)
     {
         // -------------------- MinIO client setup --------------------
@@ -128,6 +136,14 @@ public static class ServiceCollectionExtensions
                     return HealthCheckResult.Unhealthy();
                 }
             }, timeout: TimeSpan.FromSeconds(10));
+
+        return services;
+    }
+
+    public static IServiceCollection AddOthersInfrastructureService(this IServiceCollection services)
+    {
+        //services.AddScoped<IUserServiceClient, UserServiceClient>();
+        //services.AddScoped<ILeadSheetServiceClient, LeadSheetServiceClient>();
 
         return services;
     }
