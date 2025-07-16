@@ -10,38 +10,42 @@ public sealed class FileMetadata
     public Guid FileId { get; private set; }
     public Guid OwnerId { get; private set; }
     public Guid? LeadSheetId { get; private set; }
-    public List<string> Tags { get; private set; }
-    public List<Guid> SharedUserIds { get; private set; }
-    public List<FilePermission> Permissions { get; private set; }
+    public List<string> Tags { get; private set; } = [];
+    public List<Guid> SharedUserIds { get; private set; } = [];
+    public List<FilePermission> Permissions { get; private set; } = [];
     public DateTime CreatedAt { get; private set; }
     public DateTime? LastAccessedAt { get; private set; }
-    public string Name { get; set; }
-    public string ContentType { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string ContentType { get; set; } = string.Empty;
     public long Size { get; set; }
     public DateTime? Expiration { get; set; }
-    public string Path { get; set; }
+    public string Path { get; set; } = string.Empty;
 
     // Parameterless constructor for serialization and mapping
-    public FileMetadata() {}
+    public FileMetadata() { }
 
     public FileMetadata(
         Guid fileId,
         Guid ownerId,
         Guid? leadSheetId,
+        string name,
         List<string>? tags,
         List<Guid>? sharedUserIds,
         List<FilePermission>? permissions,
         DateTime createdAt,
-        string path)
+        string path,
+        string contentType)
     {
         FileId = fileId;
         OwnerId = ownerId;
         LeadSheetId = leadSheetId;
-        Tags = tags ?? new List<string>();
-        SharedUserIds = sharedUserIds ?? new List<Guid>();
-        Permissions = permissions ?? new List<FilePermission>();
+        Tags = tags ?? [];
+        SharedUserIds = sharedUserIds ?? [];
+        Permissions = permissions ?? [];
         CreatedAt = createdAt;
         Path = path;
+        Name = name;
+        ContentType = contentType;
     }
 
     public void UpdateLastAccessed(DateTime accessedAt) => LastAccessedAt = accessedAt;
@@ -72,7 +76,7 @@ public sealed class FileMetadata
     }
     public void SetPermissions(List<FilePermission> permissions)
     {
-        Permissions = permissions ?? new List<FilePermission>();
+        Permissions = permissions ?? [];
     }
     public void SetLeadSheetId(Guid? leadSheetId)
     {

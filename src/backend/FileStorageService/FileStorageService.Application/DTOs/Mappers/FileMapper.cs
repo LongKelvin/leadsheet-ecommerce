@@ -24,7 +24,7 @@ namespace FileStorageService.Application.DTOs.Mappers
         }
 
         // Map FileUploadDto to FileMetadataModel (with path)
-        public static FileMetadataModel ToMetadataModel(FileUploadDto dto, string userId, string leadSheetId, string path = "")
+        public static FileMetadataModel ToMetadataModel(FileUploadDto dto, string userId, string leadSheetId, string path)
         {
             return new FileMetadataModel
             {
@@ -36,7 +36,7 @@ namespace FileStorageService.Application.DTOs.Mappers
                 Size = dto.Size,
                 CreatedAt = DateTime.UtcNow,
                 SharedWith = [],
-                Path = path
+                Path = path!
             };
         }
 
@@ -103,15 +103,18 @@ namespace FileStorageService.Application.DTOs.Mappers
             Guid? leadSheetId = null;
             if (!string.IsNullOrEmpty(model.LeadSheetId) && Guid.TryParse(model.LeadSheetId, out var lid))
                 leadSheetId = lid;
-            return new FileStorageService.Domain.Entities.FileMetadata(
+            return new Domain.Entities.FileMetadata(
                 fileId,
                 userId,
                 leadSheetId,
-                new List<string>(), // Tags, adjust as needed
-                new List<Guid>(), // SharedUserIds, adjust as needed
-                new List<FileStorageService.Domain.Entities.FilePermission>(), // Permissions, adjust as needed
+                model.Name,
+                [], // Tags, adjust as needed
+                [], // SharedUserIds, adjust as needed
+                [], // Permissions, adjust as needed
                 model.CreatedAt,
-                model.Path
+                model.Path,
+                model.ContentType
+
             );
         }
 
@@ -127,7 +130,7 @@ namespace FileStorageService.Application.DTOs.Mappers
                 ContentType = entity.ContentType,
                 Size = entity.Size,
                 CreatedAt = entity.CreatedAt,
-                SharedWith = entity.SharedUserIds.Select(id => id.ToString()).ToList(),
+                SharedWith = [.. entity.SharedUserIds.Select(id => id.ToString())],
                 Path = entity.Path
             };
         }
