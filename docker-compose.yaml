@@ -25,6 +25,12 @@ services:
       - MINIO__ENDPOINT=http://minio:9000
       - MINIO__ACCESS_KEY=${MINIO_ROOT_USER}
       - MINIO__SECRET_KEY=${MINIO_ROOT_PASSWORD}
+      - RABBITMQ__HOST=${RABBITMQ_HOST}
+      - RABBITMQ__PORT=${RABBITMQ_PORT}
+      - RABBITMQ__USER=${RABBITMQ_USER}
+      - RABBITMQ__PASS=${RABBITMQ_PASS}
+      - RABBITMQ__EXCHANGE=userservice.events
+      - STORAGE__BUCKET=${USER_STORAGE_BUCKET}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:80/health"]
       interval: 30s
@@ -48,6 +54,10 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+      postgres-filestorage:
+        condition: service_healthy
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:80
@@ -55,8 +65,13 @@ services:
       - STORAGE__ACCESSKEY=${MINIO_ROOT_USER}
       - STORAGE__SECRETKEY=${MINIO_ROOT_PASSWORD}
       - STORAGE__BUCKET=${FILE_STORAGE_BUCKET}
+      - DATABASE_CONNECTION_STRING=Host=postgres-filestorage;Port=5432;Database=${POSTGRES_FILE_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       - RABBITMQ__HOST=${RABBITMQ_HOST}
       - RABBITMQ__PORT=${RABBITMQ_PORT}
+      - RABBITMQ__USER=${RABBITMQ_USER}
+      - RABBITMQ__PASS=${RABBITMQ_PASS}
+      - RABBITMQ__EXCHANGE=filestorage.events
+      - REDIS__CONNECTION_STRING=redis:${REDIS_PORT}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:80/health"]
       interval: 30s
@@ -77,6 +92,26 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
       - leadsheet-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - leadsheet-network
+
+  postgres-filestorage:
+    container_name: postgres-filestorage
+    image: postgres:15
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_FILE_DB}
+    volumes:
+      - leadsheet-postgres-filestorage-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
       interval: 10s
@@ -180,6 +215,7 @@ services:
 
 volumes:
   leadsheet-postgres-data:
+  leadsheet-postgres-filestorage-data:
   leadsheet-pgadmin-data:
   redis-data:
   minio-data:
