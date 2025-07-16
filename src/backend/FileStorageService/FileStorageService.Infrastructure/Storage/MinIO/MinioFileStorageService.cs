@@ -1,0 +1,104 @@
+// Ignore Spelling: Minio
+
+using FileStorageService.Domain.Interfaces;
+using FileStorageService.Domain.ValueObjects;
+
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+
+using Minio;
+using Minio.DataModel.Args;
+
+namespace FileStorageService.Infrastructure.Storage.MinIO;
+
+public class MinioFileStorageService(MinioClient minioClient, ILogger<MinioFileStorageService> logger, IConfiguration config) : IFileStorageService
+{
+    private readonly MinioClient _minioClient = minioClient;
+    private readonly string _bucketName = config["Storage:Bucket"] ?? "leadsheet-files";
+    private readonly ILogger<MinioFileStorageService> _logger = logger;
+
+    public async Task<string> UploadFileAsync(
+        FilePath path,
+        Stream content,
+        ContentType contentType,
+        FileSize fileSize,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var objectName = path.Value;
+            await _minioClient.PutObjectAsync(new PutObjectArgs()
+                .WithBucket(_bucketName)
+                .WithObject(objectName)
+                .WithStreamData(content)
+                .WithObjectSize(fileSize.Value)
+                .WithContentType(contentType.Value), cancellationToken);
+            _logger.LogInformation("File uploaded to MinIO: {ObjectName}", objectName);
+            return objectName;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error uploading file to MinIO");
+            throw new Domain.Exceptions.FileNotFoundException();
+        }
+    }
+
+    public async Task<Stream> DownloadFileAsync(FilePath path, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var objectName = path.Value;
+            var ms = new MemoryStream();
+            await _minioClient.GetObjectAsync(new GetObjectArgs()
+                .WithBucket(_bucketName)
+                .WithObject(objectName)
+                .WithCallbackStream((stream) => stream.CopyTo(ms)), cancellationToken);
+            ms.Position = 0;
+            _logger.LogInformation("File downloaded from MinIO: {ObjectName}", objectName);
+            return ms;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error downloading file from MinIO");
+            throw new FileStorageService.Domain.Exceptions.FileNotFoundException();
+        }
+    }
+
+    public async Task DeleteFileAsync(FilePath path, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var objectName = path.Value;
+            await _minioClient.RemoveObjectAsync(new RemoveObjectArgs()
+                .WithBucket(_bucketName)
+                .WithObject(objectName), cancellationToken);
+            _logger.LogInformation("File deleted from MinIO: {ObjectName}", objectName);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error deleting file from MinIO");
+            throw new Domain.Exceptions.FileNotFoundException();
+        }
+    }
+
+    public async Task<string> GenerateSecureUrlAsync(FilePath path, TimeSpan validFor, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var objectName = path.Value;
+
+            var presignedUrl = await _minioClient.PresignedGetObjectAsync(new PresignedGetObjectArgs()
+                .WithBucket(_bucketName)
+                .WithObject(objectName)
+                .WithExpiry((int)validFor.TotalSeconds));
+
+            _logger.LogInformation("Generated presigned URL for MinIO: {ObjectName}", objectName);
+            return presignedUrl;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error generating presigned URL for MinIO");
+            throw new FileStorageService.Domain.Exceptions.FileNotFoundException();
+        }
+    }
+}
