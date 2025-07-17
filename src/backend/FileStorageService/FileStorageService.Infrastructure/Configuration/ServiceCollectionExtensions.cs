@@ -15,6 +15,8 @@ using Minio;
 
 using RabbitMQ.Client;
 
+using Shared.Infrastructure.Extensions;
+
 using StackExchange.Redis;
 
 namespace FileStorageService.Infrastructure.Configuration;
@@ -42,7 +44,7 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton(sp => new MinioClient()
             .WithEndpoint(storageEndpoint)
-            .WithCredentials(storageAccessKey, storageSecretKey)
+            .WithCredentials(config[storageAccessKey!], config[storageSecretKey!])
             .WithSSL(isHttps)
             .Build());
 
@@ -61,7 +63,14 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICacheService, RedisCacheService>();
 
         // -------------------- EF Core (PostgreSQL) --------------------
-        var dbConnection = config["Database:ConnectionString"];
+        var dbConnection = PostgresConnectionStringBuilder.BuildPostgresConnection(
+                Environment.GetEnvironmentVariable("POSTGRES_HOST_LOCAL")!,
+                Environment.GetEnvironmentVariable("POSTGRES_PORT")!,
+                Environment.GetEnvironmentVariable("FILE_DB_NAME")!,
+                Environment.GetEnvironmentVariable("POSTGRES_USER")!,
+                Environment.GetEnvironmentVariable("POSTGRES_PASSWORD")!
+            );
+
         if (string.IsNullOrEmpty(dbConnection))
         {
             throw new InvalidOperationException("Database:ConnectionString is required in the configuration");

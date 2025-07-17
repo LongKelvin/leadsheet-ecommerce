@@ -11,10 +11,10 @@ using Minio.DataModel.Args;
 
 namespace FileStorageService.Infrastructure.Storage.MinIO;
 
-public class MinioFileStorageService(MinioClient minioClient, ILogger<MinioFileStorageService> logger, IConfiguration config) : IFileStorageService
+public class MinioFileStorageService(IMinioClient minioClient, ILogger<MinioFileStorageService> logger, IConfiguration config) : IFileStorageService
 {
-    private readonly MinioClient _minioClient = minioClient;
-    private readonly string _bucketName = config["Storage:Bucket"] ?? "leadsheet-files";
+    private readonly IMinioClient _minioClient = minioClient;
+    private readonly string _bucketName = config["Storage:Bucket"] ?? Environment.GetEnvironmentVariable("STORAGE__BUCKET") ?? "leadsheet-files";
     private readonly ILogger<MinioFileStorageService> _logger = logger;
 
     public async Task<string> UploadFileAsync(

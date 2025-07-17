@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\Shared\Shared.Infrastructure\Shared.Infrastructure.csproj" />
     <ProjectReference Include="..\FileStorageService.Domain\FileStorageService.Domain.csproj" />
     <ProjectReference Include="..\FileStorageService.Application\FileStorageService.Application.csproj" />
   </ItemGroup>

@@ -1,7 +1,8 @@
-using DotNetEnv;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+
+using Shared.Infrastructure.Configurations;
+using Shared.Infrastructure.Extensions;
 
 namespace FileStorageService.Infrastructure.Persistence
 {
@@ -10,13 +11,18 @@ namespace FileStorageService.Infrastructure.Persistence
         public FileStorageDbContext CreateDbContext(string[] args)
         {
             // Load .env file manually for design-time commands
-            var rootPath = Directory.GetParent(Directory.GetCurrentDirectory())!.FullName;
-            var envPath = Path.Combine(rootPath, ".env");
-            Env.Load(envPath);
+            EnvLoader.LoadEnvFromSolutionRoot();
 
-            var connectionString = Environment.GetEnvironmentVariable("DATABASE_CONNECTION_STRING");
+            var connectionString = PostgresConnectionStringBuilder.BuildPostgresConnection(
+                Environment.GetEnvironmentVariable("POSTGRES_HOST_LOCAL") ?? "localhost",
+                Environment.GetEnvironmentVariable("POSTGRES_PORT") ?? "5432",
+                Environment.GetEnvironmentVariable("FILE_DB_NAME")!,
+                Environment.GetEnvironmentVariable("POSTGRES_USER")!,
+                Environment.GetEnvironmentVariable("POSTGRES_PASSWORD")!
+            );
+
             if (string.IsNullOrWhiteSpace(connectionString))
-                throw new InvalidOperationException("DATABASE_CONNECTION_STRING is not set in environment variables or .env file.");
+                throw new InvalidOperationException("Unable to build connection string. Check environment variables: POSTGRES_HOST, POSTGRES_PORT, FILE_DB_NAME, POSTGRES_USER, POSTGRES_PASSWORD");
 
             var optionsBuilder = new DbContextOptionsBuilder<FileStorageDbContext>();
             optionsBuilder.UseNpgsql(connectionString);
