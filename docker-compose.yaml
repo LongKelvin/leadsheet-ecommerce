@@ -9,7 +9,7 @@ services:
     env_file:
       - .env
     depends_on:
-      postgres:
+      leadsheet-db:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -20,7 +20,7 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:80
-      - DATABASE_CONNECTION_STRING=Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      - DATABASE_CONNECTION_STRING=Host=${POSTGRES_HOST};Port=${POSTGRES_PORT};Database=${USER_DB_NAME};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       - REDIS__CONNECTION_STRING=redis:${REDIS_PORT}
       - MINIO__ENDPOINT=http://minio:9000
       - MINIO__ACCESS_KEY=${MINIO_ROOT_USER}
@@ -50,22 +50,22 @@ services:
     env_file:
       - .env
     depends_on:
-      minio:
-        condition: service_healthy
-      rabbitmq:
+      leadsheet-db:
         condition: service_healthy
       redis:
         condition: service_healthy
-      postgres-filestorage:
+      rabbitmq:
+        condition: service_healthy
+      minio:
         condition: service_healthy
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:80
+      - DATABASE__CONNECTION_STRING=Host=${POSTGRES_HOST};Port=${POSTGRES_PORT};Database=${FILE_DB_NAME};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       - STORAGE__ENDPOINT=http://minio:9000
       - STORAGE__ACCESSKEY=${MINIO_ROOT_USER}
       - STORAGE__SECRETKEY=${MINIO_ROOT_PASSWORD}
       - STORAGE__BUCKET=${FILE_STORAGE_BUCKET}
-      - DATABASE_CONNECTION_STRING=Host=postgres-filestorage;Port=5432;Database=${POSTGRES_FILE_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       - RABBITMQ__HOST=${RABBITMQ_HOST}
       - RABBITMQ__PORT=${RABBITMQ_PORT}
       - RABBITMQ__USER=${RABBITMQ_USER}
@@ -81,37 +81,17 @@ services:
     networks:
       - leadsheet-network
 
-  postgres:
-    container_name: postgres-db
+  leadsheet-db:
+    container_name: leadsheet-db
     image: postgres:15
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT}:5432"
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_DB: ${USER_DB_NAME}  # This initializes UsersDB by default
     volumes:
       - leadsheet-postgres-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-    networks:
-      - leadsheet-network
-
-  postgres-filestorage:
-    container_name: postgres-filestorage
-    image: postgres:15
-    ports:
-      - "5433:5432"
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_FILE_DB}
-    volumes:
-      - leadsheet-postgres-filestorage-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
       interval: 10s
@@ -127,14 +107,11 @@ services:
     ports:
       - "5050:80"
     depends_on:
-      postgres:
+      leadsheet-db:
         condition: service_healthy
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
-      PGADMIN_CONFIG_SERVER_MODE: "False"
-      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
-      PGADMIN_LISTEN_PORT: 80
     volumes:
       - leadsheet-pgadmin-data:/var/lib/pgadmin
     healthcheck:
@@ -158,18 +135,6 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    restart: unless-stopped
-    networks:
-      - leadsheet-network
-
-  redisinsight:
-    container_name: redisinsight
-    image: redislabs/redisinsight:latest
-    ports:
-      - "8001:8001"
-    depends_on:
-      redis:
-        condition: service_healthy
     restart: unless-stopped
     networks:
       - leadsheet-network
@@ -215,7 +180,6 @@ services:
 
 volumes:
   leadsheet-postgres-data:
-  leadsheet-postgres-filestorage-data:
   leadsheet-pgadmin-data:
   redis-data:
   minio-data:

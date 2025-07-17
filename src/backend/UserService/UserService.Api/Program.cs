@@ -1,8 +1,9 @@
-using DotNetEnv;
-
 using Microsoft.EntityFrameworkCore;
 
 using OpenIddict.Validation.AspNetCore;
+
+using Shared.Infrastructure.Configurations;
+using Shared.Infrastructure.Extensions;
 
 using UserService.Api.Configs;
 using UserService.Api.Middleware;
@@ -20,14 +21,23 @@ using UserService.Infrastructure.Persistence;
 var builder = WebApplication.CreateBuilder(args);
 
 // Load .env file early to ensure configurations are available for service registration.
-var rootPath = Directory.GetParent(Directory.GetCurrentDirectory())!.FullName;
-var envPath = Path.Combine(rootPath, ".env");
-Env.Load(envPath);
+//var rootPath = Directory.GetParent(Directory.GetCurrentDirectory())!.FullName;
+//var envPath = Path.Combine(rootPath, ".env");
+//Env.Load(envPath);
+
+EnvLoader.LoadEnvFromSolutionRoot();
 
 builder.Configuration.AddEnvironmentVariables();
 
 // Manually bind the connection string to fail fast if it's missing.
-var connectionString = Environment.GetEnvironmentVariable("DATABASE_CONNECTION_STRING");
+var connectionString = PostgresConnectionStringBuilder.BuildPostgresConnection(
+              "localhost",
+              Environment.GetEnvironmentVariable("POSTGRES_PORT")!,
+              Environment.GetEnvironmentVariable("USER_DB_NAME")!,
+              Environment.GetEnvironmentVariable("POSTGRES_USER")!,
+              Environment.GetEnvironmentVariable("POSTGRES_PASSWORD")!
+          );
+
 if (string.IsNullOrWhiteSpace(connectionString))
 {
     throw new InvalidOperationException("DATABASE_CONNECTION_STRING is not set.");
@@ -84,7 +94,6 @@ builder.Services.AddSession(options =>
     options.Cookie.SameSite = SameSiteMode.None;
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
 });
-
 
 builder.Services.Configure<CookiePolicyOptions>(options =>
 {

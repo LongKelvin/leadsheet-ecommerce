@@ -3,6 +3,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
+using Shared.Infrastructure.Extensions;
+
 namespace UserService.Infrastructure.Persistence
 {
     public class UserDbContextFactory : IDesignTimeDbContextFactory<UserDbContext>
@@ -14,7 +16,14 @@ namespace UserService.Infrastructure.Persistence
             var envPath = Path.Combine(rootPath, ".env");
             Env.Load(envPath);
 
-            var connectionString = Environment.GetEnvironmentVariable("DATABASE_CONNECTION_STRING");
+            var connectionString = PostgresConnectionStringBuilder.BuildPostgresConnection(
+                Environment.GetEnvironmentVariable("POSTGRES_HOST")!,
+                Environment.GetEnvironmentVariable("POSTGRES_PORT")!,
+                Environment.GetEnvironmentVariable("POSTGRES_DATABASE")!,
+                Environment.GetEnvironmentVariable("POSTGRES_USER")!,
+                Environment.GetEnvironmentVariable("POSTGRES_PASSWORD")!
+            );
+
             if (string.IsNullOrWhiteSpace(connectionString))
                 throw new InvalidOperationException("DATABASE_CONNECTION_STRING is not set in environment variables or .env file.");
 
