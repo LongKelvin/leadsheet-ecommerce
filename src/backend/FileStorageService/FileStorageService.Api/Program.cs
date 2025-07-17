@@ -1,5 +1,6 @@
 using FileStorageService.Application;
 using FileStorageService.Infrastructure.Configuration;
+using FileStorageService.Api.Configs;
 
 using FluentValidation;
 using FluentValidation.AspNetCore;
@@ -27,15 +28,14 @@ Log.Information("Starting FileStorageService API");
 // Add services
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(c =>
-{
-    c.SwaggerDoc("v1", new() { Title = "FileStorageService API", Version = "v1" });
-    c.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "FileStorageService.Api.xml"));
-});
+
+// Use the same OpenAPI configuration as UserService
+builder.Services.AddOpenApiConfigure();
+
 builder.Services.AddAuthentication("Bearer")
     .AddJwtBearer();
 builder.Services.AddAuthorization();
-builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Program).Assembly));
+
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
@@ -48,8 +48,14 @@ var app = builder.Build();
 // Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseOpenApi();
+    app.UseSwaggerUi();
+    // Redirect root to Swagger for easier testing
+    app.MapGet("/", ctx =>
+    {
+        ctx.Response.Redirect("/swagger");
+        return Task.CompletedTask;
+    });
 }
 
 app.UseSerilogRequestLogging();
