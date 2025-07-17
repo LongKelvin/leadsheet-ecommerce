@@ -14,8 +14,15 @@ var builder = WebApplication.CreateBuilder(args);
 EnvLoader.LoadEnvFromSolutionRoot();
 builder.Configuration.AddEnvironmentVariables();
 
-// Logging
-builder.Host.UseSerilog((ctx, lc) => lc.ReadFrom.Configuration(ctx.Configuration));
+// Logging - Configure Serilog early
+Log.Logger = new LoggerConfiguration()
+    .ReadFrom.Configuration(builder.Configuration)
+    .Enrich.FromLogContext()
+    .CreateLogger();
+
+builder.Host.UseSerilog();
+
+Log.Information("Starting FileStorageService API");
 
 // Add services
 builder.Services.AddControllers();
@@ -38,6 +45,7 @@ builder.Services.AddInfrastructure(builder.Configuration); // Extension from Inf
 
 var app = builder.Build();
 
+// Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -48,6 +56,22 @@ app.UseSerilogRequestLogging();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.MapGet("/api/health", () => Results.Ok("Healthy"));
+app.MapGet("/api/health", () => 
+{
+    Log.Information("Health check endpoint called");
+    return Results.Ok(new { Status = "Healthy", Timestamp = DateTime.UtcNow });
+});
 
-await app.RunAsync();
+try
+{
+    Log.Information("FileStorageService API started successfully");
+    await app.RunAsync();
+}
+catch (Exception ex)
+{
+    Log.Fatal(ex, "Application terminated unexpectedly");
+}
+finally
+{
+    Log.CloseAndFlush();
+}
