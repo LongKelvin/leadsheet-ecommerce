@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using FileStorageService.Application.Interfaces;
+using MediatR;
 
 namespace FileStorageService.Application
 {
@@ -9,7 +10,7 @@ namespace FileStorageService.Application
         public static IServiceCollection AddApplication(this IServiceCollection services, IConfiguration? configuration = null)
         {
             // Register MediatR for CQRS pattern
-            services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly));
+            services.AddMediatR(cfg => { cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly); });
 
             // Register mock implementations for external services
             services.AddScoped<IUserServiceClient, MockUserServiceClient>();

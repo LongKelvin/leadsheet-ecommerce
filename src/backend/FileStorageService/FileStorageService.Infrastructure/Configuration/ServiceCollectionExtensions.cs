@@ -45,7 +45,7 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton(sp => new MinioClient()
             .WithEndpoint(storageEndpoint)
-            .WithCredentials(config[storageAccessKey], config[storageSecretKey])
+            .WithCredentials(storageAccessKey ?? string.Empty, storageSecretKey ?? string.Empty)
             .WithSSL(isHttps)
             .Build());
 
