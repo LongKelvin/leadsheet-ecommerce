@@ -1,4 +1,5 @@
 using FileStorageService.Application.Common.Models;
+using FileStorageService.Application.Interfaces;
 using FileStorageService.Domain.Interfaces;
 using FileStorageService.Infrastructure.Caching;
 using FileStorageService.Infrastructure.Messaging;
@@ -44,7 +45,7 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton(sp => new MinioClient()
             .WithEndpoint(storageEndpoint)
-            .WithCredentials(config[storageAccessKey!], config[storageSecretKey!])
+            .WithCredentials(config[storageAccessKey], config[storageSecretKey])
             .WithSSL(isHttps)
             .Build());
 
@@ -151,9 +152,9 @@ public static class ServiceCollectionExtensions
 
     public static IServiceCollection AddOthersInfrastructureService(this IServiceCollection services)
     {
-        //services.AddScoped<IUserServiceClient, UserServiceClient>();
-        //services.AddScoped<ILeadSheetServiceClient, LeadSheetServiceClient>();
-
+        // TODO: Register external service clients once implementations are ready
+        // For now, we'll use empty implementations to get the API working
+        
         return services;
     }
 }
