@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using FileStorageService.Application.Interfaces;
 
 namespace FileStorageService.Application
 {
@@ -7,11 +8,30 @@ namespace FileStorageService.Application
     {
         public static IServiceCollection AddApplication(this IServiceCollection services, IConfiguration? configuration = null)
         {
+            // Register MediatR for CQRS pattern
+            services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly));
 
-            // Register application services/interfaces
-
+            // Register mock implementations for external services
+            services.AddScoped<IUserServiceClient, MockUserServiceClient>();
+            services.AddScoped<ILeadSheetServiceClient, MockLeadSheetServiceClient>();
 
             return services;
         }
+    }
+
+    // Mock implementations for external services
+    internal class MockUserServiceClient : IUserServiceClient
+    {
+        public async Task<bool> ValidateUserAsync(string userId, string jwtToken)
+        {
+            // Mock implementation - always returns true for now
+            await Task.Delay(10);
+            return true;
+        }
+    }
+
+    internal class MockLeadSheetServiceClient : ILeadSheetServiceClient
+    {
+        // Mock implementation - empty for now
     }
 }
