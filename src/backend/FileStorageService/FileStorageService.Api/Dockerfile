@@ -2,32 +2,28 @@
 
 # Use .NET 9 SDK for building
 FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
-WORKDIR /src
+WORKDIR /src/backend
 
-# Copy project files
-COPY ["FileStorageService.Api/FileStorageService.Api.csproj", "FileStorageService.Api/"]
-COPY ["FileStorageService.Infrastructure/FileStorageService.Infrastructure.csproj", "FileStorageService.Infrastructure/"]
-COPY ["FileStorageService.Application/FileStorageService.Application.csproj", "FileStorageService.Application/"]
-COPY ["FileStorageService.Domain/FileStorageService.Domain.csproj", "FileStorageService.Domain/"]
+# Copy project files for dependency resolution
+COPY ["FileStorageService/FileStorageService.Api/FileStorageService.Api.csproj", "FileStorageService/FileStorageService.Api/"]
+COPY ["FileStorageService/FileStorageService.Infrastructure/FileStorageService.Infrastructure.csproj", "FileStorageService/FileStorageService.Infrastructure/"]
+COPY ["FileStorageService/FileStorageService.Application/FileStorageService.Application.csproj", "FileStorageService/FileStorageService.Application/"]
+COPY ["FileStorageService/FileStorageService.Domain/FileStorageService.Domain.csproj", "FileStorageService/FileStorageService.Domain/"]
+COPY ["Shared/Shared.Infrastructure/Shared.Infrastructure.csproj", "Shared/Shared.Infrastructure/"]
 
 # Restore dependencies
-WORKDIR "/src/FileStorageService.Api"
-RUN dotnet restore "FileStorageService.Api.csproj"
+RUN dotnet restore "FileStorageService/FileStorageService.Api/FileStorageService.Api.csproj"
 
-# Copy all files
-WORKDIR "/src"
-COPY ["FileStorageService.Api", "FileStorageService.Api/"]
-COPY ["FileStorageService.Infrastructure", "FileStorageService.Infrastructure/"]
-COPY ["FileStorageService.Application", "FileStorageService.Application/"]
-COPY ["FileStorageService.Domain", "FileStorageService.Domain/"]
+# Copy all source files
+COPY ["FileStorageService/", "FileStorageService/"]
+COPY ["Shared/Shared.Infrastructure/", "Shared/Shared.Infrastructure/"]
 
 # Build the application
-WORKDIR "/src/FileStorageService.Api"
-RUN dotnet build "FileStorageService.Api.csproj" -c Release -o /app/build
+RUN dotnet build "FileStorageService/FileStorageService.Api/FileStorageService.Api.csproj" -c Release -o /app/build
 
 # Publish the application
 FROM build AS publish
-RUN dotnet publish "FileStorageService.Api.csproj" -c Release -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "FileStorageService/FileStorageService.Api/FileStorageService.Api.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
 # Use .NET 9 runtime for the final image
 FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final

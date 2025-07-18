@@ -1,7 +1,9 @@
+using FileStorageService.Application.Interfaces;
+
+using MediatR;
+
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using FileStorageService.Application.Interfaces;
-using MediatR;
 
 namespace FileStorageService.Application
 {

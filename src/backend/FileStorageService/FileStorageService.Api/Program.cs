@@ -1,9 +1,8 @@
+using FileStorageService.Api.Configs;
 using FileStorageService.Application;
 using FileStorageService.Infrastructure.Configuration;
-using FileStorageService.Api.Configs;
 
 using FluentValidation;
-using FluentValidation.AspNetCore;
 
 using Serilog;
 
@@ -36,7 +35,6 @@ builder.Services.AddAuthentication("Bearer")
     .AddJwtBearer();
 builder.Services.AddAuthorization();
 
-builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
 // Register Application and Infrastructure dependencies
@@ -62,7 +60,7 @@ app.UseSerilogRequestLogging();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.MapGet("/api/health", () => 
+app.MapGet("/api/health", () =>
 {
     Log.Information("Health check endpoint called");
     return Results.Ok(new { Status = "Healthy", Timestamp = DateTime.UtcNow });
