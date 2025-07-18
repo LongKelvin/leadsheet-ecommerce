@@ -1,9 +1,33 @@
 services:
+  apigateway:
+    container_name: apigateway
+    build:
+      context: ./src/backend
+      dockerfile: ApiGateway/Dockerfile
+    ports:
+      - "8000:80"
+    env_file:
+      - .env
+    depends_on:
+      - userservice
+      - filestorageservice
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:80
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - leadsheet-network
+
   userservice:
     container_name: userservice
     build:
-      context: ./src/backend/UserService
-      dockerfile: UserService.Api/Dockerfile
+      context: ./src/backend
+      dockerfile: UserService/UserService.Api/Dockerfile
     ports:
       - "5000:80"
     env_file:
@@ -43,8 +67,8 @@ services:
   filestorageservice:
     container_name: filestorageservice
     build:
-      context: ./src/backend/FileStorageService
-      dockerfile: FileStorageService.Api/Dockerfile
+      context: ./src/backend
+      dockerfile: FileStorageService/FileStorageService.Api/Dockerfile
     ports:
       - "5100:80"
     env_file:
