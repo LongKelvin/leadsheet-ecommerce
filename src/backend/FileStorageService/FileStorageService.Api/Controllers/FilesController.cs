@@ -16,15 +16,25 @@ namespace FileStorageService.Api.Controllers
 {
     [ApiController]
     [Route("api/files")]
-    [Authorize]
+    [Authorize(Policy = "RequireFileAccess")] // Use proper authorization policy with OpenIddict
+
     public class FilesController(IMediator mediator) : ControllerBase
     {
         private readonly IMediator _mediator = mediator;
 
         private Guid GetUserIdFromClaims()
         {
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            return Guid.TryParse(userIdClaim, out var userId) ? userId : Guid.Empty;
+            // Extract user ID from OpenIddict token claims
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                ?? User.FindFirst("sub")?.Value
+                ?? User.FindFirst("user_id")?.Value;
+
+            if (string.IsNullOrEmpty(userIdClaim))
+            {
+                throw new UnauthorizedAccessException("User ID not found in token claims");
+            }
+
+            return Guid.TryParse(userIdClaim, out var userId) ? userId : throw new UnauthorizedAccessException("Invalid user ID format");
         }
 
         private string GetAuthTokenFromHeader()

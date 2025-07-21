@@ -7,13 +7,14 @@ services:
     ports:
       - "8000:80"
     env_file:
-      - .env
+      - .env.docker
     depends_on:
       - userservice
       - filestorageservice
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_ENVIRONMENT=Docker
       - ASPNETCORE_URLS=http://+:80
+      - DOTNET_RUNNING_IN_CONTAINER=true
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:80/health"]
       interval: 30s
@@ -31,7 +32,7 @@ services:
     ports:
       - "5000:80"
     env_file:
-      - .env
+      - .env.docker
     depends_on:
       leadsheet-db:
         condition: service_healthy
@@ -42,8 +43,9 @@ services:
       minio:
         condition: service_healthy
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_ENVIRONMENT=Docker
       - ASPNETCORE_URLS=http://+:80
+      - DOTNET_RUNNING_IN_CONTAINER=true
       - DATABASE_CONNECTION_STRING=Host=${POSTGRES_HOST};Port=${POSTGRES_PORT};Database=${USER_DB_NAME};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       - REDIS__CONNECTION_STRING=redis:${REDIS_PORT}
       - MINIO__ENDPOINT=http://minio:9000
@@ -55,6 +57,10 @@ services:
       - RABBITMQ__PASS=${RABBITMQ_PASS}
       - RABBITMQ__EXCHANGE=userservice.events
       - STORAGE__BUCKET=${USER_STORAGE_BUCKET}
+    volumes:
+      - ./.env.docker:/src/backend/.env.docker
+      - ./.env.docker:/src/backend/UserService/UserService.Api/.env.docker
+      - ./.env.docker:/app/.env.docker
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:80/health"]
       interval: 30s
@@ -72,7 +78,7 @@ services:
     ports:
       - "5100:80"
     env_file:
-      - .env
+      - .env.docker
     depends_on:
       leadsheet-db:
         condition: service_healthy
@@ -83,8 +89,9 @@ services:
       minio:
         condition: service_healthy
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_ENVIRONMENT=Docker
       - ASPNETCORE_URLS=http://+:80
+      - DOTNET_RUNNING_IN_CONTAINER=true
       - DATABASE__CONNECTION_STRING=Host=${POSTGRES_HOST};Port=${POSTGRES_PORT};Database=${FILE_DB_NAME};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       - STORAGE__ENDPOINT=http://minio:9000
       - STORAGE__ACCESSKEY=${MINIO_ROOT_USER}
@@ -96,6 +103,10 @@ services:
       - RABBITMQ__PASS=${RABBITMQ_PASS}
       - RABBITMQ__EXCHANGE=filestorage.events
       - REDIS__CONNECTION_STRING=redis:${REDIS_PORT}
+    volumes:
+      - ./.env.docker:/src/backend/.env.docker
+      - ./.env.docker:/src/backend/FileStorageService/FileStorageService.Api/.env.docker
+      - ./.env.docker:/app/.env.docker
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:80/health"]
       interval: 30s

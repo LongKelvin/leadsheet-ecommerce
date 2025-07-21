@@ -14,7 +14,7 @@ namespace FileStorageService.Infrastructure.Storage.MinIO;
 public class MinioFileStorageService(IMinioClient minioClient, ILogger<MinioFileStorageService> logger, IConfiguration config) : IFileStorageService
 {
     private readonly IMinioClient _minioClient = minioClient;
-    private readonly string _bucketName = config["Storage:Bucket"] ?? Environment.GetEnvironmentVariable("STORAGE__BUCKET") ?? "leadsheet-files";
+    private readonly string _bucketName = config["Storage:Bucket"] ?? Environment.GetEnvironmentVariable("FILE_STORAGE_BUCKET") ?? "leadsheet-files";
     private readonly ILogger<MinioFileStorageService> _logger = logger;
 
     public async Task<string> UploadFileAsync(
@@ -60,7 +60,7 @@ public class MinioFileStorageService(IMinioClient minioClient, ILogger<MinioFile
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error downloading file from MinIO");
-            throw new FileStorageService.Domain.Exceptions.FileNotFoundException();
+            throw new Domain.Exceptions.FileNotFoundException();
         }
     }
 
@@ -98,7 +98,7 @@ public class MinioFileStorageService(IMinioClient minioClient, ILogger<MinioFile
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error generating presigned URL for MinIO");
-            throw new FileStorageService.Domain.Exceptions.FileNotFoundException();
+            throw new Domain.Exceptions.FileNotFoundException();
         }
     }
 }

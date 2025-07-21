@@ -31,7 +31,7 @@ builder.Configuration.AddEnvironmentVariables();
 
 // Manually bind the connection string to fail fast if it's missing.
 var connectionString = PostgresConnectionStringBuilder.BuildPostgresConnection(
-              "localhost",
+              Environment.GetEnvironmentVariable("POSTGRES_HOST") ?? "localhost",
               Environment.GetEnvironmentVariable("POSTGRES_PORT")!,
               Environment.GetEnvironmentVariable("USER_DB_NAME")!,
               Environment.GetEnvironmentVariable("POSTGRES_USER")!,

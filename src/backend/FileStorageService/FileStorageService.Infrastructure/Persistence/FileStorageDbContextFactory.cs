@@ -14,7 +14,7 @@ namespace FileStorageService.Infrastructure.Persistence
             EnvLoader.LoadEnvFromSolutionRoot();
 
             var connectionString = PostgresConnectionStringBuilder.BuildPostgresConnection(
-                Environment.GetEnvironmentVariable("POSTGRES_HOST_LOCAL") ?? "localhost",
+                Environment.GetEnvironmentVariable("POSTGRES_HOST") ?? "localhost",
                 Environment.GetEnvironmentVariable("POSTGRES_PORT") ?? "5432",
                 Environment.GetEnvironmentVariable("FILE_DB_NAME")!,
                 Environment.GetEnvironmentVariable("POSTGRES_USER")!,

@@ -3,6 +3,8 @@ using FileStorageService.Application;
 using FileStorageService.Infrastructure.Configuration;
 
 using FluentValidation;
+using Microsoft.IdentityModel.Tokens;
+using OpenIddict.Validation.AspNetCore;
 
 using Serilog;
 
@@ -31,9 +33,35 @@ builder.Services.AddEndpointsApiExplorer();
 // Use the same OpenAPI configuration as UserService
 builder.Services.AddOpenApiConfigure();
 
-builder.Services.AddAuthentication("Bearer")
-    .AddJwtBearer();
-builder.Services.AddAuthorization();
+// Configure OpenIddict validation for microservices
+builder.Services.AddOpenIddict()
+    .AddValidation(options =>
+    {
+        // Determine UserService URL based on environment
+        var userServiceUrl = DetermineUserServiceUrl();
+        
+        Log.Information("UserService URL: {UserServiceUrl}", userServiceUrl);
+        
+        options.SetIssuer(userServiceUrl);
+        options.AddAudiences("resource_server");
+        
+        // Configure for ASP.NET Core
+        options.UseAspNetCore();
+    });
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultScheme = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme;
+});
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("RequireFileAccess", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("scope", "userservice_api");
+    });
+});
 
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
@@ -78,4 +106,21 @@ catch (Exception ex)
 finally
 {
     Log.CloseAndFlush();
+}
+
+static string DetermineUserServiceUrl()
+{
+    // Check if running in Docker container
+    var isDockerEnvironment = Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true" ||
+                              Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Docker";
+    
+    if (isDockerEnvironment)
+    {
+        // Running in Docker - use Docker service name
+        return "http://userservice:80";
+    }
+    
+    // Local or hybrid development - always use localhost
+    // In hybrid mode: Infrastructure in Docker, UserService locally on localhost:5000
+    return "http://localhost:5000";
 }

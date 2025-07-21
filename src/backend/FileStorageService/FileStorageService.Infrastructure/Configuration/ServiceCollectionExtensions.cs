@@ -65,7 +65,7 @@ public static class ServiceCollectionExtensions
 
         // -------------------- EF Core (PostgreSQL) --------------------
         var dbConnection = PostgresConnectionStringBuilder.BuildPostgresConnection(
-                Environment.GetEnvironmentVariable("POSTGRES_HOST_LOCAL")!,
+                Environment.GetEnvironmentVariable("POSTGRES_HOST") ?? "localhost",
                 Environment.GetEnvironmentVariable("POSTGRES_PORT")!,
                 Environment.GetEnvironmentVariable("FILE_DB_NAME")!,
                 Environment.GetEnvironmentVariable("POSTGRES_USER")!,

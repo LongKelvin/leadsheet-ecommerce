@@ -25,6 +25,17 @@ public static class ApplicationDescriptor
             });
         }
 
+        // Register the files_api scope for FileStorageService
+        if (await scopeManager.FindByNameAsync("files_api") == null)
+        {
+            await scopeManager.CreateAsync(new OpenIddictScopeDescriptor
+            {
+                Name = "files_api",
+                DisplayName = "File Storage Service API Scope",
+                Resources = { "resource_server" }
+            });
+        }
+
         var clientId = configuration["OpenIddict:ClientId"] ?? "lead-sheet-client";
         var clientSecret = configuration["OpenIddict:ClientSecret"];
         var displayName = configuration["OpenIddict:DisplayName"] ?? "Lead Sheet Client";
@@ -61,11 +72,35 @@ public static class ApplicationDescriptor
                 OpenIddictConstants.Permissions.Scopes.Email,
                 OpenIddictConstants.Permissions.Scopes.Profile,
                 OpenIddictConstants.Permissions.Scopes.Roles,
-                OpenIddictConstants.Permissions.Prefixes.Scope + "userservice_api"
+                OpenIddictConstants.Permissions.Prefixes.Scope + "userservice_api",
+                OpenIddictConstants.Permissions.Prefixes.Scope + "files_api"
             },
             Requirements =
             {
                 OpenIddictConstants.Requirements.Features.ProofKeyForCodeExchange
+            }
+        });
+
+        // Register FileStorageService as a client for service-to-service communication
+        const string fileServiceClientId = "filestorageservice-client";
+        var existingFileServiceClient = await applicationManager.FindByClientIdAsync(fileServiceClientId);
+        if (existingFileServiceClient != null)
+        {
+            await applicationManager.DeleteAsync(existingFileServiceClient);
+        }
+
+        await applicationManager.CreateAsync(new OpenIddictApplicationDescriptor
+        {
+            ClientId = fileServiceClientId,
+            ClientSecret = "filestorageservice-secret", // In production, use secure secrets
+            ClientType = OpenIddictConstants.ClientTypes.Confidential,
+            DisplayName = "File Storage Service",
+            Permissions =
+            {
+                OpenIddictConstants.Permissions.Endpoints.Token,
+                OpenIddictConstants.Permissions.GrantTypes.ClientCredentials,
+                OpenIddictConstants.Permissions.Prefixes.Scope + "userservice_api",
+                OpenIddictConstants.Permissions.Prefixes.Scope + "files_api"
             }
         });
     }

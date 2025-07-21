@@ -48,7 +48,8 @@ namespace UserService.Infrastructure.OpenIddict
                         OpenIddictConstants.Scopes.Email,
                         OpenIddictConstants.Scopes.Profile,
                         OpenIddictConstants.Scopes.Roles,
-                        "userservice_api");
+                        "userservice_api",
+                        "files_api");
 
                     if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development")
                     {
