@@ -1,5 +1,6 @@
 using FileStorageService.Api.Configs;
 using FileStorageService.Api.Authentication;
+using FileStorageService.Api.Services;
 using FileStorageService.Application;
 using FileStorageService.Infrastructure.Configuration;
 
@@ -48,6 +49,10 @@ builder.Services.AddAuthorization(options =>
 });
 
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+
+// Register HTTP context accessor and user context service
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IUserContextService, UserContextService>();
 
 // Register Application and Infrastructure dependencies
 builder.Services.AddApplication(builder.Configuration); // Extension method from Application layer

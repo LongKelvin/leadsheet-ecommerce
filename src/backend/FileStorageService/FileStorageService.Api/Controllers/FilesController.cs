@@ -1,5 +1,3 @@
-using System.Security.Claims;
-
 using FileStorageService.Api.Models;
 using FileStorageService.Application.DTOs;
 using FileStorageService.Application.Features.Files.Delete;
@@ -16,25 +14,15 @@ namespace FileStorageService.Api.Controllers
 {
     [ApiController]
     [Route("api/files")]
-    [Authorize(Policy = "RequireFileAccess")] // Use proper authorization policy with OpenIddict
-
-    public class FilesController(IMediator mediator) : ControllerBase
+    [Authorize(Policy = "RequireFileAccess")] // Use proper authorization policy with gateway authentication
+    public class FilesController(IMediator mediator, Services.IUserContextService userContextService) : ControllerBase
     {
         private readonly IMediator _mediator = mediator;
+        private readonly Services.IUserContextService _userContextService = userContextService;
 
         private Guid GetUserIdFromClaims()
         {
-            // Extract user ID from OpenIddict token claims
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                ?? User.FindFirst("sub")?.Value
-                ?? User.FindFirst("user_id")?.Value;
-
-            if (string.IsNullOrEmpty(userIdClaim))
-            {
-                throw new UnauthorizedAccessException("User ID not found in token claims");
-            }
-
-            return Guid.TryParse(userIdClaim, out var userId) ? userId : throw new UnauthorizedAccessException("Invalid user ID format");
+            return _userContextService.GetUserId();
         }
 
         private string GetAuthTokenFromHeader()
