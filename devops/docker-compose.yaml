@@ -2,7 +2,7 @@ services:
   apigateway:
     container_name: apigateway
     build:
-      context: ./src/backend
+      context: ../src/backend
       dockerfile: ApiGateway/Dockerfile
     ports:
       - "8000:80"
@@ -27,7 +27,7 @@ services:
   userservice:
     container_name: userservice
     build:
-      context: ./src/backend
+      context: ../src/backend
       dockerfile: UserService/UserService.Api/Dockerfile
     ports:
       - "5000:80"
@@ -73,7 +73,7 @@ services:
   filestorageservice:
     container_name: filestorageservice
     build:
-      context: ./src/backend
+      context: ../src/backend
       dockerfile: FileStorageService/FileStorageService.Api/Dockerfile
     ports:
       - "5100:80"
@@ -147,8 +147,11 @@ services:
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
     volumes:
       - leadsheet-pgadmin-data:/var/lib/pgadmin
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:80/misc/ping"]
       interval: 30s

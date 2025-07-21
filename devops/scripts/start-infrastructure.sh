@@ -19,6 +19,11 @@ fi
 
 echo "✅ Using .env.local for configuration"
 
+# Setup pgAdmin with auto-configuration
+echo "🔧 Setting up pgAdmin auto-configuration..."
+./setup-pgadmin-enhanced.sh
+echo ""
+
 # Start infrastructure services
 docker-compose -f ../docker-compose.infrastructure.yaml --env-file ../.env.local up -d
 

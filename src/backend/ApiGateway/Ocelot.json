@@ -12,28 +12,68 @@
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [{ "Host": "filestorageservice", "Port": 80 }],
       "UpstreamPathTemplate": "/files/{everything}",
-      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ]
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": []
+      },
+      "AddHeadersToRequest": {
+        "X-User-Id": "Claims[sub]",
+        "X-User-Email": "Claims[email]",
+        "X-User-Name": "Claims[name]",
+        "X-User-Roles": "Claims[role]"
+      }
     },
     {
       "DownstreamPathTemplate": "/api/leadsheet/{everything}",
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [{ "Host": "leadsheetservice", "Port": 80 }],
       "UpstreamPathTemplate": "/leadsheet/{everything}",
-      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ]
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": []
+      },
+      "AddHeadersToRequest": {
+        "X-User-Id": "Claims[sub]",
+        "X-User-Email": "Claims[email]",
+        "X-User-Name": "Claims[name]",
+        "X-User-Roles": "Claims[role]"
+      }
     },
     {
       "DownstreamPathTemplate": "/api/payment/{everything}",
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [{ "Host": "paymentservice", "Port": 80 }],
       "UpstreamPathTemplate": "/payment/{everything}",
-      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ]
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": []
+      },
+      "AddHeadersToRequest": {
+        "X-User-Id": "Claims[sub]",
+        "X-User-Email": "Claims[email]",
+        "X-User-Name": "Claims[name]",
+        "X-User-Roles": "Claims[role]"
+      }
     },
     {
       "DownstreamPathTemplate": "/api/order/{everything}",
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [{ "Host": "orderservice", "Port": 80 }],
       "UpstreamPathTemplate": "/order/{everything}",
-      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ]
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": []
+      },
+      "AddHeadersToRequest": {
+        "X-User-Id": "Claims[sub]",
+        "X-User-Email": "Claims[email]",
+        "X-User-Name": "Claims[name]",
+        "X-User-Roles": "Claims[role]"
+      }
     }
   ],
   "GlobalConfiguration": {

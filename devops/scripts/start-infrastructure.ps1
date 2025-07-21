@@ -18,6 +18,11 @@ if (-not (Test-Path "../.env.local")) {
 
 Write-Host "✅ Using .env.local for configuration" -ForegroundColor Green
 
+# Setup pgAdmin with auto-configuration
+Write-Host "🔧 Setting up pgAdmin auto-configuration..." -ForegroundColor Yellow
+& ".\setup-pgadmin.ps1"
+Write-Host ""
+
 # Start infrastructure services
 docker-compose -f ../docker-compose.infrastructure.yaml --env-file ../.env.local up -d
 

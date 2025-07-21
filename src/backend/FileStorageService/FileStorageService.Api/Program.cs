@@ -1,14 +1,13 @@
 using FileStorageService.Api.Configs;
+using FileStorageService.Api.Authentication;
 using FileStorageService.Application;
 using FileStorageService.Infrastructure.Configuration;
 
 using FluentValidation;
-using Microsoft.IdentityModel.Tokens;
-using OpenIddict.Validation.AspNetCore;
-
 using Serilog;
 
 using Shared.Infrastructure.Configurations;
+using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,33 +32,18 @@ builder.Services.AddEndpointsApiExplorer();
 // Use the same OpenAPI configuration as UserService
 builder.Services.AddOpenApiConfigure();
 
-// Configure OpenIddict validation for microservices
-builder.Services.AddOpenIddict()
-    .AddValidation(options =>
-    {
-        // Determine UserService URL based on environment
-        var userServiceUrl = DetermineUserServiceUrl();
-        
-        Log.Information("UserService URL: {UserServiceUrl}", userServiceUrl);
-        
-        options.SetIssuer(userServiceUrl);
-        options.AddAudiences("resource_server");
-        
-        // Configure for ASP.NET Core
-        options.UseAspNetCore();
-    });
-
-builder.Services.AddAuthentication(options =>
-{
-    options.DefaultScheme = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme;
-});
+// Configure Gateway-Based Authentication
+// FileStorageService trusts the API Gateway to validate tokens
+builder.Services.AddAuthentication("Gateway")
+    .AddScheme<GatewayAuthenticationSchemeOptions, GatewayAuthenticationHandler>(
+        "Gateway", options => { });
 
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("RequireFileAccess", policy =>
     {
         policy.RequireAuthenticatedUser();
-        policy.RequireClaim("scope", "userservice_api");
+        // Trust that gateway has already validated the user
     });
 });
 
@@ -106,21 +90,4 @@ catch (Exception ex)
 finally
 {
     Log.CloseAndFlush();
-}
-
-static string DetermineUserServiceUrl()
-{
-    // Check if running in Docker container
-    var isDockerEnvironment = Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true" ||
-                              Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Docker";
-    
-    if (isDockerEnvironment)
-    {
-        // Running in Docker - use Docker service name
-        return "http://userservice:80";
-    }
-    
-    // Local or hybrid development - always use localhost
-    // In hybrid mode: Infrastructure in Docker, UserService locally on localhost:5000
-    return "http://localhost:5000";
 }

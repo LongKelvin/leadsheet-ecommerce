@@ -8,6 +8,7 @@ This directory contains all the documentation for the LeadSheet E-commerce micro
 - **[ARCHITECTURE_OVERVIEW.md](./ARCHITECTURE_OVERVIEW.md)** - High-level system architecture and microservices design
 - **[SYSTEM_DESIGN.md](./SYSTEM_DESIGN.md)** - Detailed system design patterns and principles
 - **[INFRASTRUCTURE_DESIGN.md](./INFRASTRUCTURE_DESIGN.md)** - Infrastructure components and deployment architecture
+- **[Gateway-First-Authentication.md](./architecture/Gateway-First-Authentication.md)** - Centralized authentication pattern with API Gateway
 
 ### Development & Environment
 - **[ENVIRONMENT_GUIDE.md](./ENVIRONMENT_GUIDE.md)** - Complete guide for setting up development environments
