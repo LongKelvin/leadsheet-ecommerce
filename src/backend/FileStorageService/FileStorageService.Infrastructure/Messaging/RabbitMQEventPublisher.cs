@@ -4,7 +4,6 @@ using System.Text.Json;
 using FileStorageService.Domain.Interfaces;
 
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 using RabbitMQ.Client;
 
@@ -18,22 +17,22 @@ public class RabbitMQEventPublisher : IEventPublisher, IDisposable
     private readonly string _exchangeName;
     private bool _disposed = false;
 
-    public RabbitMQEventPublisher(IOptions<RabbitMQOptions> options, ILogger<RabbitMQEventPublisher> logger)
+    public RabbitMQEventPublisher(RabbitMQOptions options, ILogger<RabbitMQEventPublisher> logger)
     {
         _logger = logger;
         var factory = new ConnectionFactory
         {
-            HostName = options.Value.HostName,
-            UserName = options.Value.UserName,
-            Password = options.Value.Password,
-            Port = options.Value.Port,
+            HostName = options.HostName,
+            UserName = options.UserName,
+            Password = options.Password,
+            Port = options.Port,
             AutomaticRecoveryEnabled = true,
             NetworkRecoveryInterval = TimeSpan.FromSeconds(10)
         };
 
         _connection = factory.CreateConnectionAsync().GetAwaiter().GetResult();
         _channel = _connection.CreateChannelAsync().GetAwaiter().GetResult();
-        _exchangeName = options.Value.ExchangeName;
+        _exchangeName = options.ExchangeName;
 
         // Declare exchange
         _channel.ExchangeDeclareAsync(_exchangeName, ExchangeType.Fanout, durable: true)

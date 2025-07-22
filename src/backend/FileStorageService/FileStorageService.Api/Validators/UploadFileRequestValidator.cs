@@ -14,7 +14,7 @@ namespace FileStorageService.Api.Validators
                 .NotNull().WithMessage("File is required.");
 
             RuleFor(x => x.File.Length)
-                .LessThanOrEqualTo(10 * 1024 * 1024)
+                .LessThanOrEqualTo(30 * 1024 * 1024)
                 .WithMessage("Max file size is 10MB.");
 
             RuleFor(x => x.File.ContentType)

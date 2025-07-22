@@ -11,11 +11,21 @@ using Minio.DataModel.Args;
 
 namespace FileStorageService.Infrastructure.Storage.MinIO;
 
-public class MinioFileStorageService(IMinioClient minioClient, ILogger<MinioFileStorageService> logger, IConfiguration config) : IFileStorageService
+public class MinioFileStorageService : IFileStorageService
 {
-    private readonly IMinioClient _minioClient = minioClient;
-    private readonly string _bucketName = config["Storage:Bucket"] ?? Environment.GetEnvironmentVariable("FILE_STORAGE_BUCKET") ?? "leadsheet-files";
-    private readonly ILogger<MinioFileStorageService> _logger = logger;
+    private readonly IMinioClient _minioClient;
+    private readonly string _bucketName = string.Empty;
+    private readonly ILogger<MinioFileStorageService> _logger;
+
+    public MinioFileStorageService(IMinioClient minioClient, ILogger<MinioFileStorageService> logger, IConfiguration config)
+    {
+        _minioClient = minioClient;
+        _bucketName = config[config["Storage:Bucket"]!] ?? Environment.GetEnvironmentVariable("FILE_STORAGE_BUCKET") ?? "leadsheet-files";
+
+        _logger = logger;
+
+        EnsureBucketExistsAsync().GetAwaiter().GetResult(); // or move to startup
+    }
 
     public async Task<string> UploadFileAsync(
         FilePath path,
@@ -99,6 +109,18 @@ public class MinioFileStorageService(IMinioClient minioClient, ILogger<MinioFile
         {
             _logger.LogError(ex, "Error generating presigned URL for MinIO");
             throw new Domain.Exceptions.FileNotFoundException();
+        }
+    }
+
+    private async Task EnsureBucketExistsAsync()
+    {
+        bool found = await _minioClient.BucketExistsAsync(
+            new BucketExistsArgs().WithBucket(_bucketName));
+
+        if (!found)
+        {
+            await _minioClient.MakeBucketAsync(
+                new MakeBucketArgs().WithBucket(_bucketName));
         }
     }
 }
