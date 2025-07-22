@@ -8,6 +8,7 @@ using FluentValidation;
 using Serilog;
 
 using Shared.Infrastructure.Configurations;
+using Shared.Infrastructure.Extensions;
 using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -53,6 +54,12 @@ builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 // Register HTTP context accessor and user context service
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUserContextService, UserContextService>();
+
+// Add service communication infrastructure for microservices
+builder.Services.AddServiceCommunication();
+
+// Register service clients for inter-service communication
+builder.Services.AddScoped<UserServiceClient>();
 
 // Register Application and Infrastructure dependencies
 builder.Services.AddApplication(builder.Configuration); // Extension method from Application layer

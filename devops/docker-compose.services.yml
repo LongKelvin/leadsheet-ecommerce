@@ -1,0 +1,113 @@
+services:
+  # API Gateway
+  api-gateway:
+    profiles: ["gateway"]
+    build:
+      context: ../src/backend/ApiGateway
+      dockerfile: Dockerfile
+    ports:
+      - "5041:80"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+    depends_on:
+      - rabbitmq
+      - postgres
+      - redis
+    container_name: api-gateway
+    networks:
+      - leadsheet_network
+
+  # User Service
+  user-service:
+    profiles: ["user"]
+    build:
+      context: ../src/backend/UserService
+      dockerfile: Dockerfile
+    ports:
+      - "6001:80"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+    depends_on:
+      - rabbitmq
+      - postgres
+      - redis
+    container_name: user-service
+    networks:
+      - leadsheet_network
+
+  # Payment Service
+  payment-service:
+    profiles: ["payment"]
+    build:
+      context: ../src/backend/PaymentService
+      dockerfile: Dockerfile
+    ports:
+      - "6002:80"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+    depends_on:
+      - rabbitmq
+      - postgres
+      - redis
+    container_name: payment-service
+    networks:
+      - leadsheet_network
+
+  # Order Service
+  order-service:
+    profiles: ["order"]
+    build:
+      context: ../src/backend/OrderService
+      dockerfile: Dockerfile
+    ports:
+      - "6003:80"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+    depends_on:
+      - rabbitmq
+      - postgres
+      - redis
+    container_name: order-service
+    networks:
+      - leadsheet_network
+
+  # Lead Service
+  lead-service:
+    profiles: ["lead"]
+    build:
+      context: ../src/backend/LeadService
+      dockerfile: Dockerfile
+    ports:
+      - "6004:80"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+    depends_on:
+      - rabbitmq
+      - postgres
+      - redis
+    container_name: lead-service
+    networks:
+      - leadsheet_network
+
+  # File Storage Service
+  filestorage-service:
+    profiles: ["filestorage"]
+    build:
+      context: ../src/backend/FileStorageService
+      dockerfile: Dockerfile
+    ports:
+      - "5240:80"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+    depends_on:
+      - rabbitmq
+      - postgres
+      - redis
+      - minio
+    container_name: filestorage-service
+    networks:
+      - leadsheet_network
+
+networks:
+  leadsheet_network:
+    driver: bridge
