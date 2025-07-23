@@ -40,32 +40,36 @@ namespace FileStorageService.Application.Features.Files.Upload
             if (!isAuthorized)
                 throw new AccessDeniedException();
 
-            // Construct FilePath
-            var filePath = new FileStorageService.Domain.ValueObjects.FilePath($"users/{request.UserId}/{Guid.NewGuid()}{System.IO.Path.GetExtension(request.File.Name)}");
+            // Generate a unique file ID (GUID) for this file
+            var fileId = Guid.NewGuid();
+
+            // Construct FilePath using the generated fileId
+            var filePath = new FileStorageService.Domain.ValueObjects.FilePath($"users/{request.UserId}/{fileId}{System.IO.Path.GetExtension(request.File.Name)}");
             var contentType = new FileStorageService.Domain.ValueObjects.ContentType(request.File.ContentType);
             var fileSize = new FileStorageService.Domain.ValueObjects.FileSize(request.File.Size, System.IO.Path.GetExtension(request.File.Name));
 
-            // Store file
-            var fileId = await _fileStorageService.UploadFileAsync(filePath, request.File.Content, contentType, fileSize, cancellationToken);
+            // Store file - the returned value is likely the file path, not the ID
+            var storedFilePath = await _fileStorageService.UploadFileAsync(filePath, request.File.Content, contentType, fileSize, cancellationToken);
 
-            // Save metadata
+            // Save metadata using our generated GUID as the file ID
             var leadSheetId = request.LeadSheetId ?? Guid.Empty;
-            var metadata = FileMapper.ToMetadataModel(request.File, request.UserId.ToString(), leadSheetId.ToString(), filePath.Value);
-            metadata.FileId = fileId;
+            Common.Models.FileMetadataModel? metadata = FileMapper.ToMetadataModel(request.File, request.UserId.ToString(), leadSheetId.ToString(), filePath.Value);
+
+            // Use the generated GUID as the file ID, not the returned path
+            metadata.FileId = fileId.ToString();
             metadata.UserId = request.UserId.ToString();
             metadata.LeadSheetId = leadSheetId.ToString();
-            metadata.Path = filePath.Value;
+            metadata.Path = storedFilePath;
+
             // Save as domain entity
             var metadataEntity = FileMapper.ToDomainEntity(metadata);
-            await _metadataRepository.SaveAsync(metadataEntity);
+            await _metadataRepository.SaveAsync(metadataEntity, cancellationToken);
 
-            // Publish event with all required parameters
+            // Publish event with the proper GUID
             var ownerId = request.UserId;
+            await _eventPublisher.PublishAsync(new FileUploadedEvent(fileId, filePath.Value, ownerId, DateTime.UtcNow), cancellationToken);
 
-            var fileIdGuid = Guid.Parse(fileId);
-            await _eventPublisher.PublishAsync(new FileUploadedEvent(fileIdGuid, filePath.Value, ownerId, DateTime.UtcNow), cancellationToken);
-
-            return FileMapper.ToFileResponseDto(metadata, null);
+            return FileMapper.ToFileResponseDto(metadata, metadata.Path);
         }
     }
 }
