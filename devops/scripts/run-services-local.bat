@@ -5,7 +5,7 @@ setlocal enabledelayedexpansion
 :: This script runs .NET services locally based on profiles
 
 echo.
-echo 🏗️  LeadSheet E-commerce Local Service Runner
+echo LeadSheet E-commerce Local Service Runner
 echo =============================================
 
 if "%~1"=="" (
@@ -44,14 +44,14 @@ goto :parse_args
 
 :validate_profiles
 if "!valid_profiles!"=="" (
-    echo ❌ No valid profiles to run!
+    echo No valid profiles to run!
     call :show_usage
     exit /b 1
 )
 
 :start_services
 echo.
-echo 📦 Services to start:
+echo Services to start:
 for %%p in (!valid_profiles!) do (
     call :show_service_info "%%p"
 )
@@ -59,32 +59,32 @@ for %%p in (!valid_profiles!) do (
 echo.
 set /p "confirm=Do you want to start these services? (y/N): "
 if /i not "!confirm!"=="y" (
-    echo ❌ Operation cancelled by user
+    echo Operation cancelled by user
     exit /b 0
 )
 
 echo.
-echo 🚀 Starting services...
+echo Starting services...
 for %%p in (!valid_profiles!) do (
     call :start_service "%%p"
     timeout /t 2 /nobreak >nul
 )
 
 echo.
-echo ✅ Successfully started services
+echo Successfully started services
 echo.
-echo 💡 Tips:
+echo Tips:
 echo    • Each service runs in its own window
 echo    • Close the command windows to stop the services
 echo    • Use Ctrl+C in each window to gracefully stop services
 echo.
-echo 🎯 Happy debugging!
+echo Happy debugging!
 goto :eof
 
 :validate_profile
 set "profile=%~1"
 if not defined services[%profile%] (
-    echo ❌ Unknown profile: %profile%
+    echo Unknown profile: %profile%
     exit /b 1
 )
 
@@ -99,7 +99,7 @@ for /f "tokens=1,2,3,4 delims=|" %%a in ("!services[%profile%]!") do (
 :: Check if project exists
 set "full_path=%~dp0..\..\!service_path!\!service_project!"
 if not exist "!full_path!" (
-    echo ❌ Project not found: !full_path!
+    echo Project not found: !full_path!
     exit /b 1
 )
 
@@ -118,13 +118,13 @@ for /f "tokens=1,2,3,4 delims=|" %%a in ("!services[%profile%]!") do (
 
 set "full_path=%~dp0..\..\!service_path!"
 
-echo 🚀 Starting !service_name! on port !service_port!...
+echo Starting !service_name! on port !service_port!...
 
 :: Start service in new command window
 start "!service_name!" cmd /k "cd /d "!full_path!" && echo 🔧 Starting !service_name!... && dotnet run --project "!service_project!""
 
-echo ✅ !service_name! started in new window
-echo 🌐 Service URL: https://localhost:!service_port!
+echo !service_name! started in new window
+echo Service URL: https://localhost:!service_port!
 
 goto :eof
 
@@ -139,7 +139,7 @@ for /f "tokens=1,2,3,4 delims=|" %%a in ("!services[%profile%]!") do (
     set "service_port=%%d"
 )
 
-echo    • !service_name! - Port: !service_port! - URL: https://localhost:!service_port!
+echo    !service_name! - Port: !service_port! - URL: https://localhost:!service_port!
 goto :eof
 
 :show_usage
