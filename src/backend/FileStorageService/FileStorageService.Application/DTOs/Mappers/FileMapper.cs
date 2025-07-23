@@ -45,8 +45,8 @@ namespace FileStorageService.Application.DTOs.Mappers
         {
             return new FileResponseDto
             {
-                FileId = model.FileId,
-                Name = model.Name,
+                FileId = Guid.Parse(model.FileId),
+                FileName = model.Name,
                 ContentType = model.ContentType,
                 Size = model.Size,
                 CreatedAt = model.CreatedAt,

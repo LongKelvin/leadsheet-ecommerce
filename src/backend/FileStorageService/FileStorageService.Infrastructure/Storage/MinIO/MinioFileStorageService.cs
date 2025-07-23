@@ -20,7 +20,7 @@ public class MinioFileStorageService : IFileStorageService
     public MinioFileStorageService(IMinioClient minioClient, ILogger<MinioFileStorageService> logger, IConfiguration config)
     {
         _minioClient = minioClient;
-        _bucketName = config[config["Storage:Bucket"]!] ?? Environment.GetEnvironmentVariable("FILE_STORAGE_BUCKET") ?? "leadsheet-files";
+        _bucketName = config[config["Storage:Bucket"]!] ?? Environment.GetEnvironmentVariable("FILE_STORAGE_BUCKET")!;
 
         _logger = logger;
 
@@ -28,7 +28,7 @@ public class MinioFileStorageService : IFileStorageService
     }
 
     public async Task<string> UploadFileAsync(
-        FilePath path,
+        ObjectKey objectKey,
         Stream content,
         ContentType contentType,
         FileSize fileSize,
@@ -36,7 +36,7 @@ public class MinioFileStorageService : IFileStorageService
     {
         try
         {
-            var objectName = path.Value;
+            var objectName = objectKey.Value;
             await _minioClient.PutObjectAsync(new PutObjectArgs()
                 .WithBucket(_bucketName)
                 .WithObject(objectName)
@@ -53,11 +53,11 @@ public class MinioFileStorageService : IFileStorageService
         }
     }
 
-    public async Task<Stream> DownloadFileAsync(FilePath path, CancellationToken cancellationToken = default)
+    public async Task<Stream> DownloadFileAsync(ObjectKey objectKey, CancellationToken cancellationToken = default)
     {
         try
         {
-            var objectName = path.Value;
+            var objectName = objectKey.Value;
             var ms = new MemoryStream();
             await _minioClient.GetObjectAsync(new GetObjectArgs()
                 .WithBucket(_bucketName)
@@ -74,11 +74,11 @@ public class MinioFileStorageService : IFileStorageService
         }
     }
 
-    public async Task DeleteFileAsync(FilePath path, CancellationToken cancellationToken = default)
+    public async Task DeleteFileAsync(ObjectKey objectKey, CancellationToken cancellationToken = default)
     {
         try
         {
-            var objectName = path.Value;
+            var objectName = objectKey.Value;
             await _minioClient.RemoveObjectAsync(new RemoveObjectArgs()
                 .WithBucket(_bucketName)
                 .WithObject(objectName), cancellationToken);
@@ -91,11 +91,11 @@ public class MinioFileStorageService : IFileStorageService
         }
     }
 
-    public async Task<string> GenerateSecureUrlAsync(FilePath path, TimeSpan validFor, CancellationToken cancellationToken = default)
+    public async Task<string> GenerateSecureUrlAsync(ObjectKey objectKey, TimeSpan validFor, CancellationToken cancellationToken = default)
     {
         try
         {
-            var objectName = path.Value;
+            var objectName = objectKey.Value;
 
             var presignedUrl = await _minioClient.PresignedGetObjectAsync(new PresignedGetObjectArgs()
                 .WithBucket(_bucketName)
@@ -121,6 +121,22 @@ public class MinioFileStorageService : IFileStorageService
         {
             await _minioClient.MakeBucketAsync(
                 new MakeBucketArgs().WithBucket(_bucketName));
+        }
+    }
+
+    public async Task<bool> FileExistsAsync(ObjectKey objectKey, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var objectName = objectKey.Value;
+            return await _minioClient.StatObjectAsync(new StatObjectArgs()
+                .WithBucket(_bucketName)
+                .WithObject(objectName), cancellationToken) != null;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error checking file existence in MinIO");
+            return false;
         }
     }
 }

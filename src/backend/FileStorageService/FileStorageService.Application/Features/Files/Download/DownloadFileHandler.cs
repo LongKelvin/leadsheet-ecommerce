@@ -4,6 +4,7 @@ using FileStorageService.Application.Interfaces;
 using FileStorageService.Domain.Events;
 using FileStorageService.Domain.Exceptions;
 using FileStorageService.Domain.Interfaces;
+using FileStorageService.Domain.ValueObjects;
 
 using MediatR;
 
@@ -33,9 +34,9 @@ namespace FileStorageService.Application.Features.Files.Download
             // Retrieve meta-data
             var metadataEntity = await _metadataRepository.GetByIdAsync(request.FileId, cancellationToken) ?? throw new FileStorageService.Domain.Exceptions.FileNotFoundException();
 
-            // Use FilePath from meta-data
-            var filePath = new FileStorageService.Domain.ValueObjects.FilePath(metadataEntity.Path);
-            var url = await _fileStorageService.GenerateSecureUrlAsync(filePath, TimeSpan.FromMinutes(10), cancellationToken);
+            // Use ObjectKey from meta-data path
+            var objectKey = new ObjectKey(metadataEntity.Path);
+            var url = await _fileStorageService.GenerateSecureUrlAsync(objectKey, TimeSpan.FromMinutes(10), cancellationToken);
 
             await _eventPublisher.PublishAsync(new FileAccessedEvent(request.FileId, request.UserId, DateTime.UtcNow), cancellationToken);
 

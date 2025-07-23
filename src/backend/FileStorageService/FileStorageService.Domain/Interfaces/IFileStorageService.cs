@@ -7,8 +7,10 @@ namespace FileStorageService.Domain.Interfaces;
 /// </summary>
 public interface IFileStorageService
 {
-    Task<string> UploadFileAsync(FilePath path, Stream content, ContentType contentType, FileSize fileSize, CancellationToken cancellationToken = default);
-    Task<Stream> DownloadFileAsync(FilePath path, CancellationToken cancellationToken = default);
-    Task DeleteFileAsync(FilePath path, CancellationToken cancellationToken = default);
-    Task<string> GenerateSecureUrlAsync(FilePath path, TimeSpan validFor, CancellationToken cancellationToken = default);
+    Task<string> UploadFileAsync(ObjectKey objectKey, Stream content, ContentType contentType, FileSize fileSize, CancellationToken cancellationToken = default);
+    Task<Stream> DownloadFileAsync(ObjectKey objectKey, CancellationToken cancellationToken = default);
+    Task DeleteFileAsync(ObjectKey objectKey, CancellationToken cancellationToken = default);
+    Task<string> GenerateSecureUrlAsync(ObjectKey objectKey, TimeSpan validFor, CancellationToken cancellationToken = default);
+
+    Task<bool> FileExistsAsync(ObjectKey objectKey, CancellationToken cancellationToken = default);
 }

@@ -49,47 +49,58 @@ public sealed class FileMetadata
     }
 
     public void UpdateLastAccessed(DateTime accessedAt) => LastAccessedAt = accessedAt;
+
     public void ShareWithUser(Guid userId)
     {
         if (!SharedUserIds.Contains(userId))
             SharedUserIds.Add(userId);
     }
-    public void UnshareWithUser(Guid userId) => SharedUserIds.Remove(userId);
+
+    public void UnShareWithUser(Guid userId) => SharedUserIds.Remove(userId);
+
     public void SetNameContentTypeSize(string name, string contentType, long size)
     {
         Name = name;
         ContentType = contentType;
         Size = size;
     }
+
     public void SetExpiration(DateTime? expiration)
     {
         Expiration = expiration;
     }
+
     public void AddSharedUser(Guid userId)
     {
         if (!SharedUserIds.Contains(userId))
             SharedUserIds.Add(userId);
     }
+
     public void RemoveSharedUser(Guid userId)
     {
         SharedUserIds.Remove(userId);
     }
+
     public void SetPermissions(List<FilePermission> permissions)
     {
         Permissions = permissions ?? [];
     }
+
     public void SetLeadSheetId(Guid? leadSheetId)
     {
         LeadSheetId = leadSheetId;
     }
+
     public void SetCreatedAt(DateTime createdAt)
     {
         CreatedAt = createdAt;
     }
+
     public void SetOwnerId(Guid ownerId)
     {
         OwnerId = ownerId;
     }
+
     public void SetFileId(Guid fileId)
     {
         FileId = fileId;

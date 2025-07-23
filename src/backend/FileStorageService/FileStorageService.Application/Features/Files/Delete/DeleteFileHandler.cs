@@ -42,7 +42,8 @@ namespace FileStorageService.Application.Features.Files.Delete
             var metadata = await _metadataRepository.GetByIdAsync(request.FileId) ?? throw new FileStorageService.Domain.Exceptions.FileNotFoundException();
 
             // Delete file from storage
-            await _fileStorageService.DeleteFileAsync(new FilePath($"users/{request.UserId}/{request.FileId}"), cancellationToken);
+            var objectKey = ObjectKey.Create(EntityType.Users, request.UserId, FilePurposes.TempUpload, request.FileId, "");
+            await _fileStorageService.DeleteFileAsync(objectKey, cancellationToken);
 
             // Delete metadata
             await _metadataRepository.DeleteAsync(request.FileId);

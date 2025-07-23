@@ -32,7 +32,8 @@ namespace FileStorageService.Application.Events.Handlers
             foreach (var file in files)
             {
                 //Delete file from storage
-                await _fileStorageService.DeleteFileAsync(new FilePath($"users/{domainEvent.UserId}/{file.FileId}"), cancellationToken);
+                var objectKey = new ObjectKey(file.Path);
+                await _fileStorageService.DeleteFileAsync(objectKey, cancellationToken);
                 // Delete meta-data
                 await _metadataRepository.DeleteAsync(file.FileId, cancellationToken);
                 // Publish FileDeletedEvent
