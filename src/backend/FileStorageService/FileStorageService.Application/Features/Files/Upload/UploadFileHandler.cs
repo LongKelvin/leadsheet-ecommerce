@@ -1,9 +1,12 @@
+// Ignore Spelling: metadata
+
 using FileStorageService.Application.DTOs;
 using FileStorageService.Application.Interfaces;
 using FileStorageService.Domain.Events;
 using FileStorageService.Domain.Exceptions;
 using FileStorageService.Domain.Interfaces;
 using FileStorageService.Domain.ValueObjects;
+
 using MediatR;
 
 namespace FileStorageService.Application.Features.Files.Upload;
@@ -11,24 +14,16 @@ namespace FileStorageService.Application.Features.Files.Upload;
 /// <summary>
 /// Handles file upload with improved object key design and domain patterns.
 /// </summary>
-public class UploadFileHandler : IRequestHandler<UploadFileCommand, FileResponseDto>
+public class UploadFileHandler(
+    IFileStorageService fileStorageService,
+    IMetadataRepository metadataRepository,
+    IEventPublisher eventPublisher,
+    IUserServiceClient userServiceClient) : IRequestHandler<UploadFileCommand, FileResponseDto>
 {
-    private readonly IFileStorageService _fileStorageService;
-    private readonly IMetadataRepository _metadataRepository;
-    private readonly IEventPublisher _eventPublisher;
-    private readonly IUserServiceClient _userServiceClient;
-
-    public UploadFileHandler(
-        IFileStorageService fileStorageService,
-        IMetadataRepository metadataRepository,
-        IEventPublisher eventPublisher,
-        IUserServiceClient userServiceClient)
-    {
-        _fileStorageService = fileStorageService;
-        _metadataRepository = metadataRepository;
-        _eventPublisher = eventPublisher;
-        _userServiceClient = userServiceClient;
-    }
+    private readonly IFileStorageService _fileStorageService = fileStorageService;
+    private readonly IMetadataRepository _metadataRepository = metadataRepository;
+    private readonly IEventPublisher _eventPublisher = eventPublisher;
+    private readonly IUserServiceClient _userServiceClient = userServiceClient;
 
     public async Task<FileResponseDto> Handle(UploadFileCommand request, CancellationToken cancellationToken)
     {
@@ -41,8 +36,11 @@ public class UploadFileHandler : IRequestHandler<UploadFileCommand, FileResponse
         // Generate a unique file ID (GUID) for this file
         var fileId = Guid.NewGuid();
 
+        // Determine entity context
+        var (entityType, entityId) = DetermineEntityContext(request);
+
         // Create business-aligned object key
-        var objectKey = CreateObjectKey(request, fileId);
+        var objectKey = CreateObjectKey(request, fileId, entityType, entityId);
 
         // Create value objects for upload
         var contentType = new ContentType(request.File.ContentType);
@@ -51,13 +49,20 @@ public class UploadFileHandler : IRequestHandler<UploadFileCommand, FileResponse
         // Store file in MinIO using the improved object key
         await _fileStorageService.UploadFileAsync(objectKey, request.File.Content, contentType, fileSize, cancellationToken);
 
-        // Create and save metadata
+        // Create and save meta-data
         var metadata = CreateFileMetadata(request, fileId, objectKey.Value);
         await _metadataRepository.SaveAsync(metadata, cancellationToken);
 
-        // Publish domain event
+        // Publish domain event with business context
         await _eventPublisher.PublishAsync(
-            new FileUploadedEvent(fileId, objectKey.Value, request.UserId, DateTime.UtcNow), 
+            new FileUploadedEvent(
+                fileId, 
+                objectKey.Value, 
+                request.UserId, 
+                DateTime.UtcNow,
+                request.Purpose ?? "general",
+                entityType,
+                entityId),
             cancellationToken);
 
         // Return response with new properties
@@ -75,36 +80,56 @@ public class UploadFileHandler : IRequestHandler<UploadFileCommand, FileResponse
         };
     }
 
-    private ObjectKey CreateObjectKey(UploadFileCommand request, Guid fileId)
+    private static (string entityType, Guid entityId) DetermineEntityContext(UploadFileCommand request)
     {
-        var extension = Path.GetExtension(request.File.Name);
-        
-        // Create business-aligned object key structure
+        // Use explicit EntityType and EntityId if provided
+        if (!string.IsNullOrEmpty(request.EntityType) && request.EntityId.HasValue)
+        {
+            return (request.EntityType, request.EntityId.Value);
+        }
+
+        // Fall back to legacy properties for backward compatibility
         if (request.LeadSheetId.HasValue)
         {
-            return new ObjectKey($"leadsheets/{request.LeadSheetId.Value}/{DeterminePurpose(request.Purpose)}/{fileId}{extension}");
+            return ("leadsheet", request.LeadSheetId.Value);
         }
-        
+
         if (request.ProductId.HasValue)
         {
-            return new ObjectKey($"products/{request.ProductId.Value}/{DeterminePurpose(request.Purpose)}/{fileId}{extension}");
+            return ("product", request.ProductId.Value);
         }
-        
+
         if (request.OrderId.HasValue)
         {
-            return new ObjectKey($"orders/{request.OrderId.Value}/{DeterminePurpose(request.Purpose)}/{fileId}{extension}");
+            return ("order", request.OrderId.Value);
         }
 
         // Default to user context
-        return new ObjectKey($"users/{request.UserId}/{DeterminePurpose(request.Purpose)}/{fileId}{extension}");
+        return ("user", request.UserId);
     }
 
-    private string DeterminePurpose(string? purpose)
+    private static ObjectKey CreateObjectKey(UploadFileCommand request, Guid fileId, string entityType, Guid entityId)
+    {
+        var extension = Path.GetExtension(request.File.Name);
+        var purpose = DeterminePurpose(request.Purpose);
+
+        // Create business-aligned object key structure based on entity type
+        return entityType.ToLowerInvariant() switch
+        {
+            "leadsheet" => new ObjectKey($"leadsheets/{entityId}/{purpose}/{fileId}{extension}"),
+            "product" => new ObjectKey($"products/{entityId}/{purpose}/{fileId}{extension}"),
+            "order" => new ObjectKey($"orders/{entityId}/{purpose}/{fileId}{extension}"),
+            "user" => new ObjectKey($"users/{entityId}/{purpose}/{fileId}{extension}"),
+            _ => new ObjectKey($"misc/{entityType}/{entityId}/{purpose}/{fileId}{extension}")
+        };
+    }
+
+    private static string DeterminePurpose(string? purpose)
     {
         return purpose?.ToLowerInvariant() switch
         {
             "avatar" => "avatar",
-            "audio" => "audio", 
+            "audio" => "audio",
             "midi" => "midi",
             "main" => "main",
             "watermarked" => "watermarked",
@@ -118,7 +143,7 @@ public class UploadFileHandler : IRequestHandler<UploadFileCommand, FileResponse
         };
     }
 
-    private bool DetermineIfPublic(string? purpose)
+    private static bool DetermineIfPublic(string? purpose)
     {
         return purpose?.ToLowerInvariant() switch
         {
@@ -130,14 +155,14 @@ public class UploadFileHandler : IRequestHandler<UploadFileCommand, FileResponse
         };
     }
 
-    private Domain.Entities.FileMetadata CreateFileMetadata(UploadFileCommand request, Guid fileId, string objectKey)
+    private static Domain.Entities.FileMetadata CreateFileMetadata(UploadFileCommand request, Guid fileId, string objectKey)
     {
         var metadata = new Domain.Entities.FileMetadata(
             fileId,
             request.UserId,
             request.LeadSheetId,
             request.File.Name,
-            null, // tags
+            request.Tags, // tags
             null, // shared users
             null, // permissions
             DateTime.UtcNow,

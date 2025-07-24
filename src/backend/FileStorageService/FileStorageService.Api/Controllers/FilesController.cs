@@ -13,7 +13,6 @@ namespace FileStorageService.Api.Controllers
 {
     [ApiController]
     [Route("api/files")]
-    //[Authorize(Policy = "RequireFileAccess")] // Use proper authorization policy with gateway authentication
     public class FilesController(IMediator mediator, Services.IUserContextService userContextService) : ControllerBase
     {
         private readonly IMediator _mediator = mediator;
@@ -64,8 +63,12 @@ namespace FileStorageService.Api.Controllers
                     ContentType = request.File.ContentType,
                     Size = request.File.Length
                 },
-                UserId = GetUserIdFromClaims(),
-                LeadSheetId = request.LeadSheetId,
+                Purpose = request.Purpose,
+                EntityType = request.EntityType,
+                EntityId = request.EntityId,
+                UserId = request.UserId ?? GetUserIdFromClaims(),
+                UserRoles = request.UserRoles,
+                Tags = request.Tags,
                 AuthToken = string.IsNullOrEmpty(authorization) ? GetAuthTokenFromHeader() : authorization.Replace("Bearer ", "")
             };
             var result = await _mediator.Send(command);
