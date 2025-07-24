@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OpenIddict.Abstractions;
 
 using UserService.Application.Common.Models.Email;
+using UserService.Application.Events.Handlers;
 using UserService.Application.Interfaces;
 using UserService.Domain.Entities;
 using UserService.Domain.Enums;
@@ -13,6 +14,7 @@ using UserService.Domain.Interfaces;
 using UserService.Domain.Interfaces.Repositories;
 using UserService.Infrastructure.Data;
 using UserService.Infrastructure.Email.Services;
+using UserService.Infrastructure.Messaging;
 using UserService.Infrastructure.OpenIddict;
 using UserService.Infrastructure.Persistence;
 using UserService.Infrastructure.Persistence.Repositories;
@@ -24,22 +26,56 @@ namespace UserService.Infrastructure
     {
         public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
         {
+            // Core Infrastructure
+            services.AddDatabase(configuration);
+            services.AddIdentitySystem(configuration);
+            services.AddCaching(configuration);
+
+            // External Services
+            services.AddRabbitMQOptions(configuration);
+
+            services.AddEmailServices(configuration);
+            services.AddHttpClients(configuration);
+
+            // Domain Services
+            services.AddRepositories();
+            services.AddDomainServices();
+            services.AddEventHandlers();
+
+            return services;
+        }
+
+        #region Core Infrastructure
+
+        private static IServiceCollection AddDatabase(this IServiceCollection services, IConfiguration configuration)
+        {
             services.AddDbContext<UserDbContext>(options =>
             {
                 options.UseNpgsql(configuration.GetConnectionString("UserDbContext"))
-                .EnableDetailedErrors()
-                .EnableSensitiveDataLogging();
+                    .EnableDetailedErrors()
+                    .EnableSensitiveDataLogging();
 
                 // OpenIddict integration
                 // options.UseOpenIddict();
             });
 
+            // Register DatabaseSeeder
+            services.AddScoped<DatabaseSeeder>();
+
+            return services;
+        }
+
+        private static IServiceCollection AddIdentitySystem(this IServiceCollection services, IConfiguration configuration)
+        {
             services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
             {
+                // Password Requirements
                 options.Password.RequireDigit = true;
                 options.Password.RequireLowercase = true;
                 options.Password.RequireUppercase = true;
                 options.Password.RequiredLength = 6;
+
+                // User Requirements
                 options.User.RequireUniqueEmail = true;
 
                 // OpenIddict claim mappings
@@ -51,39 +87,83 @@ namespace UserService.Infrastructure
             .AddEntityFrameworkStores<UserDbContext>()
             .AddDefaultTokenProviders();
 
-            // Add OpenIddict
+            // Add OpenIddict OAuth2 Server
             services.AddOpenIddictConfiguration(configuration);
 
-            // Add Redis for distributed cache
+            return services;
+        }
+
+        private static IServiceCollection AddCaching(this IServiceCollection services, IConfiguration configuration)
+        {
             services.AddStackExchangeRedisCache(options =>
             {
-                options.Configuration = configuration["Redis:ConnectionString"];
+                var connectionStringKey = configuration["Redis:ConnectionString"];
+                options.Configuration = configuration[connectionStringKey!];
                 options.InstanceName = "LeadSheetECommerce_";
             });
 
-            //services.AddScoped<IEmailService>(sp =>
-            //{
-            //    IEmailService? emailService = (IEmailService?)sp.GetRequiredService<EmailService>();
-            //    return new PollyEmailService(emailService);
-            //});
-            //services.AddScoped<EmailService>();
+            return services;
+        }
 
-            // Register DatabaseSeeder
-            services.AddScoped<DatabaseSeeder>();
+        #endregion Core Infrastructure
 
-            // Register service DI
+        #region External Services
+
+        private static IServiceCollection AddEmailServices(this IServiceCollection services, IConfiguration configuration)
+        {
+            // Configuration Options
             services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
             services.Configure<EmailFrontendOptions>(configuration.GetSection("FrontendEndpoint"));
 
+            // Email Services
             services.AddSingleton<IEmailTemplateRenderer, EmailTemplateRenderer>();
             services.AddSingleton<IEmailService, EmailService>();
-            services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
 
-            // Register the generic base repository
+            // Uncomment for Polly retry policy
+            // services.Decorate<IEmailService, PollyEmailService>();
+
+            return services;
+        }
+
+        private static IServiceCollection AddHttpClients(this IServiceCollection services, IConfiguration configuration)
+        {
+            // FileStorageService HttpClient
+            services.AddHttpClient("FileStorageService", (serviceProvider, client) =>
+            {
+                var config = serviceProvider.GetRequiredService<IConfiguration>();
+
+                // Use double-indirection pattern
+                var baseUrlKey = config["FileStorageService:BaseUrl"];
+                var serviceTokenKey = config["FileStorageService:ServiceToken"];
+
+                var baseUrl = config[baseUrlKey!]!;
+                var serviceToken = config[serviceTokenKey!];
+
+                client.BaseAddress = new Uri(baseUrl);
+                client.DefaultRequestHeaders.Add("User-Agent", "UserService/1.0");
+
+                if (!string.IsNullOrEmpty(serviceToken))
+                {
+                    client.DefaultRequestHeaders.Add("Authorization", $"Bearer {serviceToken}");
+                }
+            });
+
+            return services;
+        }
+
+        #endregion External Services
+
+        #region Domain Services
+
+        private static IServiceCollection AddRepositories(this IServiceCollection services)
+        {
+            // Unit of Work Pattern
+            services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+            // Generic Base Repository
             services.AddScoped(typeof(IBaseRepository<>), typeof(BaseRepository<>));
 
-            // Register specific repositories
-            services.AddScoped<IUnitOfWork, UnitOfWork>();
+            // Specific Domain Repositories
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IUserProfileRepository, UserProfileRepository>();
             services.AddScoped<IRoleRepository, RoleRepository>();
@@ -96,22 +176,91 @@ namespace UserService.Infrastructure
             return services;
         }
 
-        //public class PollyEmailService(IEmailService inner) : IEmailService
-        //{
-        //    private readonly IEmailService _inner = inner;
-        //    private readonly IAsyncPolicy _retryPolicy = Policy
-        //        .Handle<Exception>()
-        //        .WaitAndRetryAsync(3, retryAttempt => TimeSpan.FromSeconds(Math.Pow(2, retryAttempt)));
+        private static IServiceCollection AddDomainServices(this IServiceCollection services)
+        {
+            // System Services
+            services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
 
-        //    public async Task SendEmailAsync(string to, string subject, string body)
-        //    {
-        //        await _retryPolicy.ExecuteAsync(() => _inner.SendEmailAsync(to, subject, body));
-        //    }
+            return services;
+        }
 
-        //    public async Task SendVerificationEmailAsync(string to, string displayName, string verificationLink)
-        //    {
-        //        await _retryPolicy.ExecuteAsync(() => _inner.SendVerificationEmailAsync(to, displayName, verificationLink));
-        //    }
-        //}
+        private static IServiceCollection AddEventHandlers(this IServiceCollection services)
+        {
+            // Register messaging services
+            services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
+
+            // Register event handlers
+            services.AddScoped<FileUploadedIntegrationEventHandler>();
+
+            // Register background service with proper DI
+            services.AddHostedService<FileUploadedEventConsumer>();
+
+            return services;
+        }
+
+        #endregion Domain Services
+
+        #region Messaging Configuration
+
+        public static IServiceCollection AddRabbitMQOptions(this IServiceCollection services, IConfiguration configuration)
+        {
+            var rabbitMqOptions = CreateRabbitMqOptions(configuration);
+            services.AddSingleton(rabbitMqOptions);
+            return services;
+        }
+
+        private static RabbitMQOptions CreateRabbitMqOptions(IConfiguration config)
+        {
+            var rabbitSection = config.GetSection("RabbitMq");
+
+            // Follow double-indirection pattern
+            var envHostKey = rabbitSection["Host"];
+            var envPortKey = rabbitSection["Port"];
+            var envUserKey = rabbitSection["User"];
+            var envPassKey = rabbitSection["Pass"];
+            var exchangeName = rabbitSection["Exchange"];
+
+            return new RabbitMQOptions
+            {
+                HostName = config[envHostKey!] ?? "localhost",
+                Port = int.TryParse(config[envPortKey!], out var port) ? port : 5672,
+                UserName = config[envUserKey!] ?? "guest",
+                Password = config[envPassKey!] ?? "guest",
+                ExchangeName = exchangeName ?? "default.exchange"
+            };
+        }
+
+        #endregion Messaging Configuration
+
+        #region Optional: Polly Decorator Pattern (commented out)
+
+        // Uncomment this class if you want to add retry policies to email service
+        /*
+        public class PollyEmailService : IEmailService
+        {
+            private readonly IEmailService _inner;
+            private readonly IAsyncPolicy _retryPolicy;
+
+            public PollyEmailService(IEmailService inner)
+            {
+                _inner = inner;
+                _retryPolicy = Policy
+                    .Handle<Exception>()
+                    .WaitAndRetryAsync(3, retryAttempt => TimeSpan.FromSeconds(Math.Pow(2, retryAttempt)));
+            }
+
+            public async Task SendEmailAsync(string to, string subject, string body)
+            {
+                await _retryPolicy.ExecuteAsync(() => _inner.SendEmailAsync(to, subject, body));
+            }
+
+            public async Task SendVerificationEmailAsync(string to, string displayName, string verificationLink)
+            {
+                await _retryPolicy.ExecuteAsync(() => _inner.SendVerificationEmailAsync(to, displayName, verificationLink));
+            }
+        }
+        */
+
+        #endregion Optional: Polly Decorator Pattern (commented out)
     }
 }
