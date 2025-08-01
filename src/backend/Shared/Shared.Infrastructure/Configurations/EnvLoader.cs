@@ -16,10 +16,10 @@ namespace Shared.Infrastructure.Configurations
             {
                 var environment = DetectEnvironment();
                 var envFileName = DetermineEnvFileName(environment);
-                
+
                 Console.WriteLine($"Environment: {GetEnvironmentDescription(environment)}");
                 Console.WriteLine($"Using env file: {envFileName}");
-                
+
                 var rootPath = GetSolutionRoot("LeadSheetEcommerce.sln");
                 var envPath = Path.Combine(rootPath, "devops", envFileName);
 
@@ -97,7 +97,8 @@ namespace Shared.Infrastructure.Configurations
         {
             // Check if Docker infrastructure is running but we're not in a container
             // This indicates hybrid development scenario
-            if (IsDockerEnvironment()) return false; // We're in container, not hybrid
+            if (IsDockerEnvironment())
+                return false; // We're in container, not hybrid
 
             // Check if Docker infrastructure services are accessible
             // This is a simple heuristic - in a real scenario you might want more sophisticated detection
@@ -147,7 +148,7 @@ namespace Shared.Infrastructure.Configurations
             return Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true" ||
                    Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Docker" ||
                    File.Exists("/.dockerenv") ||
-                   (Directory.Exists("/proc/self/cgroup") && 
+                   (Directory.Exists("/proc/self/cgroup") &&
                     File.Exists("/proc/self/cgroup") &&
                     File.ReadAllText("/proc/self/cgroup").Contains("docker"));
         }
@@ -185,10 +186,10 @@ namespace Shared.Infrastructure.Configurations
             var dockerPaths = new[]
             {
                 "/devops/.env.docker",
-                "/devops/.env.local", 
+                "/devops/.env.local",
                 "/devops/.env",
                 "/src/backend/.env.docker",
-                "/src/.env.docker", 
+                "/src/.env.docker",
                 "/app/.env.docker",
                 "/src/backend/.env.local",
                 "/src/.env.local",
@@ -214,7 +215,7 @@ namespace Shared.Infrastructure.Configurations
                     return;
                 }
             }
-            
+
             Console.WriteLine($"Current directory: {Directory.GetCurrentDirectory()}");
             Console.WriteLine("Available files in current directory:");
             try
@@ -228,7 +229,7 @@ namespace Shared.Infrastructure.Configurations
             {
                 Console.WriteLine($"Error listing files: {ex.Message}");
             }
-            
+
             Console.WriteLine("Could not find any .env file in any location");
             // Don't throw exception - let the application continue without .env
         }

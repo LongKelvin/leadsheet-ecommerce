@@ -30,21 +30,21 @@ namespace FileStorageService.Api.Controllers
             return string.IsNullOrEmpty(authHeader) ? string.Empty : authHeader.Replace("Bearer ", "");
         }
 
-        /// <summary>Download a file</summary>
+        /// <summary>Download a file directly (streams file content)</summary>
         [HttpGet("{id}")]
-        [ProducesResponseType(typeof(FileResponseDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
         public async Task<IActionResult> Download(Guid id, [FromHeader(Name = "Authorization")] string authorization)
         {
-            var query = new DownloadFileQuery
+            var query = new DownloadFileStreamQuery
             {
                 FileId = id,
                 UserId = GetUserIdFromClaims(),
                 AuthToken = string.IsNullOrEmpty(authorization) ? GetAuthTokenFromHeader() : authorization.Replace("Bearer ", "")
             };
             var result = await _mediator.Send(query);
-            if (string.IsNullOrEmpty(result.Url))
+            if (result?.Stream == null)
                 return NotFound();
-            return Ok(result);
+            return File(result.Stream, result.ContentType, result.FileName);
         }
 
         /// <summary>Upload a file with metadata</summary>

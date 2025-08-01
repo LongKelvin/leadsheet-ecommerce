@@ -75,11 +75,28 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 
 builder.Services.AddAuthorization();
+
+// Add CORS for frontend access
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowFrontend", policy =>
+    {
+        policy.WithOrigins("http://localhost:4200", "https://app.leadsheet.com")
+              .AllowAnyMethod()
+              .AllowAnyHeader()
+              .AllowCredentials()
+              .SetIsOriginAllowed(origin => true); // Allow any origin in development
+    });
+});
+
 builder.Services.AddOcelot();
 
 var app = builder.Build();
 
 app.UseSerilogRequestLogging();
+
+// Enable CORS
+app.UseCors("AllowFrontend");
 
 // Add authentication middleware before Ocelot
 app.UseAuthentication();
@@ -104,6 +121,6 @@ static string DetermineUserServiceUrl()
         return "http://userservice:80";
     }
     
-    // Local or hybrid development - use localhost
-    return "http://localhost:5000";
+    // Local or hybrid development - use localhost with correct port
+    return "https://localhost:5134"; // UserService development port
 }

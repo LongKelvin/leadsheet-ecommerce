@@ -90,11 +90,17 @@ public class FileUploadedEventConsumer : BackgroundService
 
                     var integrationEvent = JsonSerializer.Deserialize<FileUploadedIntegrationEvent>(message, new JsonSerializerOptions
                     {
-                        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+                        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                        PropertyNameCaseInsensitive = true,
+                        AllowTrailingCommas = true,
+                        ReadCommentHandling = JsonCommentHandling.Skip
                     });
 
                     if (integrationEvent != null)
                     {
+                        _logger.LogInformation("Successfully deserialized event: FileId={FileId}, EntityType={EntityType}, Purpose={Purpose}, UserId={UserId} (mapped from OwnerId={OwnerId})",
+                            integrationEvent.FileId, integrationEvent.EntityType, integrationEvent.Purpose, integrationEvent.UserId, integrationEvent.OwnerId);
+
                         // Filter for user-related files only
                         if (IsUserRelatedFile(integrationEvent))
                         {
@@ -110,8 +116,8 @@ public class FileUploadedEventConsumer : BackgroundService
                         {
                             // Not a user file, acknowledge without processing
                             await _channel.BasicAckAsync(ea.DeliveryTag, multiple: false);
-                            _logger.LogDebug("Ignored non-user file upload event for file {FileId} with EntityType {EntityType} and Purpose {Purpose}",
-                                integrationEvent.FileId, integrationEvent.EntityType, integrationEvent.Purpose);
+                            _logger.LogDebug("Ignoring non-user file upload event: FileId={FileId}, EntityType={EntityType}, Purpose={Purpose}, OwnerId={OwnerId}",
+                                integrationEvent.FileId, integrationEvent.EntityType, integrationEvent.Purpose, integrationEvent.OwnerId);
                         }
                     }
                     else
@@ -150,7 +156,8 @@ public class FileUploadedEventConsumer : BackgroundService
         return @event.EntityType?.ToLowerInvariant() == "user" &&
                (@event.Purpose?.ToLowerInvariant() == "avatar" ||
                 @event.Purpose?.ToLowerInvariant() == "audio" ||
-                @event.Purpose?.ToLowerInvariant() == "temp");
+                @event.Purpose?.ToLowerInvariant() == "temp") &&
+               @event.OwnerId != Guid.Empty;  // Ensure valid owner ID (maps to user ID in our context)
     }
 
     public override async Task StopAsync(CancellationToken cancellationToken)

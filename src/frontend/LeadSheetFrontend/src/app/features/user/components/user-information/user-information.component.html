@@ -4,10 +4,14 @@
     <form [formGroup]="profileForm" (ngSubmit)="onSubmit()">
       <!-- Avatar Section -->
       <div class="avatar-section">
+        <!-- Display profile picture if available, otherwise show generated avatar -->
         <img
-          [src]="profilePicturePreview || 'https://ui-avatars.com/api/?name=' + userTextAvatar + '&background=random&color=fff'"
-          alt="Profile Picture"
+          alt="avatar-picture"
+          [src]="getAvatarImageUrl()"
+          [alt]="getAvatarAltText()"
+          [title]="getAvatarAltText()"
           class="avatar"
+          (error)="onImageError($event)"
         />
 
         <label class="file-upload-label">

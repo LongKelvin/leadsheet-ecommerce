@@ -3,19 +3,26 @@ import { provideRouter } from '@angular/router';
 
 import { routes } from './app.routes';
 import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
-import { AuthApiClient } from './api/auth-client';
-import { UserApiClient } from './api/user-client';
+import { AuthApiClient, API_BASE_URL as AUTH_API_BASE_URL } from './api/auth-client';
+import { UserApiClient, API_BASE_URL as USER_API_BASE_URL } from './api/user-client';
 
 import { provideHttpClient, withFetch } from '@angular/common/http';
 import { ReactiveFormsModule } from '@angular/forms';
+import { environment } from '../environments/environment';
 
 export const appConfig: ApplicationConfig = {
-  providers:
-  [
-    provideZoneChangeDetection({ eventCoalescing: true }), provideRouter(routes), provideClientHydration(withEventReplay()),
+  providers: [
+    provideZoneChangeDetection({ eventCoalescing: true }),
+    provideRouter(routes),
+    provideClientHydration(withEventReplay()),
     provideHttpClient(withFetch()),
     importProvidersFrom(ReactiveFormsModule),
+
+    // Configure API clients to use Gateway URLs
     AuthApiClient,
-    UserApiClient
+    { provide: AUTH_API_BASE_URL, useValue: environment.apiUrl },
+
+    UserApiClient,
+    { provide: USER_API_BASE_URL, useValue: environment.apiUrl },
   ]
 };

@@ -1,6 +1,7 @@
 ﻿// Ignore Spelling: Dto
 
 using UserService.Domain.Entities;
+using UserService.Application.Services;
 
 namespace UserService.Application.Features.Users.DTOs.Mappers
 {
@@ -40,12 +41,27 @@ namespace UserService.Application.Features.Users.DTOs.Mappers
         /// Maps an ApplicationUser entity to a UserProfileDto, including nested mappings.
         /// </summary>
         /// <param name="user">The ApplicationUser entity to map.</param>
+        /// <param name="fileUrlResolver">Service to resolve file IDs to URLs.</param>
         /// <param name="roles">Optional: A list of role names associated with the user.</param>
         /// <returns>A new UserProfileDto instance.</returns>
-        public static UserProfileDto? ToUserProfileDto(this ApplicationUser user, List<string>? roles = null)
+        public static async Task<UserProfileDto?> ToUserProfileDtoAsync(this ApplicationUser user, IFileUrlResolver fileUrlResolver, List<string>? roles = null)
         {
             if (user == null)
                 return null;
+
+            // Resolve profile picture URL from file ID if available
+            string? profilePictureUrl = null;
+#pragma warning disable CS0618 // Type or member is obsolete
+            if (user.Profile?.ProfilePictureFileId.HasValue == true)
+            {
+                profilePictureUrl = await fileUrlResolver.ResolveFileUrlAsync(user.Profile.ProfilePictureFileId.Value);
+            }
+            else if (!string.IsNullOrEmpty(user.Profile?.ProfilePictureUrl))
+            {
+                // Fallback to direct URL during migration period
+                profilePictureUrl = user.Profile.ProfilePictureUrl;
+            }
+#pragma warning restore CS0618 // Type or member is obsolete
 
             var profileDto = new UserProfileDto
             {
@@ -62,7 +78,7 @@ namespace UserService.Application.Features.Users.DTOs.Mappers
                 // Properties from UserProfile
                 Id = user.Profile?.Id ?? Guid.Empty,
                 Bio = user.Profile?.Bio,
-                ProfilePictureUrl = user.Profile?.ProfilePictureUrl,
+                ProfilePictureUrl = profilePictureUrl,
                 CompanyName = user.Profile?.CompanyName,
                 DateOfBirth = user.Profile?.DateOfBirth,
                 MusicalGenres = user.Profile?.MusicalGenres,

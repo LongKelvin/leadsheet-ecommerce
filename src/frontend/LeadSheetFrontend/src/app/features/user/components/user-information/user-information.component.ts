@@ -19,12 +19,18 @@ import { generateUserAvatarTextByUserName } from '../../../../shared/utils/user.
 export class UserInformationComponent implements OnInit {
   user: Signal<AuthUser | null>;
   profileForm: FormGroup;
+
+  // Profile picture preview URL - this will contain either:
+  // 1. A resolved URL from FileStorageService (for uploaded files)
+  // 2. null or empty string (when no profile picture is set)
+  // The backend now returns resolved URLs via FileUrlResolver service
   profilePicturePreview: string | null = null;
+
   errorMessage: string | null = null;
   successMessage: string | null = null;
   isSubmitting = false;
 
-  // userTextAvatar
+  // Text to display in generated avatar when no profile picture is available
   userTextAvatar: string = "N/A"
 
   constructor(
@@ -61,8 +67,7 @@ export class UserInformationComponent implements OnInit {
   loadUserProfile(): void {
     this.userService.getUserProfile().subscribe({
       next: (dto) => {
-
-        console.info("user profile: ", {dto})
+        console.info("User profile loaded successfully:", {dto});
 
         this.profileForm.patchValue({
           userName: dto.userName,
@@ -78,10 +83,16 @@ export class UserInformationComponent implements OnInit {
           website: dto.website,
           profilePictureUrl: dto.profilePictureUrl,
         });
+
+        // Handle profile picture - backend now returns resolved URL or null/empty
+        // The backend FileUrlResolver service converts file IDs to accessible URLs
         this.profilePicturePreview = dto.profilePictureUrl || '';
 
-        this.userTextAvatar = generateUserAvatarTextByUserName(this.profileForm.value.userName);
+        // Generate fallback avatar text for when no profile picture is available
+        const fallbackName = this.profileForm.value.userName || dto.userName || dto.email || '';
+        this.userTextAvatar = generateUserAvatarTextByUserName(fallbackName);
 
+        console.info("Profile picture preview set:", this.profilePicturePreview);
       },
       error: (err) => {
         this.errorMessage = err.message || 'Failed to load profile. Please try again.';
@@ -107,6 +118,38 @@ export class UserInformationComponent implements OnInit {
     }
   }
 
+  /**
+   * Returns the appropriate avatar image URL.
+   * If profilePicturePreview is available, use it.
+   * Otherwise, generate a fallback avatar using the text avatar service.
+   */
+  getAvatarImageUrl(): string {
+    if (this.profilePicturePreview && this.profilePicturePreview.trim() !== '') {
+      return this.profilePicturePreview;
+    }
+
+    // Generate fallback avatar using ui-avatars service
+    const avatarText = this.userTextAvatar || '??';
+    return `https://ui-avatars.com/api/?name=${encodeURIComponent(avatarText)}&background=random&color=fff&size=128`;
+  }
+
+  /**
+   * Returns appropriate alt text for the avatar image.
+   */
+  getAvatarAltText(): string {
+    const userName = this.profileForm.value.userName || 'User';
+    return `${userName}'s profile picture`;
+  }
+
+  /**
+   * Handles image loading errors by falling back to the generated avatar.
+   */
+  onImageError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    const avatarText = this.userTextAvatar || '??';
+    img.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(avatarText)}&background=random&color=fff&size=128`;
+  }
+
   onSubmit(): void {
     if (this.profileForm.invalid) {
       this.errorMessage = 'Please fill out all required fields correctly.';
@@ -122,10 +165,19 @@ export class UserInformationComponent implements OnInit {
       dateOfBirth: this.profileForm.value.dateOfBirth ? new Date(this.profileForm.value.dateOfBirth) : undefined,
     };
 
+    console.info("Updating user profile with data:", updatedProfile);
+
     this.userService.updateUserProfile(updatedProfile).subscribe({
       next: () => {
         this.successMessage = 'Profile updated successfully!';
         this.isSubmitting = false;
+        console.info("Profile update completed successfully");
+
+        // Optionally reload the profile to get any server-side updates
+        // This ensures we have the latest data including any resolved URLs
+        setTimeout(() => {
+          this.loadUserProfile();
+        }, 1000);
       },
       error: (err) => {
         this.errorMessage = err.message || 'Failed to update profile. Please try again.';

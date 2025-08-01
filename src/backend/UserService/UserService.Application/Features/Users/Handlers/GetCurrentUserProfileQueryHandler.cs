@@ -7,6 +7,7 @@ using UserService.Application.Common.Models;
 using UserService.Application.Features.Users.DTOs;
 using UserService.Application.Features.Users.DTOs.Mappers;
 using UserService.Application.Features.Users.Queries;
+using UserService.Application.Services;
 using UserService.Domain.Entities;
 using UserService.Domain.Interfaces.Repositories;
 
@@ -15,12 +16,14 @@ namespace UserService.Application.Features.Users.Handlers
     public class GetCurrentUserProfileQueryHandler(
         UserManager<ApplicationUser> userManager,
         ILogger<GetCurrentUserProfileQueryHandler> logger,
-        IUserRepository userRepository) : IRequestHandler<GetCurrentUserProfileQuery, Result<UserProfileDto>>
+        IUserRepository userRepository,
+        IFileUrlResolver fileUrlResolver) : IRequestHandler<GetCurrentUserProfileQuery, Result<UserProfileDto>>
     {
         private readonly UserManager<ApplicationUser> _userManager = userManager;
 
         private readonly ILogger<GetCurrentUserProfileQueryHandler> _logger = logger;
         private readonly IUserRepository _userRepository = userRepository;
+        private readonly IFileUrlResolver _fileUrlResolver = fileUrlResolver;
 
         public async Task<Result<UserProfileDto>> Handle(GetCurrentUserProfileQuery request, CancellationToken cancellationToken)
         {
@@ -36,7 +39,7 @@ namespace UserService.Application.Features.Users.Handlers
                 return Result<UserProfileDto>.Failure("User profile not found.", "USER_PROFILE_NOT_FOUND");
             }
 
-            var userProfileDto = UserMapper.ToUserProfileDto(user);
+            var userProfileDto = await UserMapper.ToUserProfileDtoAsync(user, _fileUrlResolver);
 
             var roles = await _userManager.GetRolesAsync(user);
             userProfileDto!.Roles = [.. roles];

@@ -19,9 +19,9 @@ namespace UserService.Application.Events
         [JsonPropertyName("objectKey")]
         public string ObjectKey { get; set; } = string.Empty;
 
-        // FileStorageService likely uses "userId" not "ownerId"
-        [JsonPropertyName("userId")]
-        public Guid UserId { get; set; }
+        // FileStorageService publishes "ownerId" not "userId"
+        [JsonPropertyName("ownerId")]
+        public Guid OwnerId { get; set; }
 
         [JsonPropertyName("uploadedAt")]
         public DateTime UploadedAt { get; set; }
@@ -34,16 +34,30 @@ namespace UserService.Application.Events
 
         [JsonPropertyName("entityId")]
         public Guid EntityId { get; set; }
+
+        // Computed property for domain logic - maps OwnerId to UserId for business context
+        public Guid UserId => OwnerId;
     }
 
     /// <summary>
     /// Event to publish when user profile image is updated.
+    /// Uses file ID for proper abstraction instead of direct URLs.
     /// </summary>
     public class UserProfileImageUpdatedEvent
     {
         public Guid UserId { get; set; }
+        
+        // Use file ID for better abstraction (other services can resolve URLs via FileStorageService)
+        public Guid? ProfilePictureFileId { get; set; }
+        public Guid? PreviousProfilePictureFileId { get; set; }
+        
+        // Deprecated: Use ProfilePictureFileId instead for better abstraction
+        [Obsolete("Use ProfilePictureFileId instead. Direct URLs create tight coupling with storage implementation.")]
         public string ImageUrl { get; set; } = string.Empty;
+        
+        [Obsolete("Use PreviousProfilePictureFileId instead. Direct URLs create tight coupling with storage implementation.")]
         public string? PreviousImageUrl { get; set; }
+        
         public DateTime UpdatedAt { get; set; }
     }
 }

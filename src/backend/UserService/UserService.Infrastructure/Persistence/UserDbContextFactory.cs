@@ -1,8 +1,7 @@
-﻿using DotNetEnv;
-
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
+using Shared.Infrastructure.Configurations;
 using Shared.Infrastructure.Extensions;
 
 namespace UserService.Infrastructure.Persistence
@@ -12,17 +11,15 @@ namespace UserService.Infrastructure.Persistence
         public UserDbContext CreateDbContext(string[] args)
         {
             // Load .env file manually for design-time commands
-            var rootPath = Directory.GetParent(Directory.GetCurrentDirectory())!.FullName;
-            var envPath = Path.Combine(rootPath, ".env");
-            Env.Load(envPath);
+            EnvLoader.LoadEnvFromSolutionRoot();
 
             var connectionString = PostgresConnectionStringBuilder.BuildPostgresConnection(
-                Environment.GetEnvironmentVariable("POSTGRES_HOST")!,
-                Environment.GetEnvironmentVariable("POSTGRES_PORT")!,
-                Environment.GetEnvironmentVariable("POSTGRES_DATABASE")!,
-                Environment.GetEnvironmentVariable("POSTGRES_USER")!,
-                Environment.GetEnvironmentVariable("POSTGRES_PASSWORD")!
-            );
+              Environment.GetEnvironmentVariable("POSTGRES_HOST") ?? "localhost",
+              Environment.GetEnvironmentVariable("POSTGRES_PORT")!,
+              Environment.GetEnvironmentVariable("USER_DB_NAME")!,
+              Environment.GetEnvironmentVariable("POSTGRES_USER")!,
+              Environment.GetEnvironmentVariable("POSTGRES_PASSWORD")!
+          );
 
             if (string.IsNullOrWhiteSpace(connectionString))
                 throw new InvalidOperationException("DATABASE_CONNECTION_STRING is not set in environment variables or .env file.");

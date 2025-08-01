@@ -7,6 +7,7 @@ using FileStorageService.Domain.Interfaces;
 using FileStorageService.Domain.ValueObjects;
 
 using MediatR;
+using Microsoft.Extensions.Configuration;
 
 /// <summary>
 /// Handles file download: validates permissions, retrieves meta-data, generates secure URL, publishes event.
@@ -17,12 +18,14 @@ namespace FileStorageService.Application.Features.Files.Download
         IFileStorageService fileStorageService,
         IMetadataRepository metadataRepository,
         IEventPublisher eventPublisher,
-        IUserServiceClient userServiceClient) : IRequestHandler<DownloadFileQuery, FileResponseDto>
+        IUserServiceClient userServiceClient,
+        IConfiguration configuration) : IRequestHandler<DownloadFileQuery, FileResponseDto>
     {
         private readonly IFileStorageService _fileStorageService = fileStorageService;
         private readonly IMetadataRepository _metadataRepository = metadataRepository;
         private readonly IEventPublisher _eventPublisher = eventPublisher;
         private readonly IUserServiceClient _userServiceClient = userServiceClient;
+        private readonly IConfiguration _configuration = configuration;
 
         public async Task<FileResponseDto> Handle(DownloadFileQuery request, CancellationToken cancellationToken)
         {
@@ -34,14 +37,14 @@ namespace FileStorageService.Application.Features.Files.Download
             // Retrieve meta-data
             var metadataEntity = await _metadataRepository.GetByIdAsync(request.FileId, cancellationToken) ?? throw new FileStorageService.Domain.Exceptions.FileNotFoundException();
 
-            // Use ObjectKey from meta-data path
-            var objectKey = new ObjectKey(metadataEntity.Path);
-            var url = await _fileStorageService.GenerateSecureUrlAsync(objectKey, TimeSpan.FromMinutes(10), cancellationToken);
+            // Generate gateway-routed URL instead of direct MinIO URL
+            var gatewayBaseUrl = _configuration["ServiceUrls:ApiGateway"] ?? "http://localhost:5041";
+            var gatewayUrl = $"{gatewayBaseUrl}/api/files/{request.FileId}";
 
             await _eventPublisher.PublishAsync(new FileAccessedEvent(request.FileId, request.UserId, DateTime.UtcNow), cancellationToken);
 
             var metadata = FileMapper.ToModel(metadataEntity);
-            var response = FileMapper.ToFileResponseDto(metadata, url);
+            var response = FileMapper.ToFileResponseDto(metadata, gatewayUrl);
             return response;
         }
     }
