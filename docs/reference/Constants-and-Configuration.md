@@ -166,6 +166,107 @@ public static class ServicePorts
 }
 ```
 
+### **Port Mapping and Environment Variable Configuration**
+
+The LeadSheet E-commerce platform uses environment variables in `launchSettings.json` files to support flexible port configuration across different environments. This follows the double-indirection pattern for consistent deployment.
+
+#### **Development Port Mapping Table**
+
+| Service | Previous Port (Hardcoded) | Environment Variable | Development Port | Docker Port | HTTPS Port |
+|---------|---------------------------|---------------------|------------------|-------------|------------|
+| **ApiGateway** | `http://localhost:5041` | `${API_GATEWAY_URL}` | 5041 | 8000 | - |
+| **UserService** | `http://localhost:5134` + `https://localhost:5001` | `${USER_SERVICE_HTTP_PORT}` + `${USER_SERVICE_PORT}` | 5134 + 5001 | 5000 | 5001 (HTTPS) |
+| **FileStorageService** | `http://localhost:5240` | `${FILE_STORAGE_PORT}` | 5240 | 5004 | - |
+| **LeadService** | `http://localhost:5094` → `5085` | `${LEAD_SERVICE_PORT}` | 5085 | 5001 | - |
+| **OrderService** | `http://localhost:5141` → `5094` | `${ORDER_SERVICE_PORT}` | 5094 | 5003 | - |
+| **PaymentService** | `http://localhost:5085` → `5141` | `${PAYMENT_SERVICE_PORT}` | 5141 | 5002 | - |
+
+#### **Port Corrections Made**
+
+During the environment variable migration, several port misalignments were corrected:
+
+- **LeadService**: Fixed from incorrect port 5094 to correct port 5085
+- **OrderService**: Fixed from incorrect port 5141 to correct port 5094  
+- **PaymentService**: Fixed from incorrect port 5085 to correct port 5141
+
+#### **launchSettings.json Pattern**
+
+Services now use environment variable substitution in their launch configurations:
+
+```json
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "http": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:${SERVICE_PORT}",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}
+```
+
+#### **Environment Variable Sources**
+
+**Development (`.env.local`):**
+```bash
+API_GATEWAY_URL=http://localhost:5041
+USER_SERVICE_HTTP_PORT=5134
+USER_SERVICE_PORT=5001
+FILE_STORAGE_PORT=5240
+LEAD_SERVICE_PORT=5085
+ORDER_SERVICE_PORT=5094
+PAYMENT_SERVICE_PORT=5141
+```
+
+**Production (`.env`):**
+```bash
+API_GATEWAY_URL=http://localhost:8000
+USER_SERVICE_HTTP_PORT=5000
+USER_SERVICE_PORT=5000
+FILE_STORAGE_PORT=5004
+LEAD_SERVICE_PORT=5001
+ORDER_SERVICE_PORT=5003
+PAYMENT_SERVICE_PORT=5002
+```
+
+#### **Special Configuration: UserService Dual Ports**
+
+UserService is unique in requiring both HTTP and HTTPS endpoints for OpenIddict OAuth2 functionality:
+
+```json
+"applicationUrl": "http://localhost:${USER_SERVICE_HTTP_PORT};https://localhost:${USER_SERVICE_PORT};"
+```
+
+This supports:
+- HTTP endpoint (5134): Regular API operations
+- HTTPS endpoint (5001): OAuth2 `/connect/*` endpoints required by OpenIddict
+
+#### **Ocelot Gateway Integration**
+
+The API Gateway (Ocelot) routes include the OpenIddict `/connect/{everything}` route for OAuth2 flows:
+
+```json
+{
+  "DownstreamPathTemplate": "/connect/{everything}",
+  "DownstreamScheme": "https",
+  "DownstreamHostAndPorts": [
+    {
+      "Host": "${USER_SERVICE_HOST}",
+      "Port": "${USER_SERVICE_PORT}"
+    }
+  ],
+  "UpstreamPathTemplate": "/connect/{everything}",
+  "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "OPTIONS" ]
+}
+```
+
+This ensures OAuth2 authentication flows work correctly across all environments.
+
 ## 📨 **Event Constants and Patterns**
 
 ### **RabbitMQ Configuration**

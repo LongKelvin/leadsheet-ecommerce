@@ -1,6 +1,6 @@
 export const environment = {
   production: true,
-  // Production: ALL requests through API Gateway
+  // Production: ALL requests through API Gateway (no port, behind load balancer)
   apiUrl: 'https://api.leadsheet.com/api',
   frontendUrl: 'https://app.leadsheet.com',
   // Gateway endpoints for all services

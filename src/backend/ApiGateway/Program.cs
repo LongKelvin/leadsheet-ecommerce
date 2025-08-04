@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
 using Shared.Infrastructure.Configurations;
+using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,7 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 EnvLoader.LoadEnvFromSolutionRoot();
 builder.Configuration.AddEnvironmentVariables();
 
-// Add Ocelot configuration based on environment
+// Add Ocelot configuration based on environment with environment variable resolution
 var environment = builder.Environment.EnvironmentName;
 var isDockerEnvironment = Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true" ||
                           Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Docker";
@@ -31,7 +32,19 @@ else
 }
 
 Log.Information("Using Ocelot configuration file: {ConfigFile}", ocelotConfigFile);
-builder.Configuration.AddJsonFile(ocelotConfigFile, optional: false, reloadOnChange: true);
+
+// Load and resolve environment variables in Ocelot configuration
+var ocelotConfigPath = Path.Combine(builder.Environment.ContentRootPath, ocelotConfigFile);
+var ocelotConfigContent = await File.ReadAllTextAsync(ocelotConfigPath);
+
+// Resolve environment variables in the configuration
+ocelotConfigContent = ResolveEnvironmentVariables(ocelotConfigContent, builder.Configuration);
+
+// Create a temporary file with resolved configuration
+var tempConfigPath = Path.Combine(Path.GetTempPath(), $"ocelot-resolved-{Guid.NewGuid()}.json");
+await File.WriteAllTextAsync(tempConfigPath, ocelotConfigContent);
+
+builder.Configuration.AddJsonFile(tempConfigPath, optional: false, reloadOnChange: false);
 
 // Configure Serilog for logging from appsettings.json
 builder.Host.UseSerilog((ctx, lc) => lc.ReadFrom.Configuration(ctx.Configuration));
@@ -107,7 +120,52 @@ app.MapGet("/health", () => Results.Ok(new { Status = "Healthy", Service = "ApiG
 
 await app.UseOcelot();
 
+// Clean up temporary configuration file
+try
+{
+    if (File.Exists(tempConfigPath))
+        File.Delete(tempConfigPath);
+}
+catch (Exception ex)
+{
+    Log.Warning(ex, "Failed to delete temporary configuration file: {TempConfigPath}", tempConfigPath);
+}
+
 app.Run();
+
+static string ResolveEnvironmentVariables(string configContent, IConfiguration configuration)
+{
+    // Find all ${VAR} patterns and replace them with actual environment variable values
+    var pattern = @"\$\{([^}]+)\}";
+    return System.Text.RegularExpressions.Regex.Replace(configContent, pattern, match =>
+    {
+        var varName = match.Groups[1].Value;
+        var value = configuration[varName];
+        
+        if (string.IsNullOrEmpty(value))
+        {
+            Log.Warning("Environment variable {VarName} not found, using fallback", varName);
+            // Provide fallback values for development
+            return varName switch
+            {
+                "USER_SERVICE_HOST" => "localhost",
+                "USER_SERVICE_PORT" => "5001",
+                "FILE_STORAGE_HOST" => "localhost", 
+                "FILE_STORAGE_PORT" => "5240",
+                "LEAD_SERVICE_HOST" => "localhost",
+                "LEAD_SERVICE_PORT" => "5085",
+                "ORDER_SERVICE_HOST" => "localhost",
+                "ORDER_SERVICE_PORT" => "5094",
+                "PAYMENT_SERVICE_HOST" => "localhost",
+                "PAYMENT_SERVICE_PORT" => "5141",
+                _ => match.Value // Keep original if no fallback
+            };
+        }
+        
+        Log.Information("Resolved {VarName} = {Value}", varName, value);
+        return value;
+    });
+}
 
 static string DetermineUserServiceUrl()
 {

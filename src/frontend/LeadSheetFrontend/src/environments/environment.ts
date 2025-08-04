@@ -1,6 +1,6 @@
 export const environment = {
   production: false,
-  // ALL requests go through API Gateway - no direct service calls
+  // Development: ALL requests go through API Gateway on port 5041
   apiUrl: 'http://localhost:5041/api',
   frontendUrl: 'http://localhost:4200',
   // Gateway endpoints for all services

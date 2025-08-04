@@ -17,6 +17,10 @@ var builder = WebApplication.CreateBuilder(args);
 EnvLoader.LoadEnvFromSolutionRoot();
 builder.Configuration.AddEnvironmentVariables();
 
+// Configure URLs based on environment variables
+var fileStoragePort = Environment.GetEnvironmentVariable("FILE_STORAGE_PORT") ?? "5240";
+builder.WebHost.UseUrls($"http://localhost:{fileStoragePort}");
+
 // Logging - Configure Serilog early
 Log.Logger = new LoggerConfiguration()
     .ReadFrom.Configuration(builder.Configuration)

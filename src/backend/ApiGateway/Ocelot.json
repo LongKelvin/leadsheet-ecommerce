@@ -1,82 +1,121 @@
 {
   "Routes": [
     {
+      "DownstreamPathTemplate": "/connect/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${USER_SERVICE_HOST}",
+          "Port": "${USER_SERVICE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/connect/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "OPTIONS" ],
+      "RateLimitOptions": {
+        "ClientWhitelist": [],
+        "EnableRateLimiting": true,
+        "Period": "1m",
+        "PeriodTimespan": 60,
+        "Limit": 20
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/api/auth/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${USER_SERVICE_HOST}",
+          "Port": "${USER_SERVICE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/auth/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
+      "RateLimitOptions": { /* ... */ }
+    },
+    {
       "DownstreamPathTemplate": "/api/users/{everything}",
-      "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "userservice", "Port": 80 }],
-      "UpstreamPathTemplate": "/users/{everything}",
-      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ]
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${USER_SERVICE_HOST}",
+          "Port": "${USER_SERVICE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/users/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
+      "AuthenticationOptions": { /* ... */ },
+      "AddHeadersToRequest": { /* ... */ },
+      "RateLimitOptions": { /* ... */ }
     },
     {
       "DownstreamPathTemplate": "/api/files/{everything}",
-      "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "filestorageservice", "Port": 80 }],
-      "UpstreamPathTemplate": "/files/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${FILE_STORAGE_HOST}",
+          "Port": "${FILE_STORAGE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/files/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
-      "AuthenticationOptions": {
-        "AuthenticationProviderKey": "Bearer",
-        "AllowedScopes": []
-      },
-      "AddHeadersToRequest": {
-        "X-User-Id": "Claims[sub]",
-        "X-User-Email": "Claims[email]",
-        "X-User-Name": "Claims[name]",
-        "X-User-Roles": "Claims[role]"
-      }
+      "AuthenticationOptions": { /* ... */ },
+      "AddHeadersToRequest": { /* ... */ },
+      "RateLimitOptions": { /* ... */ }
     },
     {
-      "DownstreamPathTemplate": "/api/leadsheet/{everything}",
-      "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "leadsheetservice", "Port": 80 }],
-      "UpstreamPathTemplate": "/leadsheet/{everything}",
+      "DownstreamPathTemplate": "/api/leadsheets/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${LEAD_SERVICE_HOST}",
+          "Port": "${LEAD_SERVICE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/leadsheets/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
-      "AuthenticationOptions": {
-        "AuthenticationProviderKey": "Bearer",
-        "AllowedScopes": []
-      },
-      "AddHeadersToRequest": {
-        "X-User-Id": "Claims[sub]",
-        "X-User-Email": "Claims[email]",
-        "X-User-Name": "Claims[name]",
-        "X-User-Roles": "Claims[role]"
-      }
+      "AuthenticationOptions": { /* ... */ },
+      "AddHeadersToRequest": { /* ... */ },
+      "RateLimitOptions": { /* ... */ }
     },
     {
-      "DownstreamPathTemplate": "/api/payment/{everything}",
-      "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "paymentservice", "Port": 80 }],
-      "UpstreamPathTemplate": "/payment/{everything}",
+      "DownstreamPathTemplate": "/api/orders/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${ORDER_SERVICE_HOST}",
+          "Port": "${ORDER_SERVICE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/orders/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
-      "AuthenticationOptions": {
-        "AuthenticationProviderKey": "Bearer",
-        "AllowedScopes": []
-      },
-      "AddHeadersToRequest": {
-        "X-User-Id": "Claims[sub]",
-        "X-User-Email": "Claims[email]",
-        "X-User-Name": "Claims[name]",
-        "X-User-Roles": "Claims[role]"
-      }
+      "AuthenticationOptions": { /* ... */ },
+      "AddHeadersToRequest": { /* ... */ },
+      "RateLimitOptions": { /* ... */ }
     },
     {
-      "DownstreamPathTemplate": "/api/order/{everything}",
-      "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "orderservice", "Port": 80 }],
-      "UpstreamPathTemplate": "/order/{everything}",
+      "DownstreamPathTemplate": "/api/payments/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${PAYMENT_SERVICE_HOST}",
+          "Port": "${PAYMENT_SERVICE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/payments/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
-      "AuthenticationOptions": {
-        "AuthenticationProviderKey": "Bearer",
-        "AllowedScopes": []
-      },
-      "AddHeadersToRequest": {
-        "X-User-Id": "Claims[sub]",
-        "X-User-Email": "Claims[email]",
-        "X-User-Name": "Claims[name]",
-        "X-User-Roles": "Claims[role]"
-      }
+      "AuthenticationOptions": { /* ... */ },
+      "AddHeadersToRequest": { /* ... */ },
+      "RateLimitOptions": { /* ... */ }
     }
   ],
   "GlobalConfiguration": {
-    "BaseUrl": "http://localhost:8000"
+    "BaseUrl": "{API_GATEWAY_URL}",
+    "RateLimitOptions": { /* ... */ },
+    "HttpHandlerOptions": {
+      "AllowAutoRedirect": false,
+      "UseCookieContainer": false,
+      "UseTracing": true, // Enable for production observability
+      "IgnoreSSLErrors": false // Enforce SSL validation
+    }
   }
 }

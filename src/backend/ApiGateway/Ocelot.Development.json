@@ -1,9 +1,33 @@
 {
   "Routes": [
     {
+      "DownstreamPathTemplate": "/connect/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${USER_SERVICE_HOST}",
+          "Port": "${USER_SERVICE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/connect/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "OPTIONS" ],
+      "RateLimitOptions": {
+        "ClientWhitelist": [],
+        "EnableRateLimiting": true,
+        "Period": "1m",
+        "PeriodTimespan": 60,
+        "Limit": 20
+      }
+    },
+    {
       "DownstreamPathTemplate": "/api/auth/{everything}",
       "DownstreamScheme": "https",
-      "DownstreamHostAndPorts": [{ "Host": "localhost", "Port": 5134 }],
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${USER_SERVICE_HOST}",
+          "Port": "${USER_SERVICE_PORT}"
+        }
+      ],
       "UpstreamPathTemplate": "/api/auth/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
       "RateLimitOptions": {
@@ -17,7 +41,12 @@
     {
       "DownstreamPathTemplate": "/api/users/{everything}",
       "DownstreamScheme": "https",
-      "DownstreamHostAndPorts": [{ "Host": "localhost", "Port": 5134 }],
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${USER_SERVICE_HOST}",
+          "Port": "${USER_SERVICE_PORT}"
+        }
+      ],
       "UpstreamPathTemplate": "/api/users/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
       "AuthenticationOptions": {
@@ -40,8 +69,13 @@
     },
     {
       "DownstreamPathTemplate": "/api/files/{everything}",
-      "DownstreamScheme": "https",
-      "DownstreamHostAndPorts": [{ "Host": "localhost", "Port": 5240 }],
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${FILE_STORAGE_HOST}",
+          "Port": "${FILE_STORAGE_PORT}"
+        }
+      ],
       "UpstreamPathTemplate": "/api/files/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
       "AuthenticationOptions": {
@@ -65,7 +99,12 @@
     {
       "DownstreamPathTemplate": "/api/leadsheets/{everything}",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "localhost", "Port": 5085 }],
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${LEAD_SERVICE_HOST}",
+          "Port": "${LEAD_SERVICE_PORT}"
+        }
+      ],
       "UpstreamPathTemplate": "/api/leadsheets/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
       "AuthenticationOptions": {
@@ -87,33 +126,14 @@
       }
     },
     {
-      "DownstreamPathTemplate": "/api/payments/{everything}",
-      "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "localhost", "Port": 5141 }],
-      "UpstreamPathTemplate": "/api/payments/{everything}",
-      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
-      "AuthenticationOptions": {
-        "AuthenticationProviderKey": "Bearer",
-        "AllowedScopes": []
-      },
-      "AddHeadersToRequest": {
-        "X-User-Id": "Claims[sub]",
-        "X-User-Email": "Claims[email]",
-        "X-User-Name": "Claims[name]",
-        "X-User-Roles": "Claims[role]"
-      },
-      "RateLimitOptions": {
-        "ClientWhitelist": [],
-        "EnableRateLimiting": true,
-        "Period": "1m",
-        "PeriodTimespan": 60,
-        "Limit": 30
-      }
-    },
-    {
       "DownstreamPathTemplate": "/api/orders/{everything}",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "localhost", "Port": 5094 }],
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${ORDER_SERVICE_HOST}",
+          "Port": "${ORDER_SERVICE_PORT}"
+        }
+      ],
       "UpstreamPathTemplate": "/api/orders/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
       "AuthenticationOptions": {
@@ -133,10 +153,39 @@
         "PeriodTimespan": 60,
         "Limit": 50
       }
+    },
+    {
+      "DownstreamPathTemplate": "/api/payments/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${PAYMENT_SERVICE_HOST}",
+          "Port": "${PAYMENT_SERVICE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/payments/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": []
+      },
+      "AddHeadersToRequest": {
+        "X-User-Id": "Claims[sub]",
+        "X-User-Email": "Claims[email]",
+        "X-User-Name": "Claims[name]",
+        "X-User-Roles": "Claims[role]"
+      },
+      "RateLimitOptions": {
+        "ClientWhitelist": [],
+        "EnableRateLimiting": true,
+        "Period": "1m",
+        "PeriodTimespan": 60,
+        "Limit": 30
+      }
     }
   ],
   "GlobalConfiguration": {
-    "BaseUrl": "http://localhost:5041",
+    "BaseUrl": "${API_GATEWAY_URL}",
     "RateLimitOptions": {
       "QuotaExceededMessage": "Rate limit exceeded. Please try again later.",
       "HttpStatusCode": 429,

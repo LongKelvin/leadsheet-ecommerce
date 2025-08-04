@@ -2,7 +2,7 @@ export const environment = {
   production: false,
 
   // 🚀 GATEWAY-FIRST ARCHITECTURE
-  // ALL frontend requests go through API Gateway - no direct service calls
+  // Development: ALL frontend requests go through API Gateway on port 5041
   apiUrl: 'http://localhost:5041/api',
   frontendUrl: 'http://localhost:4200',
 
@@ -70,7 +70,7 @@ export const environment = {
 
   // Internal service ports (for reference - NOT used by frontend)
   internalServices: {
-    userService: 5134,
+    userService: 5134,        // HTTP port (HTTPS: 5001)
     fileStorageService: 5240,
     leadService: 5085,
     paymentService: 5141,

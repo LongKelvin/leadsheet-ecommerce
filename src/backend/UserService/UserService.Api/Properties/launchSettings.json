@@ -6,7 +6,7 @@
         "ASPNETCORE_ENVIRONMENT": "Development"
       },
       "dotnetRunMessages": true,
-      "applicationUrl": "http://localhost:5134;https://localhost:5001;"
+      "applicationUrl": "http://localhost:${USER_SERVICE_HTTP_PORT};https://localhost:${USER_SERVICE_PORT};"
     },
     "IIS Express": {
       "commandName": "IISExpress",
