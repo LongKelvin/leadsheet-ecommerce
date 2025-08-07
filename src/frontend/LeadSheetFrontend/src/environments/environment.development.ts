@@ -3,7 +3,8 @@ export const environment = {
 
   // 🚀 GATEWAY-FIRST ARCHITECTURE
   // Development: ALL frontend requests go through API Gateway on port 5041
-  apiUrl: 'http://localhost:5041/api',
+  gatewayUrl: 'http://localhost:5041',        // Base gateway URL for generated API clients
+  apiUrl: 'http://localhost:5041',            // Base URL for manual HTTP calls (paths include /api)
   frontendUrl: 'http://localhost:4200',
 
   // Service endpoints through gateway

@@ -12,6 +12,8 @@ var builder = WebApplication.CreateBuilder(args);
 EnvLoader.LoadEnvFromSolutionRoot();
 builder.Configuration.AddEnvironmentVariables();
 
+
+
 // Add Ocelot configuration based on environment with environment variable resolution
 var environment = builder.Environment.EnvironmentName;
 var isDockerEnvironment = Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true" ||
