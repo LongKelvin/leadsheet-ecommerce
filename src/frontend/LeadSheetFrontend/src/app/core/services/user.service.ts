@@ -81,19 +81,63 @@ export class UserService {
   }
 
   /**
-   * Uploads a profile picture and returns the URL.
+   * Uploads a profile picture using the FileStorageService via API Gateway.
+   * This follows the LeadSheet E-commerce microservices pattern.
+   * @param file The image file to upload.
+   * @returns Observable<{fileId: string, downloadUrl: string}> with the uploaded image details.
+   */
+  uploadProfilePicture(file: File): Observable<{fileId: string, downloadUrl: string}> {
+    const user = this.authService.currentUser();
+    if (!user?.id) {
+      return throwError(() => new Error('No authenticated user found.'));
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('userId', user.id);
+    formData.append('purpose', 'avatar');
+    formData.append('entityType', 'user');
+    formData.append('entityId', user.id);
+
+    return this.http.post<any>('/api/files/upload', formData).pipe(
+      map((response) => {
+        if (!response.isSuccess) {
+          throw new Error(response.message || 'Upload failed');
+        }
+        return {
+          fileId: response.data.fileId,
+          downloadUrl: response.data.downloadUrl
+        };
+      }),
+      catchError((error) => {
+        console.error('Error uploading profile picture:', error);
+        const errorMsg = error.error?.message || error.message || 'Failed to upload profile picture. Please try again.';
+        return throwError(() => new Error(errorMsg));
+      })
+    );
+  }
+
+  /**
+   * Uploads a profile picture and updates the user profile with the new image.
+   * This is a convenience method that combines upload + profile update.
    * @param file The image file to upload.
    * @returns Observable<string> with the uploaded image URL.
    */
-  uploadProfilePicture(file: File): Observable<string> {
-    const formData = new FormData();
-    formData.append('file', file);
-
-    return this.http.post<{ url: string }>('/api/user/upload-profile-picture', formData).pipe(
-      map((response) => response.url),
+  uploadAndUpdateProfilePicture(file: File): Observable<string> {
+    return this.uploadProfilePicture(file).pipe(
+      switchMap((uploadResult) => {
+        // Update user profile with the new profile picture URL
+        const updateData: Partial<UserProfileDto> = {
+          profilePictureUrl: uploadResult.downloadUrl
+        };
+        
+        return this.updateUserProfile(updateData).pipe(
+          map(() => uploadResult.downloadUrl)
+        );
+      }),
       catchError((error) => {
-        console.error('Error uploading profile picture:', error);
-        return throwError(() => new Error('Failed to upload profile picture. Please try again.'));
+        console.error('Error uploading and updating profile picture:', error);
+        return throwError(() => new Error('Failed to upload and update profile picture. Please try again.'));
       })
     );
   }

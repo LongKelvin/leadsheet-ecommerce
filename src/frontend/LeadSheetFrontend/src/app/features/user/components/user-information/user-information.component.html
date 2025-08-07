@@ -14,10 +14,17 @@
           (error)="onImageError($event)"
         />
 
-        <label class="file-upload-label">
-          Upload New Picture
-          <input type="file" accept="image/*" (change)="onFileChange($event)" hidden>
-        </label>
+        <div class="avatar-buttons">
+          <button type="button" class="file-upload-label" (click)="openUploadDialog()">
+            📷 Change Picture
+          </button>
+          
+          <!-- Hidden file input for fallback support -->
+          <label class="file-upload-label-alt">
+            Or Browse Files
+            <input type="file" accept="image/*" (change)="onFileChange($event)" hidden>
+          </label>
+        </div>
       </div>
 
       <!-- Form Fields -->
@@ -172,3 +179,17 @@
     </form>
   </div>
 </div>
+
+<!-- File Upload Dialog -->
+<app-file-upload-dialog
+  [isOpen]="isUploadDialogOpen"
+  [isUploading]="isUploadingFile"
+  [uploadProgress]="uploadProgress"
+  title="Upload Profile Picture"
+  acceptedFormats="PNG, JPG, JPEG, WebP"
+  acceptedMimeTypes="image/*"
+  [maxSizeMB]="5"
+  (fileSelected)="onFileSelectedFromDialog($event)"
+  (uploadConfirmed)="onUploadConfirmed($event)"
+  (dialogClosed)="closeUploadDialog()"
+></app-file-upload-dialog>

@@ -8,13 +8,14 @@ import { UserService } from '../../../../core/services/user.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { UserProfileDto } from '../../../../api/user-client';
 import { generateUserAvatarTextByUserName } from '../../../../shared/utils/user.utils';
+import { FileUploadDialogComponent, FileUploadResult } from '../../../../shared/components/file-upload-dialog/file-upload-dialog.component';
 
 @Component({
   selector: 'app-user-information',
   standalone: true,
   templateUrl: './user-information.component.html',
   styleUrls: ['./user-information.component.css'],
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, FileUploadDialogComponent],
 })
 export class UserInformationComponent implements OnInit {
   user: Signal<AuthUser | null>;
@@ -29,6 +30,11 @@ export class UserInformationComponent implements OnInit {
   errorMessage: string | null = null;
   successMessage: string | null = null;
   isSubmitting = false;
+
+  // File upload dialog state
+  isUploadDialogOpen = false;
+  isUploadingFile = false;
+  uploadProgress = 0;
 
   // Text to display in generated avatar when no profile picture is available
   userTextAvatar: string = "N/A"
@@ -105,17 +111,85 @@ export class UserInformationComponent implements OnInit {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files.length > 0) {
       const file = input.files[0];
-      this.userService.uploadProfilePicture(file).subscribe({
-        next: (url) => {
-          this.profilePicturePreview = url;
-          this.profileForm.patchValue({ profilePictureUrl: url });
-        },
-        error: (err) => {
-          this.errorMessage = err.message || 'Failed to upload profile picture.';
-          console.error('Upload error:', err);
-        },
-      });
+      this.uploadProfilePicture(file);
     }
+  }
+
+  /**
+   * Opens the file upload dialog for profile picture upload
+   */
+  openUploadDialog(): void {
+    this.isUploadDialogOpen = true;
+  }
+
+  /**
+   * Closes the file upload dialog
+   */
+  closeUploadDialog(): void {
+    this.isUploadDialogOpen = false;
+    this.isUploadingFile = false;
+    this.uploadProgress = 0;
+  }
+
+  /**
+   * Handles file selection from the upload dialog
+   */
+  onFileSelectedFromDialog(result: FileUploadResult): void {
+    // File is selected, preview is handled by the dialog
+    console.log('File selected:', result.file.name);
+  }
+
+  /**
+   * Handles upload confirmation from the dialog
+   */
+  onUploadConfirmed(result: FileUploadResult): void {
+    this.isUploadingFile = true;
+    this.uploadProgress = 0;
+    this.uploadProfilePicture(result.file);
+  }
+
+  /**
+   * Uploads a profile picture file
+   */
+  private uploadProfilePicture(file: File): void {
+    this.errorMessage = null;
+    this.successMessage = null;
+
+    // Simulate upload progress (in a real scenario, you might get this from the HTTP upload progress)
+    const progressInterval = setInterval(() => {
+      if (this.uploadProgress < 90) {
+        this.uploadProgress += Math.random() * 20;
+      }
+    }, 200);
+
+    this.userService.uploadAndUpdateProfilePicture(file).subscribe({
+      next: (downloadUrl) => {
+        clearInterval(progressInterval);
+        this.uploadProgress = 100;
+        
+        // Update the preview with the new image
+        this.profilePicturePreview = downloadUrl;
+        this.profileForm.patchValue({ profilePictureUrl: downloadUrl });
+        
+        // Close dialog and show success message
+        setTimeout(() => {
+          this.closeUploadDialog();
+          this.successMessage = 'Profile picture updated successfully!';
+          
+          // Clear success message after 3 seconds
+          setTimeout(() => {
+            this.successMessage = null;
+          }, 3000);
+        }, 500);
+      },
+      error: (err) => {
+        clearInterval(progressInterval);
+        this.isUploadingFile = false;
+        this.uploadProgress = 0;
+        this.errorMessage = err.message || 'Failed to upload profile picture.';
+        console.error('Upload error:', err);
+      },
+    });
   }
 
   /**

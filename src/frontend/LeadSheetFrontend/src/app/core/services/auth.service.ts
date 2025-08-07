@@ -972,7 +972,18 @@ export class AuthService {
   }
 
   getToken(): string | null {
-    return this._authState().token || this.getStoredToken();
+    const stateToken = this._authState().token;
+    const storedToken = this.getStoredToken();
+    const finalToken = stateToken || storedToken;
+    
+    console.log('🔍 AuthService.getToken() debug:');
+    console.log('  - State token:', stateToken ? 'EXISTS' : 'NULL');
+    console.log('  - Stored token:', storedToken ? 'EXISTS' : 'NULL');
+    console.log('  - Final token:', finalToken ? 'EXISTS' : 'NULL');
+    console.log('  - Is authenticated:', this.isAuthenticated());
+    console.log('  - Current user:', this.currentUser());
+    
+    return finalToken;
   }
 
   hasValidToken(): boolean {

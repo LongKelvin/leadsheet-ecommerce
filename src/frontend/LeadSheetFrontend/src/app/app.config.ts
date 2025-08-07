@@ -6,16 +6,17 @@ import { provideClientHydration, withEventReplay } from '@angular/platform-brows
 import { AuthApiClient, API_BASE_URL as AUTH_API_BASE_URL } from './api/auth-client';
 import { UserApiClient, API_BASE_URL as USER_API_BASE_URL } from './api/user-client';
 
-import { provideHttpClient, withFetch } from '@angular/common/http';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { ReactiveFormsModule } from '@angular/forms';
 import { environment } from '../environments/environment';
+import { authInterceptor } from './core/interceptors/auth.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     provideClientHydration(withEventReplay()),
-    provideHttpClient(withFetch()),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     importProvidersFrom(ReactiveFormsModule),
 
     // Configure API clients to use Gateway URLs
