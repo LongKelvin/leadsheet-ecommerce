@@ -59,26 +59,36 @@ namespace UserService.Infrastructure.OpenIddict
                     
                     if (environment == "Development" || isLinux || isDocker)
                     {
-                        // Use development certificates for:
-                        // - Development environment
-                        // - Linux/Unix systems (including Docker containers)
-                        // - Any container environment
-                        options.AddDevelopmentEncryptionCertificate()
-                            .AddDevelopmentSigningCertificate();
+                        // Use signing certificate for JWT tokens
+                        options.AddDevelopmentSigningCertificate();
+                        
+                        // Add ephemeral encryption key to satisfy OpenIddict requirements
+                        // but configure to issue JWT tokens instead of encrypted JWE tokens
+                        options.AddEphemeralEncryptionKey();
+                        
+                        // Disable encryption for access tokens to ensure JWT format
+                        options.DisableAccessTokenEncryption();
                     }
                     else
                     {
                         // Production Windows environment - use certificate store
                         try
                         {
-                            options.AddEncryptionCertificate(GetCertificate(configuration["Certificates:Encryption"]!));
+                            // Add signing certificate for JWT tokens
                             options.AddSigningCertificate(GetCertificate(configuration["Certificates:Signing"]!));
+                            
+                            // Add ephemeral encryption key to satisfy OpenIddict requirements
+                            options.AddEphemeralEncryptionKey();
+                            
+                            // Disable encryption for access tokens to ensure JWT format
+                            options.DisableAccessTokenEncryption();
                         }
                         catch (Exception ex) when (ex is CryptographicException || ex is InvalidOperationException)
                         {
-                            // Fallback to development certificates if store access fails
-                            options.AddDevelopmentEncryptionCertificate()
-                                .AddDevelopmentSigningCertificate();
+                            // Fallback to development configuration
+                            options.AddDevelopmentSigningCertificate();
+                            options.AddEphemeralEncryptionKey();
+                            options.DisableAccessTokenEncryption();
                         }
                     }
 

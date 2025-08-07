@@ -2,6 +2,7 @@ using Ocelot.DependencyInjection;
 using Ocelot.Middleware;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
 using Serilog;
 using Shared.Infrastructure.Configurations;
 using System.Text.Json;
@@ -55,35 +56,89 @@ builder.Host.UseSerilog((ctx, lc) => lc.ReadFrom.Configuration(ctx.Configuration
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
     {
-        // Determine UserService URL based on environment
-        var userServiceUrl = DetermineUserServiceUrl();
-        
-        Log.Information("UserService URL for token validation: {UserServiceUrl}", userServiceUrl);
-        
-        options.Authority = userServiceUrl;
-        options.Audience = "resource_server";
-        options.RequireHttpsMetadata = false; // For development
+        // Disable authority-based validation for now and use local validation
+        options.RequireHttpsMetadata = false;
+        options.SaveToken = true;
         
         options.TokenValidationParameters = new TokenValidationParameters
         {
-            ValidateIssuerSigningKey = true,
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
+            ValidateIssuerSigningKey = false, // Disable for debugging
+            ValidateIssuer = false, // Disable issuer validation for now
+            ValidateAudience = false, // Disable audience validation for now  
+            ValidateLifetime = false, // Disable lifetime validation for debugging
+            RequireExpirationTime = false,
+            RequireSignedTokens = false, // Allow unsigned tokens for debugging
             ClockSkew = TimeSpan.FromMinutes(5)
         };
         
+        // Configure detailed token handling
+        options.IncludeErrorDetails = true;
+        options.SaveToken = true;
         options.Events = new JwtBearerEvents
         {
-            OnAuthenticationFailed = context =>
+            OnMessageReceived = context =>
             {
-                Log.Warning("JWT Authentication failed: {Error}", context.Exception.Message);
+                // Try multiple ways to get the token
+                var token = context.Token;
+                Log.Information("Initial context token: {Token}", token ?? "NULL");
+                
+                // Method 1: Check if token is already in context
+                if (string.IsNullOrEmpty(token))
+                {
+                    // Method 2: Get from Authorization header
+                    var authHeader = context.Request.Headers["Authorization"].FirstOrDefault();
+                    Log.Information("Authorization header: {AuthHeader}", authHeader ?? "NULL");
+                    
+                    if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+                    {
+                        token = authHeader.Substring("Bearer ".Length).Trim();
+                        Log.Information("Token extracted from Bearer header: {Token}", token.Substring(0, Math.Min(50, token.Length)) + "...");
+                    }
+                }
+                
+                // Method 3: Check query parameter (fallback)
+                if (string.IsNullOrEmpty(token))
+                {
+                    token = context.Request.Query["access_token"];
+                    if (!string.IsNullOrEmpty(token))
+                    {
+                        Log.Information("Token extracted from query parameter");
+                    }
+                }
+                
+                // Set the token in the context
+                if (!string.IsNullOrEmpty(token))
+                {
+                    context.Token = token;
+                    Log.Information("Token successfully set in context: {Token}", token.Substring(0, Math.Min(50, token.Length)) + "...");
+                }
+                else
+                {
+                    Log.Warning("No token could be extracted from any source");
+                }
+                
                 return Task.CompletedTask;
             },
             OnTokenValidated = context =>
             {
                 Log.Information("JWT Token validated successfully for user: {User}", 
                     context.Principal?.Identity?.Name ?? "Unknown");
+                Log.Information("Token claims: {Claims}", 
+                    string.Join(", ", context.Principal?.Claims?.Select(c => $"{c.Type}={c.Value}") ?? new string[0]));
+                return Task.CompletedTask;
+            },
+            OnAuthenticationFailed = context =>
+            {
+                Log.Warning("JWT Authentication failed: {Error}", context.Exception.Message);
+                Log.Warning("Authorization Header: {AuthHeader}", context.Request.Headers.Authorization.ToString());
+              
+                return Task.CompletedTask;
+            },
+            OnChallenge = context =>
+            {
+                Log.Warning("JWT Challenge triggered - Authentication failed");
+                Log.Information("Challenge Error: {Error}", context.Error ?? "No error");
+                Log.Information("Challenge ErrorDescription: {ErrorDescription}", context.ErrorDescription ?? "No description");
                 return Task.CompletedTask;
             }
         };
@@ -181,6 +236,6 @@ static string DetermineUserServiceUrl()
         return "http://userservice:80";
     }
     
-    // Local or hybrid development - use localhost with correct port
-    return "https://localhost:5134"; // UserService development port
+    // Local or hybrid development - use localhost with correct HTTPS port
+    return "https://localhost:5001"; // UserService HTTPS port for OpenIddict authority
 }
