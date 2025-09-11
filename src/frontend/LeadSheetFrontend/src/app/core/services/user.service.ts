@@ -5,6 +5,7 @@ import { HttpClient } from '@angular/common/http';
 import { UpdateUserProfileCommand, UserApiClient, UserProfileDto } from '../../api/user-client';
 import { AuthService } from './auth.service';
 import { AuthUser } from '../models/auth.models';
+import { environment } from '../../../environments/environment';
 
 
 
@@ -99,7 +100,7 @@ export class UserService {
     formData.append('entityType', 'user');
     formData.append('entityId', user.id);
 
-    return this.http.post<any>('/api/files/upload', formData).pipe(
+    return this.http.post<any>(`${environment.apiUrl}/api/files/upload`, formData).pipe(
       map((response) => {
         if (!response.isSuccess) {
           throw new Error(response.message || 'Upload failed');

@@ -14,15 +14,28 @@ namespace FileStorageService.Infrastructure.Storage.MinIO;
 public class MinioFileStorageService : IFileStorageService
 {
     private readonly IMinioClient _minioClient;
-    private readonly string _bucketName = string.Empty;
+    private readonly string _bucketName;
     private readonly ILogger<MinioFileStorageService> _logger;
 
     public MinioFileStorageService(IMinioClient minioClient, ILogger<MinioFileStorageService> logger, IConfiguration config)
     {
         _minioClient = minioClient;
-        _bucketName = config[config["Storage:Bucket"]!] ?? Environment.GetEnvironmentVariable("FILE_STORAGE_BUCKET")!;
-
         _logger = logger;
+        
+        // Use the double-indirection pattern: get env key from config, then get actual value from environment
+        var bucketEnvKey = config["Storage:Bucket"];
+        if (string.IsNullOrEmpty(bucketEnvKey))
+        {
+            throw new InvalidOperationException("Storage:Bucket configuration key is missing in appsettings.json");
+        }
+        
+        _bucketName = Environment.GetEnvironmentVariable(bucketEnvKey);
+        if (string.IsNullOrEmpty(_bucketName))
+        {
+            throw new InvalidOperationException($"Environment variable '{bucketEnvKey}' is not set or is empty. Please ensure the {bucketEnvKey} environment variable contains the bucket name.");
+        }
+        
+        _logger.LogInformation("MinIO bucket name resolved: {BucketName} from environment variable {EnvKey}", _bucketName, bucketEnvKey);
 
         EnsureBucketExistsAsync().GetAwaiter().GetResult(); // or move to startup
     }

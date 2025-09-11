@@ -23,13 +23,47 @@ public static class StorageServiceExtensions
 
     private static StorageConfiguration ExtractStorageConfiguration(IConfiguration config)
     {
-        var endpoint = config["Storage:Endpoint"];
-        var accessKey = config["Storage:AccessKey"];
-        var secretKey = config["Storage:SecretKey"];
+        // Get environment variable keys from config (double-indirection pattern)
+        var endpointKey = config["Storage:Endpoint"];
+        var accessKeyEnvKey = config["Storage:AccessKey"];
+        var secretKeyEnvKey = config["Storage:SecretKey"];
+
+        if (string.IsNullOrEmpty(endpointKey))
+        {
+            throw new InvalidOperationException("Storage:Endpoint configuration key is required.");
+        }
+
+        if (string.IsNullOrEmpty(accessKeyEnvKey))
+        {
+            throw new InvalidOperationException("Storage:AccessKey configuration key is required.");
+        }
+
+        if (string.IsNullOrEmpty(secretKeyEnvKey))
+        {
+            throw new InvalidOperationException("Storage:SecretKey configuration key is required.");
+        }
+
+        // Get actual values from environment variables
+        //var endpoint = Environment.GetEnvironmentVariable(endpointKey);
+
+        var endpoint = endpointKey; // Directly use the value from config for endpoint
+
+        var accessKey = Environment.GetEnvironmentVariable(accessKeyEnvKey);
+        var secretKey = Environment.GetEnvironmentVariable(secretKeyEnvKey);
 
         if (string.IsNullOrEmpty(endpoint))
         {
-            throw new InvalidOperationException("Storage endpoint is required in configuration.");
+            throw new InvalidOperationException($"Environment variable '{endpointKey}' is not set or is empty.");
+        }
+
+        if (string.IsNullOrEmpty(accessKey))
+        {
+            throw new InvalidOperationException($"Environment variable '{accessKeyEnvKey}' is not set or is empty.");
+        }
+
+        if (string.IsNullOrEmpty(secretKey))
+        {
+            throw new InvalidOperationException($"Environment variable '{secretKeyEnvKey}' is not set or is empty.");
         }
 
         return new StorageConfiguration(endpoint, accessKey, secretKey);
@@ -42,12 +76,10 @@ public static class StorageServiceExtensions
 
         return new MinioClient()
             .WithEndpoint(minioUri.Host, minioUri.Port)
-            .WithCredentials(
-                config[storageConfig.AccessKey!] ?? string.Empty,
-                config[storageConfig.SecretKey!] ?? string.Empty)
+            .WithCredentials(storageConfig.AccessKey, storageConfig.SecretKey)
             .WithSSL(isHttps)
             .Build();
     }
 
-    sealed record StorageConfiguration(string Endpoint, string? AccessKey, string? SecretKey);
+    sealed record StorageConfiguration(string Endpoint, string AccessKey, string SecretKey);
 }
