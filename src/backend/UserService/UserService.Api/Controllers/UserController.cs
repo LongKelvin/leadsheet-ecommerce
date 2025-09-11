@@ -2,6 +2,7 @@
 
 using MediatR;
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 using UserService.Api.Models.UserProfiles;
@@ -15,6 +16,7 @@ namespace UserService.Api.Controllers
     [Route("api/users")]
     [ApiController]
     [ApiExplorerSettings(GroupName = "user")]
+    [Authorize] // Add authorization to require authentication for all endpoints
     public class UserController(IMediator mediator) : ControllerBase
     {
         private readonly IMediator _mediator = mediator;
@@ -22,6 +24,7 @@ namespace UserService.Api.Controllers
         [HttpGet("{id}")]
         [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result<UserDto>))]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<ActionResult<UserProfileDto>> GetUserProfile(string id)
         {
             // Convert from string to Guid

@@ -6,6 +6,7 @@ using System.IdentityModel.Tokens.Jwt;
 using Serilog;
 using Shared.Infrastructure.Configurations;
 using System.Text.Json;
+using OpenIddict.Abstractions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -52,22 +53,22 @@ builder.Configuration.AddJsonFile(tempConfigPath, optional: false, reloadOnChang
 // Configure Serilog for logging from appsettings.json
 builder.Host.UseSerilog((ctx, lc) => lc.ReadFrom.Configuration(ctx.Configuration));
 
-// Configure JWT Authentication for the Gateway
+// Configure JWT Authentication for the Gateway - Simple pass-through configuration
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
     {
-        // Disable authority-based validation for now and use local validation
+        // Configure for development - pass-through tokens to downstream services
         options.RequireHttpsMetadata = false;
         options.SaveToken = true;
         
         options.TokenValidationParameters = new TokenValidationParameters
         {
-            ValidateIssuerSigningKey = false, // Disable for debugging
-            ValidateIssuer = false, // Disable issuer validation for now
-            ValidateAudience = false, // Disable audience validation for now  
-            ValidateLifetime = false, // Disable lifetime validation for debugging
+            ValidateIssuerSigningKey = false, // Let downstream services validate
+            ValidateIssuer = false,           // Let downstream services validate
+            ValidateAudience = false,         // Let downstream services validate
+            ValidateLifetime = false,         // Let downstream services validate
             RequireExpirationTime = false,
-            RequireSignedTokens = false, // Allow unsigned tokens for debugging
+            RequireSignedTokens = false,      // Allow pass-through
             ClockSkew = TimeSpan.FromMinutes(5)
         };
         
@@ -131,7 +132,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             {
                 Log.Warning("JWT Authentication failed: {Error}", context.Exception.Message);
                 Log.Warning("Authorization Header: {AuthHeader}", context.Request.Headers.Authorization.ToString());
-              
+                
+                // Don't handle the response - let it pass through to downstream service
+                context.NoResult();
                 return Task.CompletedTask;
             },
             OnChallenge = context =>
@@ -139,6 +142,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 Log.Warning("JWT Challenge triggered - Authentication failed");
                 Log.Information("Challenge Error: {Error}", context.Error ?? "No error");
                 Log.Information("Challenge ErrorDescription: {ErrorDescription}", context.ErrorDescription ?? "No description");
+                
+                // Don't handle the response - let it pass through to downstream service
+                context.HandleResponse();
                 return Task.CompletedTask;
             }
         };

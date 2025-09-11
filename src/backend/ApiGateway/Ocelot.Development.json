@@ -49,15 +49,9 @@
       ],
       "UpstreamPathTemplate": "/api/users/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
-      "AuthenticationOptions": {
-        "AuthenticationProviderKey": "Bearer",
-        "AllowedScopes": []
-      },
       "AddHeadersToRequest": {
-        "X-User-Id": "Claims[sub]",
-        "X-User-Email": "Claims[email]",
-        "X-User-Name": "Claims[name]",
-        "X-User-Roles": "Claims[role]"
+        "X-Forwarded-Host": "Claims[host]",
+        "X-Forwarded-Proto": "Claims[scheme]"
       },
       "RateLimitOptions": {
         "ClientWhitelist": [],
@@ -78,15 +72,9 @@
       ],
       "UpstreamPathTemplate": "/api/files/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
-      "AuthenticationOptions": {
-        "AuthenticationProviderKey": "Bearer",
-        "AllowedScopes": []
-      },
       "AddHeadersToRequest": {
-        "X-User-Id": "Claims[sub]",
-        "X-User-Email": "Claims[email]",
-        "X-User-Name": "Claims[name]",
-        "X-User-Roles": "Claims[role]"
+        "X-Forwarded-Host": "Claims[host]",
+        "X-Forwarded-Proto": "Claims[scheme]"
       },
       "RateLimitOptions": {
         "ClientWhitelist": [],
@@ -107,15 +95,9 @@
       ],
       "UpstreamPathTemplate": "/api/leadsheets/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
-      "AuthenticationOptions": {
-        "AuthenticationProviderKey": "Bearer",
-        "AllowedScopes": []
-      },
       "AddHeadersToRequest": {
-        "X-User-Id": "Claims[sub]",
-        "X-User-Email": "Claims[email]",
-        "X-User-Name": "Claims[name]",
-        "X-User-Roles": "Claims[role]"
+        "X-Forwarded-Host": "Claims[host]",
+        "X-Forwarded-Proto": "Claims[scheme]"
       },
       "RateLimitOptions": {
         "ClientWhitelist": [],
@@ -136,15 +118,9 @@
       ],
       "UpstreamPathTemplate": "/api/orders/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
-      "AuthenticationOptions": {
-        "AuthenticationProviderKey": "Bearer",
-        "AllowedScopes": []
-      },
       "AddHeadersToRequest": {
-        "X-User-Id": "Claims[sub]",
-        "X-User-Email": "Claims[email]",
-        "X-User-Name": "Claims[name]",
-        "X-User-Roles": "Claims[role]"
+        "X-Forwarded-Host": "Claims[host]",
+        "X-Forwarded-Proto": "Claims[scheme]"
       },
       "RateLimitOptions": {
         "ClientWhitelist": [],
@@ -165,15 +141,9 @@
       ],
       "UpstreamPathTemplate": "/api/payments/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
-      "AuthenticationOptions": {
-        "AuthenticationProviderKey": "Bearer",
-        "AllowedScopes": []
-      },
       "AddHeadersToRequest": {
-        "X-User-Id": "Claims[sub]",
-        "X-User-Email": "Claims[email]",
-        "X-User-Name": "Claims[name]",
-        "X-User-Roles": "Claims[role]"
+        "X-Forwarded-Host": "Claims[host]",
+        "X-Forwarded-Proto": "Claims[scheme]"
       },
       "RateLimitOptions": {
         "ClientWhitelist": [],

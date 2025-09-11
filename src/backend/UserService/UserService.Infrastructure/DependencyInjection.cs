@@ -95,10 +95,19 @@ namespace UserService.Infrastructure
 
         private static IServiceCollection AddCaching(this IServiceCollection services, IConfiguration configuration)
         {
+            // Get Redis connection string with fallback for development
+            var connectionStringKey = configuration["Redis:ConnectionString"];
+            var redisConnectionString = configuration[connectionStringKey!];
+            
+            // Fallback to localhost Redis for development if Docker Redis is not available
+            if (string.IsNullOrEmpty(redisConnectionString) || redisConnectionString.Contains("redis:6379"))
+            {
+                redisConnectionString = "localhost:6379";
+            }
+            
             services.AddStackExchangeRedisCache(options =>
             {
-                var connectionStringKey = configuration["Redis:ConnectionString"];
-                options.Configuration = configuration[connectionStringKey!];
+                options.Configuration = redisConnectionString;
                 options.InstanceName = "LeadSheetECommerce_";
             });
 
