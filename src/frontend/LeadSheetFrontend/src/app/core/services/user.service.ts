@@ -126,6 +126,14 @@ export class UserService {
    */
   uploadAndUpdateProfilePicture(file: File): Observable<string> {
     return this.uploadProfilePicture(file).pipe(
+      tap((uploadResult) => {
+        console.log('Upload completed, downloadUrl:', uploadResult.downloadUrl);
+        // Immediately update auth state with the new profile picture
+        const updateData: Partial<UserProfileDto> = {
+          profilePictureUrl: uploadResult.downloadUrl
+        };
+        this.updateAuthUser(updateData);
+      }),
       switchMap((uploadResult) => {
         // Update user profile with the new profile picture URL
         const updateData: Partial<UserProfileDto> = {
@@ -149,6 +157,9 @@ export class UserService {
    */
   private updateAuthUser(dto: Partial<UserProfileDto>): void {
     const current = this.authService.currentUser();
+    console.log('updateAuthUser called with:', dto);
+    console.log('Current user before update:', current);
+    
     if (current) {
       const updatedUser: AuthUser = {
         ...current,
@@ -156,9 +167,13 @@ export class UserService {
         firstName: dto.firstName || current.firstName,
         lastName: dto.lastName || current.lastName,
         email: dto.email || current.email,
-
+        profilePictureUrl: dto.profilePictureUrl || current.profilePictureUrl,
         fullName: `${dto.firstName || current.firstName} ${dto.lastName || current.lastName}`,
       };
+      
+      console.log('Updated user object:', updatedUser);
+      console.log('New profilePictureUrl:', updatedUser.profilePictureUrl);
+      
       this.authService.updateAuthState({
         user: updatedUser,
         isAuthenticated: true,

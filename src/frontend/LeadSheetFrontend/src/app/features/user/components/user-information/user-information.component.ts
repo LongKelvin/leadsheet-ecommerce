@@ -94,6 +94,8 @@ export class UserInformationComponent implements OnInit {
         // The backend FileUrlResolver service converts file IDs to accessible URLs
         this.profilePicturePreview = dto.profilePictureUrl || '';
 
+        console.log("Resolved profile picture URL:", this.profilePicturePreview);
+
         // Generate fallback avatar text for when no profile picture is available
         const fallbackName = this.profileForm.value.userName || dto.userName || dto.email || '';
         this.userTextAvatar = generateUserAvatarTextByUserName(fallbackName);
@@ -187,6 +189,7 @@ export class UserInformationComponent implements OnInit {
         this.isUploadingFile = false;
         this.uploadProgress = 0;
         this.errorMessage = err.message || 'Failed to upload profile picture.';
+        this.closeUploadDialog();
         console.error('Upload error:', err);
       },
     });
