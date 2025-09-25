@@ -213,8 +213,22 @@ namespace UserService.Infrastructure
 
         public static IServiceCollection AddRabbitMQOptions(this IServiceCollection services, IConfiguration configuration)
         {
+            // Register using IOptions pattern for consistency
+            services.Configure<RabbitMQOptions>(options =>
+            {
+                var rabbitMqOptions = CreateRabbitMqOptions(configuration);
+                options.HostName = rabbitMqOptions.HostName;
+                options.Port = rabbitMqOptions.Port;
+                options.UserName = rabbitMqOptions.UserName;
+                options.Password = rabbitMqOptions.Password;
+                options.ExchangeName = rabbitMqOptions.ExchangeName;
+                options.VirtualHost = rabbitMqOptions.VirtualHost;
+            });
+            
+            // Also register as singleton for direct injection (backwards compatibility)
             var rabbitMqOptions = CreateRabbitMqOptions(configuration);
             services.AddSingleton(rabbitMqOptions);
+            
             return services;
         }
 
@@ -228,6 +242,14 @@ namespace UserService.Infrastructure
             var envUserKey = rabbitSection["User"];
             var envPassKey = rabbitSection["Pass"];
             var exchangeName = rabbitSection["Exchange"];
+
+            // Debug: Log the keys and resolved values
+            Console.WriteLine($"RabbitMQ Config Debug:");
+            Console.WriteLine($"  Host Key: '{envHostKey}' -> Value: '{config[envHostKey!]}'");
+            Console.WriteLine($"  Port Key: '{envPortKey}' -> Value: '{config[envPortKey!]}'");
+            Console.WriteLine($"  User Key: '{envUserKey}' -> Value: '{config[envUserKey!]}'");
+            Console.WriteLine($"  Pass Key: '{envPassKey}' -> Value: '{(string.IsNullOrEmpty(config[envPassKey!]) ? "[EMPTY]" : "[SET]")}'");
+            Console.WriteLine($"  Exchange: '{exchangeName}'");
 
             return new RabbitMQOptions
             {

@@ -4,6 +4,9 @@ using FileStorageService.Application.Features.Files.Delete;
 using FileStorageService.Application.Features.Files.Download;
 using FileStorageService.Application.Features.Files.Share;
 using FileStorageService.Application.Features.Files.Upload;
+using FileStorageService.Application.Interfaces;
+using FileStorageService.Domain.Interfaces;
+using FileStorageService.Domain.ValueObjects;
 
 using MediatR;
 
@@ -13,10 +16,16 @@ namespace FileStorageService.Api.Controllers
 {
     [ApiController]
     [Route("api/files")]
-    public class FilesController(IMediator mediator, Services.IUserContextService userContextService) : ControllerBase
+    public class FilesController(
+        IMediator mediator, 
+        Services.IUserContextService userContextService,
+        IMetadataRepository metadataRepository,
+        IFileStorageService fileStorageService) : ControllerBase
     {
         private readonly IMediator _mediator = mediator;
         private readonly Services.IUserContextService _userContextService = userContextService;
+        private readonly IMetadataRepository _metadataRepository = metadataRepository;
+        private readonly IFileStorageService _fileStorageService = fileStorageService;
 
         private Guid GetUserIdFromClaims()
         {
@@ -30,7 +39,7 @@ namespace FileStorageService.Api.Controllers
             return string.IsNullOrEmpty(authHeader) ? string.Empty : authHeader.Replace("Bearer ", "");
         }
 
-        /// <summary>Download a file directly (streams file content)</summary>
+        /// <summary>Download a file directly (streams file content) - requires authentication</summary>
         [HttpGet("{id}")]
         [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
         public async Task<IActionResult> Download(Guid id, [FromHeader(Name = "Authorization")] string authorization)
@@ -45,6 +54,30 @@ namespace FileStorageService.Api.Controllers
             if (result?.Stream == null)
                 return NotFound();
             return File(result.Stream, result.ContentType, result.FileName);
+        }
+
+        /// <summary>Download a public file (like profile pictures) without authentication</summary>
+        [HttpGet("public/{id}")]
+        [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
+        public async Task<IActionResult> DownloadPublic(Guid id)
+        {
+            // Check if file exists and retrieve metadata
+            var metadataEntity = await _metadataRepository.GetByIdAsync(id);
+            if (metadataEntity == null)
+                return NotFound();
+
+            // For now, only allow profile pictures (avatars) to be accessed publicly
+            // This is determined by the file path pattern: users/{userId}/avatar/{fileId}
+            var objectKey = new ObjectKey(metadataEntity.Path);
+            if (!objectKey.Value.Contains("/avatar/"))
+            {
+                return BadRequest("File is not publicly accessible");
+            }
+
+            // Get file stream from storage without authentication
+            var stream = await _fileStorageService.DownloadFileAsync(objectKey, CancellationToken.None);
+            
+            return File(stream, metadataEntity.ContentType, metadataEntity.Name);
         }
 
         /// <summary>Upload a file with metadata</summary>

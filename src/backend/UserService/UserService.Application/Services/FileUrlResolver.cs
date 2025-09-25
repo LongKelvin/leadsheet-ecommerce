@@ -1,6 +1,7 @@
-using UserService.Application.Interfaces;
 using Microsoft.Extensions.Logging;
 using System.Net.Http.Json;
+using System.Text.Json.Serialization;
+using UserService.Application.Interfaces;
 
 namespace UserService.Application.Services
 {
@@ -51,26 +52,14 @@ namespace UserService.Application.Services
             {
                 var fileStorageClient = _httpClientFactory.CreateClient("FileStorageService");
                 
-                // Call FileStorageService to get secure URL for the file
-                var response = await fileStorageClient.GetAsync($"/api/files/{fileId}/url", cancellationToken);
+                // For profile pictures/avatars, use the public endpoint directly
+                // This avoids authentication issues when displaying images in the frontend
+                var publicUrl = $"{fileStorageClient.BaseAddress}api/files/public/{fileId}";
                 
-                if (response.IsSuccessStatusCode)
-                {
-                    var content = await response.Content.ReadAsStringAsync(cancellationToken);
-                    var fileUrlResponse = System.Text.Json.JsonSerializer.Deserialize<FileUrlResponse>(content);
-                    return fileUrlResponse?.Url;
-                }
-                else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
-                {
-                    _logger.LogWarning("File not found in FileStorageService: {FileId}", fileId);
-                    return null;
-                }
-                else
-                {
-                    _logger.LogError("Failed to resolve file URL from FileStorageService. FileId: {FileId}, StatusCode: {StatusCode}", 
-                        fileId, response.StatusCode);
-                    return null;
-                }
+                // Always try public URL first for avatars - the endpoint will validate if the file
+                // is actually an avatar and return 404 if not
+                _logger.LogDebug("Returning public URL for file: {FileId}", fileId);
+                return publicUrl;
             }
             catch (Exception ex)
             {
@@ -136,7 +125,10 @@ namespace UserService.Application.Services
     /// </summary>
     public class FileUrlResponse
     {
+        [JsonPropertyName("url")]
         public string Url { get; set; } = string.Empty;
+
+        [JsonPropertyName("expiresAt")]
         public DateTime ExpiresAt { get; set; }
     }
 }

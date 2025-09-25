@@ -26,6 +26,11 @@ public class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
         _logger = logger;
         _options = options.Value;
 
+        // Debug logging to see what values we're getting
+        _logger.LogInformation("RabbitMQ Options Debug - Host: {Host}, Port: {Port}, User: {User}, Pass: {Pass}, Exchange: {Exchange}",
+            _options.HostName, _options.Port, _options.UserName, 
+            string.IsNullOrEmpty(_options.Password) ? "[EMPTY]" : "[SET]", _options.ExchangeName);
+
         var factory = new ConnectionFactory
         {
             HostName = _options.HostName,
