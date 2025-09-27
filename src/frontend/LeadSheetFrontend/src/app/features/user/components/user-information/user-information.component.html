@@ -4,16 +4,27 @@
     <form [formGroup]="profileForm" (ngSubmit)="onSubmit()">
       <!-- Avatar Section -->
       <div class="avatar-section">
+        <!-- Display profile picture if available, otherwise show generated avatar -->
         <img
-          [src]="profilePicturePreview || 'https://ui-avatars.com/api/?name=' + userTextAvatar + '&background=random&color=fff'"
-          alt="Profile Picture"
+          alt="avatar-picture"
+          [src]="getAvatarImageUrl()"
+          [alt]="getAvatarAltText()"
+          [title]="getAvatarAltText()"
           class="avatar"
+          (error)="onImageError($event)"
         />
 
-        <label class="file-upload-label">
-          Upload New Picture
-          <input type="file" accept="image/*" (change)="onFileChange($event)" hidden>
-        </label>
+        <div class="avatar-buttons">
+          <button type="button" class="file-upload-label" (click)="openUploadDialog()">
+            📷 Change Picture
+          </button>
+          
+          <!-- Hidden file input for fallback support -->
+          <label class="file-upload-label-alt">
+            Or Browse Files
+            <input type="file" accept="image/*" (change)="onFileChange($event)" hidden>
+          </label>
+        </div>
       </div>
 
       <!-- Form Fields -->
@@ -168,3 +179,17 @@
     </form>
   </div>
 </div>
+
+<!-- File Upload Dialog -->
+<app-file-upload-dialog
+  [isOpen]="isUploadDialogOpen"
+  [isUploading]="isUploadingFile"
+  [uploadProgress]="uploadProgress"
+  title="Upload Profile Picture"
+  acceptedFormats="PNG, JPG, JPEG, WebP"
+  acceptedMimeTypes="image/*"
+  [maxSizeMB]="5"
+  (fileSelected)="onFileSelectedFromDialog($event)"
+  (uploadConfirmed)="onUploadConfirmed($event)"
+  (dialogClosed)="closeUploadDialog()"
+></app-file-upload-dialog>

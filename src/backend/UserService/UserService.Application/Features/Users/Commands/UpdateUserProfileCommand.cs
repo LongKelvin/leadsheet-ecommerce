@@ -11,6 +11,7 @@ namespace UserService.Application.Features.Users.Commands
     string? PhoneNumber,
     DateTime? DateOfBirth,
     string? ProfilePictureUrl,
+    string? ProfilePictureObjectKey,
     string? Bio,
     string? CompanyName,
     string? MusicalGenres,

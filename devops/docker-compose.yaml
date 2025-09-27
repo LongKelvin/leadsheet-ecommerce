@@ -1,0 +1,408 @@
+services:
+  apigateway:
+    profiles: ["gateway", "all"]
+    container_name: apigateway
+    build:
+      context: ../src/backend
+      dockerfile: ApiGateway/Dockerfile
+    ports:
+      - "8000:80"  # Aligns with APIGATEWAY_SERVICE_URL
+    env_file:
+      - .env.docker
+    depends_on:
+      - userservice
+      - filestorageservice
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Docker
+      - ASPNETCORE_URLS=http://+:80
+      - DOTNET_RUNNING_IN_CONTAINER=true
+      # Service URLs for Docker environment
+      - APIGATEWAY_SERVICE_URL=http://apigateway
+      - USERSERVICE_SERVICE_URL=http://userservice
+      - PAYMENTSERVICE_SERVICE_URL=http://paymentservice
+      - ORDERSERVICE_SERVICE_URL=http://orderservice
+      - LEADSERVICE_SERVICE_URL=http://leadservice
+      - FILESTORAGESERVICE_SERVICE_URL=http://filestorageservice
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - leadsheet-network
+
+  userservice:
+    profiles: ["user", "all"]
+    container_name: userservice
+    build:
+      context: ../src/backend
+      dockerfile: UserService/UserService.Api/Dockerfile
+    ports:
+      - "5000:80"  # Aligns with USERSERVICE_SERVICE_URL
+    env_file:
+      - .env.docker
+    depends_on:
+      leadsheet-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Docker
+      - ASPNETCORE_URLS=http://+:80
+      - DOTNET_RUNNING_IN_CONTAINER=true
+      - DATABASE_CONNECTION_STRING=Host=${POSTGRES_HOST};Port=${POSTGRES_PORT};Database=${USER_DB_NAME};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      - REDIS__CONNECTION_STRING=redis:${REDIS_PORT}
+      - MINIO__ENDPOINT=http://minio:9000
+      - MINIO__ACCESS_KEY=${MINIO_ROOT_USER}
+      - MINIO__SECRET_KEY=${MINIO_ROOT_PASSWORD}
+      - RABBITMQ__HOST=${RABBITMQ_HOST}
+      - RABBITMQ__PORT=${RABBITMQ_PORT}
+      - RABBITMQ__USER=${RABBITMQ_USER}
+      - RABBITMQ__PASS=${RABBITMQ_PASS}
+      - RABBITMQ__EXCHANGE=userservice.events
+      - STORAGE__BUCKET=${USER_STORAGE_BUCKET}
+      # Service URLs for Docker environment
+      - APIGATEWAY_SERVICE_URL=http://apigateway
+      - USERSERVICE_SERVICE_URL=http://userservice
+      - PAYMENTSERVICE_SERVICE_URL=http://paymentservice
+  filestorageservice:
+    profiles: ["filestorage", "all"]
+    container_name: filestorageservice
+    build:
+      context: ../src/backend
+      dockerfile: FileStorageService/FileStorageService.Api/Dockerfile
+    ports:
+      - "5240:80"  # Aligns with launch settings
+    env_file:
+      - .env.docker
+    depends_on:
+      leadsheet-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Docker
+      - ASPNETCORE_URLS=http://+:80
+      - DOTNET_RUNNING_IN_CONTAINER=true
+      - DATABASE__CONNECTION_STRING=Host=${POSTGRES_HOST};Port=${POSTGRES_PORT};Database=${FILE_DB_NAME};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      - STORAGE__ENDPOINT=http://minio:9000
+      - STORAGE__ACCESSKEY=${MINIO_ROOT_USER}
+      - STORAGE__SECRETKEY=${MINIO_ROOT_PASSWORD}
+      - STORAGE__BUCKET=${FILE_STORAGE_BUCKET}
+      - RABBITMQ__HOST=${RABBITMQ_HOST}
+      - RABBITMQ__PORT=${RABBITMQ_PORT}
+      - RABBITMQ__USER=${RABBITMQ_USER}
+      - RABBITMQ__PASS=${RABBITMQ_PASS}
+      - RABBITMQ__EXCHANGE=filestorage.events
+      - REDIS__CONNECTION_STRING=redis:${REDIS_PORT}
+      # Service URLs for Docker environment
+      - APIGATEWAY_SERVICE_URL=http://apigateway
+      - USERSERVICE_SERVICE_URL=http://userservice
+      - PAYMENTSERVICE_SERVICE_URL=http://paymentservice
+      - ORDERSERVICE_SERVICE_URL=http://orderservice
+      - LEADSERVICE_SERVICE_URL=http://leadservice
+      - FILESTORAGESERVICE_SERVICE_URL=http://filestorageservice
+    volumes:
+      - ./.env.docker:/src/backend/.env.docker
+      - ./.env.docker:/src/backend/FileStorageService/FileStorageService.Api/.env.docker
+      - ./.env.docker:/app/.env.docker
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - leadsheet-network
+
+  leadsheet-db:
+    container_name: leadsheet-db
+    image: postgres:15
+    ports:
+      - "${POSTGRES_PORT}:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${USER_DB_NAME}  # This initializes UsersDB by default
+    volumes:
+      - leadsheet-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - leadsheet-network
+
+  pgadmin:
+    container_name: pgadmin
+    image: dpage/pgadmin4:latest
+    ports:
+      - "5050:80"
+    depends_on:
+      leadsheet-db:
+        condition: service_healthy
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
+    volumes:
+      - leadsheet-pgadmin-data:/var/lib/pgadmin
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/misc/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - leadsheet-network
+
+  redis:
+    container_name: redis
+    image: redis:7.2-alpine
+    ports:
+      - "${REDIS_PORT}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - leadsheet-network
+
+  rabbitmq:
+    container_name: rabbitmq
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS}
+    healthcheck:
+      test: ["CMD", "rabbitmqctl", "status"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - leadsheet-network
+
+  minio:
+    container_name: minio
+    image: minio/minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio-data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - leadsheet-network
+
+  paymentservice:
+    profiles: ["payment", "all"]
+    container_name: paymentservice
+    build:
+      context: ../src/backend
+      dockerfile: PaymentService/Dockerfile
+    ports:
+      - "5085:80"  # Aligns with launch settings
+    env_file:
+      - .env.docker
+    depends_on:
+      leadsheet-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Docker
+      - ASPNETCORE_URLS=http://+:80
+      - DOTNET_RUNNING_IN_CONTAINER=true
+      - DATABASE__CONNECTION_STRING=Host=${POSTGRES_HOST};Port=${POSTGRES_PORT};Database=PaymentDB;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      - RABBITMQ__HOST=${RABBITMQ_HOST}
+      - RABBITMQ__PORT=${RABBITMQ_PORT}
+      - RABBITMQ__USER=${RABBITMQ_USER}
+      - RABBITMQ__PASS=${RABBITMQ_PASS}
+      - RABBITMQ__EXCHANGE=payment.events
+      - REDIS__CONNECTION_STRING=redis:${REDIS_PORT}
+      # Service URLs for Docker environment
+      - APIGATEWAY_SERVICE_URL=http://apigateway
+      - USERSERVICE_SERVICE_URL=http://userservice
+      - PAYMENTSERVICE_SERVICE_URL=http://paymentservice
+      - ORDERSERVICE_SERVICE_URL=http://orderservice
+      - LEADSERVICE_SERVICE_URL=http://leadservice
+      - FILESTORAGESERVICE_SERVICE_URL=http://filestorageservice
+    volumes:
+      - ./.env.docker:/src/backend/.env.docker
+      - ./.env.docker:/src/backend/PaymentService/PaymentService.Api/.env.docker
+      - ./.env.docker:/app/.env.docker
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - leadsheet-network
+
+  orderservice:
+    profiles: ["order", "all"]
+    container_name: orderservice
+    build:
+      context: ../src/backend
+      dockerfile: OrderService/Dockerfile
+    ports:
+      - "5141:80"  # Aligns with launch settings
+    env_file:
+      - .env.docker
+    depends_on:
+      leadsheet-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Docker
+      - ASPNETCORE_URLS=http://+:80
+      - DOTNET_RUNNING_IN_CONTAINER=true
+      - DATABASE__CONNECTION_STRING=Host=${POSTGRES_HOST};Port=${POSTGRES_PORT};Database=OrderDB;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      - RABBITMQ__HOST=${RABBITMQ_HOST}
+      - RABBITMQ__PORT=${RABBITMQ_PORT}
+      - RABBITMQ__USER=${RABBITMQ_USER}
+      - RABBITMQ__PASS=${RABBITMQ_PASS}
+      - RABBITMQ__EXCHANGE=order.events
+      - REDIS__CONNECTION_STRING=redis:${REDIS_PORT}
+      # Service URLs for Docker environment
+      - APIGATEWAY_SERVICE_URL=http://apigateway
+      - USERSERVICE_SERVICE_URL=http://userservice
+      - PAYMENTSERVICE_SERVICE_URL=http://paymentservice
+      - ORDERSERVICE_SERVICE_URL=http://orderservice
+      - LEADSERVICE_SERVICE_URL=http://leadservice
+      - FILESTORAGESERVICE_SERVICE_URL=http://filestorageservice
+    volumes:
+      - ./.env.docker:/src/backend/.env.docker
+      - ./.env.docker:/src/backend/OrderService/OrderService.Api/.env.docker
+      - ./.env.docker:/app/.env.docker
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - leadsheet-network
+
+  leadservice:
+    profiles: ["lead", "all"]
+    container_name: leadservice
+    build:
+      context: ../src/backend
+      dockerfile: LeadService/Dockerfile
+    ports:
+      - "5094:80"  # Aligns with launch settings
+    env_file:
+      - .env.docker
+    depends_on:
+      leadsheet-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Docker
+      - ASPNETCORE_URLS=http://+:80
+      - DOTNET_RUNNING_IN_CONTAINER=true
+      - DATABASE__CONNECTION_STRING=Host=${POSTGRES_HOST};Port=${POSTGRES_PORT};Database=LeadDB;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      - RABBITMQ__HOST=${RABBITMQ_HOST}
+      - RABBITMQ__PORT=${RABBITMQ_PORT}
+      - RABBITMQ__USER=${RABBITMQ_USER}
+      - RABBITMQ__PASS=${RABBITMQ_PASS}
+      - RABBITMQ__EXCHANGE=lead.events
+      - REDIS__CONNECTION_STRING=redis:${REDIS_PORT}
+      # Service URLs for Docker environment
+      - APIGATEWAY_SERVICE_URL=http://apigateway
+      - USERSERVICE_SERVICE_URL=http://userservice
+      - PAYMENTSERVICE_SERVICE_URL=http://paymentservice
+      - ORDERSERVICE_SERVICE_URL=http://orderservice
+      - LEADSERVICE_SERVICE_URL=http://leadservice
+      - FILESTORAGESERVICE_SERVICE_URL=http://filestorageservice
+    volumes:
+      - ./.env.docker:/src/backend/.env.docker
+      - ./.env.docker:/src/backend/LeadService/LeadService.Api/.env.docker
+      - ./.env.docker:/app/.env.docker
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - leadsheet-network
+
+  # Infrastructure services
+  prometheus:
+    container_name: prometheus
+    image: prom/prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    restart: unless-stopped
+    networks:
+      - leadsheet-network
+
+  grafana:
+    container_name: grafana
+    image: grafana/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    volumes:
+      - grafana-data:/var/lib/grafana
+    restart: unless-stopped
+    networks:
+      - leadsheet-network
+
+volumes:
+  leadsheet-postgres-data:
+  leadsheet-pgadmin-data:
+  redis-data:
+  minio-data:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  leadsheet-network:
+    driver: bridge

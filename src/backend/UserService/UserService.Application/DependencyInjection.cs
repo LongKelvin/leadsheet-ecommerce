@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using UserService.Application.Behaviors;
 using UserService.Application.Common.Models.ExternalAuth;
+using UserService.Application.Services;
 
 namespace UserService.Application;
 
@@ -25,6 +26,10 @@ public static class DependencyInjection
 
         services.Configure<AuthenticationOptions>(
             configuration.GetSection("Authentication"));
+
+        // Register application services
+        services.AddHttpClient<IFileUrlResolver, FileUrlResolver>();
+        services.AddScoped<IFileUrlResolver, FileUrlResolver>();
 
         return services;
     }

@@ -38,23 +38,61 @@
   border-radius: 50%;
   object-fit: cover;
   border: 2px solid var(--theme-border-color);
-  margin-bottom: 10px;
+  margin-bottom: 16px;
+  transition: transform 0.2s ease;
+}
+
+.avatar:hover {
+  transform: scale(1.05);
+  border-color: var(--theme-accent-primary);
+}
+
+.avatar-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
 }
 
 .file-upload-label {
-  display: inline-block;
-  padding: 8px 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
   background-color: var(--theme-accent-primary);
   color: var(--theme-text-white);
-  border-radius: 9999px;
+  border-radius: 6px;
   cursor: pointer;
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   font-weight: 500;
-  transition: background-color 0.2s ease;
+  transition: all 0.2s ease;
+  border: none;
+  box-shadow: var(--theme-shadow-sm);
 }
 
 .file-upload-label:hover {
   background-color: var(--theme-accent-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--theme-shadow-md);
+}
+
+.file-upload-label-alt {
+  display: inline-block;
+  padding: 6px 12px;
+  background-color: var(--theme-bg-secondary);
+  color: var(--theme-text-muted);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 400;
+  transition: all 0.2s ease;
+  border: 1px solid var(--theme-border-color);
+}
+
+.file-upload-label-alt:hover {
+  background-color: var(--theme-bg-tertiary);
+  color: var(--theme-text-primary);
+  border-color: var(--theme-accent-primary);
 }
 
 .form-group {

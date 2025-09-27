@@ -117,9 +117,10 @@
         <div class="user-info" *ngIf="isAuthenticated() && user()">
           <div class="avatar-text-placeholder" (click)="toggleContextMenu()">
             <img
-              [src]="'https://ui-avatars.com/api/?name=' + userAvatarText + '&background=random&color=fff'"
+              [src]="getAvatarImageUrl()"
               alt="Profile Picture"
               class="avatar"
+              (error)="onImageError($event)"
             />
           </div>
 

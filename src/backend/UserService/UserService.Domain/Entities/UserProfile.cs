@@ -12,7 +12,13 @@ namespace UserService.Domain.Entities
         // Profile Info
         public string? Bio { get; set; }
 
+        // Avatar file reference (stores file ID from FileStorageService)
+        public Guid? ProfilePictureFileId { get; set; }
+        
+        // Deprecated: Use ProfilePictureFileId instead for better abstraction
+        [Obsolete("Use ProfilePictureFileId instead. Direct URLs create tight coupling with storage implementation.")]
         public string? ProfilePictureUrl { get; set; }
+        
         public string? CompanyName { get; set; }
         public DateTime? DateOfBirth { get; set; }
 

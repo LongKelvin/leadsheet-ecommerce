@@ -1,0 +1,26 @@
+{
+    "Servers": {
+        "1": {
+            "Name": "LeadSheet Server",
+            "Group": "Servers",
+            "Host": "leadsheet-db",
+            "Port": 5432,
+            "MaintenanceDB": "postgres",
+            "Username": "postgres",
+            "SSLMode": "prefer",
+            "SSLCompression": 0,
+            "Timeout": 10,
+            "UseSSHTunnel": 0,
+            "TunnelHost": "",
+            "TunnelPort": "22",
+            "TunnelUsername": "",
+            "TunnelAuthentication": 0,
+            "Shared": false,
+            "BGColor": "",
+            "FGColor": "",
+            "Service": "",
+            "PassFile": "",
+            "Comment": "Auto-configured LeadSheet PostgreSQL Server"
+        }
+    }
+}

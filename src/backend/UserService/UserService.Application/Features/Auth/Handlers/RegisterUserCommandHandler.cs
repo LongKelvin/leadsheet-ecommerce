@@ -49,6 +49,7 @@ namespace UserService.Application.Features.Auth.Handlers
             user.Activate();
 
             var result = await _userManager.CreateAsync(user, request.Password);
+
             if (!result.Succeeded)
             {
                 var errors = string.Join(", ", result.Errors.Select(e => e.Description));
@@ -71,6 +72,7 @@ namespace UserService.Application.Features.Auth.Handlers
                     _logger.LogWarning("Failed to assign role '{RoleName}' to user {UserId} during registration.", roleName, user.Id);
                 }
             }
+
 
             // Send confirmation email
             try

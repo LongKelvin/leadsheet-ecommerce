@@ -10,6 +10,7 @@
   --theme-bg-primary: #121023; /* Main page background */
   --theme-bg-secondary: #26214a; /* Header border, button/card backgrounds */
   --theme-bg-tertiary: #1b1835; /* Input fields, deeper elements */
+  --theme-bg-quaternary: #161328; /* Even deeper elements */
   --theme-bg-card: #1b1835; /* Specific for form card background */
   --theme-bg-input: #26214a; /* Specific for input fields background */
 
@@ -36,6 +37,7 @@
   --theme-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.15); /* Subtle shadow for smaller elements */
   --theme-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.25), 0 2px 4px -2px rgba(0, 0, 0, 0.1); /* Standard button shadow */
   --theme-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.2); /* Stronger shadow for cards/modals */
+  --theme-shadow-xl: 0 20px 30px -10px rgba(0, 0, 0, 0.5); /* Extra large shadow for dialogs */
   --theme-shadow-inset: inset 0 2px 4px rgba(0, 0, 0, 0.3); /* For active states */
 
 
@@ -62,6 +64,8 @@
   --theme-bg-danger: #3f1212;
   --theme-border-danger: #5b2121;
   --theme-accent-danger: #f87171;
+  --theme-accent-danger-hover: #fca5a5;
+  --theme-accent-danger-rgb: 248, 113, 113;
   --theme-text-danger: #fecaca;
 
 }
@@ -74,6 +78,7 @@ html[data-theme="light"] {
   --theme-bg-primary: #f8f8f8; /* Very light grey for main page */
   --theme-bg-secondary: #eef0f4; /* Slightly darker light grey for header/buttons */
   --theme-bg-tertiary: #e0e2e6; /* Input fields, deeper elements */
+  --theme-bg-quaternary: #d6d8dc; /* Even deeper elements */
   --theme-bg-card: #ffffff; /* White for form card background */
   --theme-bg-input: #f0f2f5; /* Light grey for input fields background */
 
@@ -99,6 +104,7 @@ html[data-theme="light"] {
   --theme-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
   --theme-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
   --theme-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+  --theme-shadow-xl: 0 20px 30px -10px rgba(0, 0, 0, 0.15);
   --theme-shadow-inset: inset 0 2px 4px rgba(0, 0, 0, 0.1);
 
   /* Optional: if checkbox tick needs to change color for light mode */
@@ -123,6 +129,8 @@ html[data-theme="light"] {
   --theme-bg-danger: #fef2f2;
   --theme-border-danger: #fecaca;
   --theme-accent-danger: #dc2626;
+  --theme-accent-danger-hover: #b91c1c;
+  --theme-accent-danger-rgb: 220, 38, 38;
   --theme-text-danger: #b91c1c;
 
 }

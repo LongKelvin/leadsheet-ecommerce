@@ -12,6 +12,7 @@ export interface AuthUser {
   roles: string[];
   createdAt: Date;
   lastLoginAt?: Date;
+  profilePictureUrl?: string;
 }
 
 export interface AuthState {

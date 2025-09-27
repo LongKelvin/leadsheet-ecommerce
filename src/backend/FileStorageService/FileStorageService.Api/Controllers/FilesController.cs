@@ -1,0 +1,184 @@
+using FileStorageService.Api.Models;
+using FileStorageService.Application.DTOs;
+using FileStorageService.Application.Features.Files.Delete;
+using FileStorageService.Application.Features.Files.Download;
+using FileStorageService.Application.Features.Files.Share;
+using FileStorageService.Application.Features.Files.Upload;
+using FileStorageService.Application.Interfaces;
+using FileStorageService.Domain.Interfaces;
+using FileStorageService.Domain.ValueObjects;
+
+using MediatR;
+
+using Microsoft.AspNetCore.Mvc;
+
+namespace FileStorageService.Api.Controllers
+{
+    [ApiController]
+    [Route("api/files")]
+    public class FilesController(
+        IMediator mediator, 
+        Services.IUserContextService userContextService,
+        IMetadataRepository metadataRepository,
+        IFileStorageService fileStorageService) : ControllerBase
+    {
+        private readonly IMediator _mediator = mediator;
+        private readonly Services.IUserContextService _userContextService = userContextService;
+        private readonly IMetadataRepository _metadataRepository = metadataRepository;
+        private readonly IFileStorageService _fileStorageService = fileStorageService;
+
+        private Guid GetUserIdFromClaims()
+        {
+            return new Guid("01982c52-1b5b-7640-b2a3-bc85df45e9ff");
+            //return _userContextService.GetUserId();
+        }
+
+        private string GetAuthTokenFromHeader()
+        {
+            var authHeader = Request.Headers.Authorization.FirstOrDefault();
+            return string.IsNullOrEmpty(authHeader) ? string.Empty : authHeader.Replace("Bearer ", "");
+        }
+
+        /// <summary>Download a file directly (streams file content) - requires authentication</summary>
+        [HttpGet("{id}")]
+        [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
+        public async Task<IActionResult> Download(Guid id, [FromHeader(Name = "Authorization")] string authorization)
+        {
+            var query = new DownloadFileStreamQuery
+            {
+                FileId = id,
+                UserId = GetUserIdFromClaims(),
+                AuthToken = string.IsNullOrEmpty(authorization) ? GetAuthTokenFromHeader() : authorization.Replace("Bearer ", "")
+            };
+            var result = await _mediator.Send(query);
+            if (result?.Stream == null)
+                return NotFound();
+            return File(result.Stream, result.ContentType, result.FileName);
+        }
+
+        /// <summary>Download a public file (like profile pictures) without authentication</summary>
+        [HttpGet("public/{id}")]
+        [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
+        public async Task<IActionResult> DownloadPublic(Guid id)
+        {
+            // Check if file exists and retrieve metadata
+            var metadataEntity = await _metadataRepository.GetByIdAsync(id);
+            if (metadataEntity == null)
+                return NotFound();
+
+            // For now, only allow profile pictures (avatars) to be accessed publicly
+            // This is determined by the file path pattern: users/{userId}/avatar/{fileId}
+            var objectKey = new ObjectKey(metadataEntity.Path);
+            if (!objectKey.Value.Contains("/avatar/"))
+            {
+                return BadRequest("File is not publicly accessible");
+            }
+
+            // Get file stream from storage without authentication
+            var stream = await _fileStorageService.DownloadFileAsync(objectKey, CancellationToken.None);
+            
+            return File(stream, metadataEntity.ContentType, metadataEntity.Name);
+        }
+
+        /// <summary>Upload a file with metadata</summary>
+        [HttpPost("upload")]
+        [ProducesResponseType(typeof(UploadFileResponse), StatusCodes.Status200OK)]
+        public async Task<IActionResult> Upload([FromForm] UploadFileRequest request, [FromHeader(Name = "Authorization")] string authorization)
+        {
+            if (request.File == null)
+                return BadRequest("File is required.");
+            var command = new UploadFileCommand
+            {
+                File = new FileUploadDto
+                {
+                    Name = request.File.FileName,
+                    Content = request.File.OpenReadStream(),
+                    ContentType = request.File.ContentType,
+                    Size = request.File.Length
+                },
+                Purpose = request.Purpose,
+                EntityType = request.EntityType,
+                EntityId = request.EntityId,
+                UserId = request.UserId ?? GetUserIdFromClaims(),
+                UserRoles = request.UserRoles,
+                Tags = request.Tags,
+                AuthToken = string.IsNullOrEmpty(authorization) ? GetAuthTokenFromHeader() : authorization.Replace("Bearer ", "")
+            };
+            var result = await _mediator.Send(command);
+            return Ok(result);
+        }
+
+        /// <summary>Delete a file</summary>
+        [HttpDelete("{id}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        public async Task<IActionResult> Delete(Guid id, [FromHeader(Name = "Authorization")] string authorization)
+        {
+            var command = new DeleteFileCommand
+            {
+                FileId = id,
+                UserId = GetUserIdFromClaims(),
+                AuthToken = string.IsNullOrEmpty(authorization) ? GetAuthTokenFromHeader() : authorization.Replace("Bearer ", "")
+            };
+            await _mediator.Send(command);
+            return NoContent();
+        }
+
+        /// <summary>Share file with users</summary>
+        [HttpPost("share")]
+        [ProducesResponseType(typeof(ShareFileResponse), StatusCodes.Status200OK)]
+        public async Task<IActionResult> Share([FromBody] ShareFileRequest request, [FromHeader(Name = "Authorization")] string authorization)
+        {
+            var results = new List<bool>();
+            foreach (var recipientId in request.UserIds)
+            {
+                var command = new ShareFileCommand
+                {
+                    FileId = request.FileId,
+                    SharerUserId = GetUserIdFromClaims(),
+                    RecipientUserId = recipientId,
+                    AuthToken = string.IsNullOrEmpty(authorization) ? GetAuthTokenFromHeader() : authorization.Replace("Bearer ", ""),
+                    Expiration = null // or from request
+                };
+                var result = await _mediator.Send(command);
+                results.Add(result);
+            }
+            return Ok(new ShareFileResponse
+            {
+                Success = results.All(x => x),
+                Message = results.All(x => x) ? "File shared successfully." : "Some shares failed."
+            });
+        }
+
+        /// <summary>List files by filters</summary>
+        [HttpGet]
+        [ProducesResponseType(typeof(ListFilesResponse), StatusCodes.Status200OK)]
+        public async Task<IActionResult> List([FromQuery] ListFilesQuery query, [FromHeader(Name = "Authorization")] string authorization)
+        {
+            query.OwnerId = GetUserIdFromClaims();
+            // AuthToken can be used in query if needed
+            var result = await _mediator.Send(query);
+            return Ok(result);
+        }
+
+        /// <summary>Get a secure download URL for a file</summary>
+        [HttpGet("{id}/url")]
+        [ProducesResponseType(typeof(SecureUrlResponse), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetSecureUrl(Guid id, [FromHeader(Name = "Authorization")] string authorization)
+        {
+            var query = new DownloadFileQuery
+            {
+                FileId = id,
+                UserId = GetUserIdFromClaims(),
+                AuthToken = string.IsNullOrEmpty(authorization) ? GetAuthTokenFromHeader() : authorization.Replace("Bearer ", "")
+            };
+            var result = await _mediator.Send(query);
+            if (string.IsNullOrEmpty(result.Url))
+                return NotFound();
+            return Ok(new SecureUrlResponse
+            {
+                Url = result.Url,
+                ExpiresAt = DateTime.UtcNow.AddMinutes(10)
+            });
+        }
+    }
+}

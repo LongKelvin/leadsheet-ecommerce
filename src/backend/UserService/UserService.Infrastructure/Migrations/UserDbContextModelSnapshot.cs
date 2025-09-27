@@ -17,7 +17,7 @@ namespace UserService.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.5")
+                .HasAnnotation("ProductVersion", "9.0.6")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -695,6 +695,9 @@ namespace UserService.Infrastructure.Migrations
                     b.Property<string>("MusicalGenres")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("ProfilePictureFileId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("ProfilePictureUrl")
                         .HasMaxLength(2048)

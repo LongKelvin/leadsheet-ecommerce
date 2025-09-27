@@ -1,5 +1,6 @@
 ﻿// Ignore Spelling: Iddict
 
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
 using Microsoft.Extensions.Configuration;
@@ -48,17 +49,47 @@ namespace UserService.Infrastructure.OpenIddict
                         OpenIddictConstants.Scopes.Email,
                         OpenIddictConstants.Scopes.Profile,
                         OpenIddictConstants.Scopes.Roles,
-                        "userservice_api");
+                        "userservice_api",
+                        "files_api");
 
-                    if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development")
+                    // Cross-platform certificate configuration
+                    var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+                    var isLinux = Environment.OSVersion.Platform == PlatformID.Unix;
+                    var isDocker = Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true";
+                    
+                    if (environment == "Development" || isLinux || isDocker)
                     {
-                        options.AddDevelopmentEncryptionCertificate()
-                            .AddDevelopmentSigningCertificate();
+                        // Use signing certificate for JWT tokens
+                        options.AddDevelopmentSigningCertificate();
+                        
+                        // Add ephemeral encryption key to satisfy OpenIddict requirements
+                        // but configure to issue JWT tokens instead of encrypted JWE tokens
+                        options.AddEphemeralEncryptionKey();
+                        
+                        // Disable encryption for access tokens to ensure JWT format
+                        options.DisableAccessTokenEncryption();
                     }
                     else
                     {
-                        options.AddEncryptionCertificate(GetCertificate(configuration["Certificates:Encryption"]!));
-                        options.AddSigningCertificate(GetCertificate(configuration["Certificates:Signing"]!));
+                        // Production Windows environment - use certificate store
+                        try
+                        {
+                            // Add signing certificate for JWT tokens
+                            options.AddSigningCertificate(GetCertificate(configuration["Certificates:Signing"]!));
+                            
+                            // Add ephemeral encryption key to satisfy OpenIddict requirements
+                            options.AddEphemeralEncryptionKey();
+                            
+                            // Disable encryption for access tokens to ensure JWT format
+                            options.DisableAccessTokenEncryption();
+                        }
+                        catch (Exception ex) when (ex is CryptographicException || ex is InvalidOperationException)
+                        {
+                            // Fallback to development configuration
+                            options.AddDevelopmentSigningCertificate();
+                            options.AddEphemeralEncryptionKey();
+                            options.DisableAccessTokenEncryption();
+                        }
                     }
 
                     options.UseAspNetCore()
@@ -79,10 +110,39 @@ namespace UserService.Infrastructure.OpenIddict
 
         private static X509Certificate2 GetCertificate(string thumbprint)
         {
-            using var store = new X509Store(StoreName.My, StoreLocation.LocalMachine);
-            store.Open(OpenFlags.ReadOnly);
-            var certs = store.Certificates.Find(X509FindType.FindByThumbprint, thumbprint, false);
-            return certs.Count > 0 ? certs[0] : throw new InvalidOperationException("Certificate not found.");
+            if (string.IsNullOrWhiteSpace(thumbprint))
+            {
+                throw new InvalidOperationException("Certificate thumbprint cannot be null or empty.");
+            }
+
+            // Try different store locations based on the platform
+            var storeLocations = new[] { StoreLocation.LocalMachine, StoreLocation.CurrentUser };
+            var storeNames = new[] { StoreName.My, StoreName.Root };
+
+            foreach (var location in storeLocations)
+            {
+                foreach (var storeName in storeNames)
+                {
+                    try
+                    {
+                        using var store = new X509Store(storeName, location);
+                        store.Open(OpenFlags.ReadOnly);
+                        var certs = store.Certificates.Find(X509FindType.FindByThumbprint, thumbprint, false);
+                        
+                        if (certs.Count > 0)
+                        {
+                            return certs[0];
+                        }
+                    }
+                    catch (CryptographicException)
+                    {
+                        // Store not accessible on this platform/location combination, try next
+                        continue;
+                    }
+                }
+            }
+
+            throw new InvalidOperationException($"Certificate with thumbprint '{thumbprint}' not found in any accessible certificate store.");
         }
     }
 }

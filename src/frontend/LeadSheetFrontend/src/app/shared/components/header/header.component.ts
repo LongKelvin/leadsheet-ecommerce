@@ -57,6 +57,44 @@ export class HeaderComponent implements OnInit {
       }
       this.applyTheme();
     }
+
+    // Subscribe to user changes to update avatar
+    this.authService.currentUser$.subscribe(user => {
+      if (user) {
+        this.userAvatarText = generateUserAvatarTextByUserName(user.userName ?? '');
+      }
+    });
+  }
+
+  /**
+   * Returns the appropriate avatar image URL.
+   * If user has a profile picture, use it. Otherwise, generate a fallback avatar.
+   */
+  getAvatarImageUrl(): string {
+    const currentUser = this.user();
+    
+    console.log('getAvatarImageUrl - currentUser:', currentUser);
+    console.log('getAvatarImageUrl - profilePictureUrl:', currentUser?.profilePictureUrl);
+    
+    if (currentUser?.profilePictureUrl && currentUser.profilePictureUrl.trim() !== '') {
+      console.log('Using real profile picture:', currentUser.profilePictureUrl);
+      return currentUser.profilePictureUrl;
+    }
+
+    // Generate fallback avatar using ui-avatars service
+    const avatarText = this.userAvatarText || '??';
+    const fallbackUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(avatarText)}&background=random&color=fff`;
+    console.log('Using fallback avatar:', fallbackUrl);
+    return fallbackUrl;
+  }
+
+  /**
+   * Handles image loading errors by falling back to the generated avatar.
+   */
+  onImageError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    const avatarText = this.userAvatarText || '??';
+    img.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(avatarText)}&background=random&color=fff`;
   }
 
   isAuthenticated() {
