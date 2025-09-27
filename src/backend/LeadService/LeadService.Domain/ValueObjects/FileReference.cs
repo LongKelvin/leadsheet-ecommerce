@@ -1,4 +1,5 @@
 using LeadService.Domain.Exceptions;
+using LeadService.Domain.Enums;
 
 namespace LeadService.Domain.ValueObjects;
 
@@ -6,20 +7,24 @@ public class FileReference : IEquatable<FileReference>
 {
     public Guid FileId { get; }
     public string ObjectKey { get; }
+    public FileType FileType { get; }
     public string? Url { get; }
     public string? ContentType { get; }
     public long? FileSize { get; }
+    public string? OriginalFileName { get; }
 
-    private FileReference(Guid fileId, string objectKey, string? url, string? contentType, long? fileSize)
+    private FileReference(Guid fileId, string objectKey, FileType fileType, string? url, string? contentType, long? fileSize, string? originalFileName)
     {
         FileId = fileId;
         ObjectKey = objectKey;
+        FileType = fileType;
         Url = url;
         ContentType = contentType;
         FileSize = fileSize;
+        OriginalFileName = originalFileName;
     }
 
-    public static FileReference Create(Guid fileId, string objectKey, string? url = null, string? contentType = null, long? fileSize = null)
+    public static FileReference Create(Guid fileId, string objectKey, FileType fileType, string? url = null, string? contentType = null, long? fileSize = null, string? originalFileName = null)
     {
         if (fileId == Guid.Empty)
             throw new DomainException("FileId cannot be empty");
@@ -30,7 +35,7 @@ public class FileReference : IEquatable<FileReference>
         if (fileSize.HasValue && fileSize.Value <= 0)
             throw new DomainException("File size must be greater than zero");
 
-        return new FileReference(fileId, objectKey.Trim(), url?.Trim(), contentType?.Trim(), fileSize);
+        return new FileReference(fileId, objectKey.Trim(), fileType, url?.Trim(), contentType?.Trim(), fileSize, originalFileName?.Trim());
     }
 
     public bool HasUrl => !string.IsNullOrWhiteSpace(Url);

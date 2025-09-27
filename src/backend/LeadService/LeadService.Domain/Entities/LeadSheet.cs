@@ -8,6 +8,8 @@ namespace LeadService.Domain.Entities;
 public class LeadSheet
 {
     private readonly List<IDomainEvent> _domainEvents = new();
+    private readonly List<string> _tags = new();
+    private readonly Dictionary<FileType, FileReference> _files = new();
 
     // Identity
     public Guid Id { get; private set; }
@@ -20,6 +22,7 @@ public class LeadSheet
 
     // Musical Properties
     public Genre Genre { get; private set; }
+    public Category Category { get; private set; }
     public MusicalKey KeySignature { get; private set; } = null!;
     public int? Tempo { get; private set; }
     public string? TimeSignature { get; private set; }
@@ -30,20 +33,42 @@ public class LeadSheet
     public string? Description { get; private set; }
     public string? ChordProgression { get; private set; }
     public string? Form { get; private set; } // AABA, Blues, etc.
+    public IReadOnlyList<string> Tags => _tags.AsReadOnly();
 
-    // Files & Media
-    public FileReference? MainFile { get; private set; }
-    public FileReference? AudioPreview { get; private set; }
-    public FileReference? Thumbnail { get; private set; }
+    // Files & Media (Updated for multiple file types)
+    public IReadOnlyDictionary<FileType, FileReference> Files => _files.AsReadOnly();
+    public FileReference? MainFile => _files.GetValueOrDefault(FileType.MainPdf);
+    public FileReference? AudioPreview => _files.GetValueOrDefault(FileType.AudioPreview);
+    public FileReference? PdfPreview => _files.GetValueOrDefault(FileType.PdfPreview);
+    public FileReference? Thumbnail => _files.GetValueOrDefault(FileType.Thumbnail);
 
-    // Business Properties
-    public Money Price { get; private set; } = Money.Free();
-    public bool IsPublished { get; private set; }
-    public bool IsFree => Price.IsFree;
+    // Business Properties (Updated with FlexiblePricing)
+    public FlexiblePricing Pricing { get; private set; } = FlexiblePricing.Free();
+    public decimal CurrentPrice => Pricing.CurrentPrice;
+    public bool IsFree => Pricing.IsFree;
+    public bool HasDiscount => Pricing.HasDiscount;
     public LicenseType LicenseType { get; private set; }
 
+    // Visibility & Access Control (New)
+    public Visibility Visibility { get; private set; }
+    public bool IsPublished { get; private set; }
+    public bool IsPublic => Visibility == Visibility.Public && IsPublished;
+    public bool IsDraft => Visibility == Visibility.Draft;
+
+    // Preview System (New)
+    public bool HasPdfPreview => _files.ContainsKey(FileType.PdfPreview);
+    public bool HasAudioPreview => _files.ContainsKey(FileType.AudioPreview);
+    public int? PreviewPageCount { get; private set; } // For PDF previews
+    public int? PreviewDurationSeconds { get; private set; } // For audio previews
+
+    // Copyright & Legal (New)
+    public string? CopyrightNotice { get; private set; }
+    public string? Publisher { get; private set; }
+    public int? PublicationYear { get; private set; }
+    public bool IsPublicDomain { get; private set; }
+
     // Ownership & Metadata
-    public Guid CreatedBy { get; private set; }
+    public Guid CreatedBy { get; private set; } // This handles the "seller" role
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
     public int Version { get; private set; }
@@ -65,15 +90,17 @@ public class LeadSheet
         string title,
         string composer,
         Genre genre,
+        Category category,
         string keySignature,
         DifficultyLevel difficulty,
         Guid createdBy,
         string? arranger = null,
         string? lyricist = null,
         string? description = null,
-        decimal price = 0,
+        decimal basePrice = 0,
         string currency = "USD",
-        LicenseType licenseType = LicenseType.Personal)
+        LicenseType licenseType = LicenseType.Personal,
+        Visibility visibility = Visibility.Draft)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new DomainException("Title cannot be null or empty");
@@ -92,11 +119,14 @@ public class LeadSheet
             Arranger = arranger?.Trim(),
             Lyricist = lyricist?.Trim(),
             Genre = genre,
+            Category = category,
             KeySignature = MusicalKey.Create(keySignature),
             Difficulty = difficulty,
             Description = description?.Trim(),
-            Price = Money.Create(price, currency),
+            Pricing = FlexiblePricing.Create(basePrice, currency),
             LicenseType = licenseType,
+            Visibility = visibility,
+            IsPublished = false,
             CreatedBy = createdBy,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow,
@@ -138,6 +168,7 @@ public class LeadSheet
 
     public void UpdateMusicalProperties(
         Genre genre,
+        Category category,
         string keySignature,
         DifficultyLevel difficulty,
         int? tempo = null,
@@ -153,6 +184,7 @@ public class LeadSheet
             throw new DomainException("Duration must be greater than zero");
 
         Genre = genre;
+        Category = category;
         KeySignature = MusicalKey.Create(keySignature);
         Difficulty = difficulty;
         Tempo = tempo;
@@ -164,82 +196,141 @@ public class LeadSheet
         UpdateTimestamp();
     }
 
-    public void UpdatePricing(decimal price, string currency = "USD", LicenseType licenseType = LicenseType.Personal)
+    // Enhanced Pricing Methods
+    public void UpdatePricing(decimal basePrice, string currency = "USD", LicenseType licenseType = LicenseType.Personal)
     {
-        Price = Money.Create(price, currency);
+        Pricing = FlexiblePricing.Create(basePrice, currency);
         LicenseType = licenseType;
+        UpdateTimestamp();
+    }
+
+    public void SetDiscount(decimal discountPrice, DateTime? validFrom = null, DateTime? validTo = null, string? reason = null)
+    {
+        Pricing = Pricing.SetDiscount(discountPrice, validFrom, validTo, reason);
+        UpdateTimestamp();
+    }
+
+    public void RemoveDiscount()
+    {
+        Pricing = Pricing.RemoveDiscount();
+        UpdateTimestamp();
+    }
+
+    // Enhanced File Management
+    public void AddFile(FileReference fileReference)
+    {
+        if (fileReference == null)
+            throw new DomainException("File reference cannot be null");
+
+        _files[fileReference.FileType] = fileReference;
         
+        // Auto-set main file if it's the first PDF
+        if (fileReference.FileType == FileType.MainPdf)
+        {
+            AddDomainEvent(new LeadSheetFileUploadedEvent(Id, fileReference, fileReference.FileType.ToString(), CreatedBy, DateTime.UtcNow));
+        }
+        
+        UpdateTimestamp();
+    }
+
+    public void RemoveFile(FileType fileType)
+    {
+        _files.Remove(fileType);
+        UpdateTimestamp();
+    }
+
+    // Tags Management
+    public void AddTag(string tag)
+    {
+        if (string.IsNullOrWhiteSpace(tag))
+            return;
+
+        var normalizedTag = tag.Trim().ToLowerInvariant();
+        if (!_tags.Contains(normalizedTag))
+        {
+            _tags.Add(normalizedTag);
+            UpdateTimestamp();
+        }
+    }
+
+    public void RemoveTag(string tag)
+    {
+        if (string.IsNullOrWhiteSpace(tag))
+            return;
+
+        var normalizedTag = tag.Trim().ToLowerInvariant();
+        if (_tags.Remove(normalizedTag))
+        {
+            UpdateTimestamp();
+        }
+    }
+
+    public void SetTags(IEnumerable<string> tags)
+    {
+        _tags.Clear();
+        foreach (var tag in tags.Where(t => !string.IsNullOrWhiteSpace(t)))
+        {
+            _tags.Add(tag.Trim().ToLowerInvariant());
+        }
+        UpdateTimestamp();
+    }
+
+    // Visibility and Publishing
+    public void SetVisibility(Visibility visibility)
+    {
+        if (visibility == Visibility.Public && !IsComplete)
+            throw new DomainException("Cannot set public visibility for incomplete leadsheet");
+
+        Visibility = visibility;
         UpdateTimestamp();
     }
 
     public void Publish()
     {
-        if (IsPublished)
-            throw new DomainException("LeadSheet is already published");
+        if (!IsComplete)
+            throw new DomainException("Cannot publish incomplete leadsheet");
 
-        if (MainFile == null)
-            throw new DomainException("Cannot publish leadsheet without a main file");
+        if (!HasMainFile)
+            throw new DomainException("Cannot publish leadsheet without main PDF file");
 
         IsPublished = true;
-        UpdateTimestamp();
+        if (Visibility == Visibility.Draft)
+            Visibility = Visibility.Public;
 
-        AddDomainEvent(new LeadSheetPublishedEvent(Id, Title, Price, CreatedBy, DateTime.UtcNow));
+        AddDomainEvent(new LeadSheetPublishedEvent(Id, Title, Money.Create(Pricing.CurrentPrice, Pricing.Currency), CreatedBy, DateTime.UtcNow));
+        UpdateTimestamp();
     }
 
-    public void Unpublish()
+    public void Unpublish(string? reason = null)
     {
-        if (!IsPublished)
-            throw new DomainException("LeadSheet is not published");
-
         IsPublished = false;
         UpdateTimestamp();
     }
 
-    public void SetMainFile(Guid fileId, string objectKey, string? url = null, string? contentType = null, long? fileSize = null)
+    // Preview Management
+    public void SetPreviewInfo(int? pdfPreviewPages = null, int? audioPreviewSeconds = null)
     {
-        var fileReference = FileReference.Create(fileId, objectKey, url, contentType, fileSize);
-        MainFile = fileReference;
-        UpdateTimestamp();
+        if (pdfPreviewPages.HasValue && pdfPreviewPages.Value <= 0)
+            throw new DomainException("PDF preview page count must be greater than zero");
 
-        AddDomainEvent(new LeadSheetFileUploadedEvent(Id, fileReference, "main", CreatedBy, DateTime.UtcNow));
-    }
+        if (audioPreviewSeconds.HasValue && audioPreviewSeconds.Value <= 0)
+            throw new DomainException("Audio preview duration must be greater than zero");
 
-    public void SetAudioPreview(Guid fileId, string objectKey, string? url = null, string? contentType = null, long? fileSize = null)
-    {
-        var fileReference = FileReference.Create(fileId, objectKey, url, contentType, fileSize);
-        AudioPreview = fileReference;
-        UpdateTimestamp();
-
-        AddDomainEvent(new LeadSheetFileUploadedEvent(Id, fileReference, "audio", CreatedBy, DateTime.UtcNow));
-    }
-
-    public void SetThumbnail(Guid fileId, string objectKey, string? url = null, string? contentType = null, long? fileSize = null)
-    {
-        var fileReference = FileReference.Create(fileId, objectKey, url, contentType, fileSize);
-        Thumbnail = fileReference;
-        UpdateTimestamp();
-
-        AddDomainEvent(new LeadSheetFileUploadedEvent(Id, fileReference, "thumbnail", CreatedBy, DateTime.UtcNow));
-    }
-
-    public void RemoveMainFile()
-    {
-        if (IsPublished)
-            throw new DomainException("Cannot remove main file from published leadsheet");
-
-        MainFile = null;
+        PreviewPageCount = pdfPreviewPages;
+        PreviewDurationSeconds = audioPreviewSeconds;
         UpdateTimestamp();
     }
 
-    public void RemoveAudioPreview()
+    // Copyright and Legal
+    public void SetCopyrightInfo(string? copyrightNotice, string? publisher = null, int? publicationYear = null, bool isPublicDomain = false)
     {
-        AudioPreview = null;
-        UpdateTimestamp();
-    }
+        if (publicationYear.HasValue && (publicationYear.Value < 1000 || publicationYear.Value > DateTime.UtcNow.Year + 10))
+            throw new DomainException("Publication year must be a valid year");
 
-    public void RemoveThumbnail()
-    {
-        Thumbnail = null;
+        CopyrightNotice = copyrightNotice?.Trim();
+        Publisher = publisher?.Trim();
+        PublicationYear = publicationYear;
+        IsPublicDomain = isPublicDomain;
         UpdateTimestamp();
     }
 
@@ -285,9 +376,11 @@ public class LeadSheet
         _domainEvents.Clear();
     }
 
-    public bool HasMainFile => MainFile != null;
-    public bool HasAudioPreview => AudioPreview != null;
-    public bool HasThumbnail => Thumbnail != null;
+    // Enhanced Business Logic Properties
+    public bool HasMainFile => _files.ContainsKey(FileType.MainPdf);
+    public bool HasAnyPreview => HasPdfPreview || HasAudioPreview;
     public bool IsComplete => HasMainFile && !string.IsNullOrWhiteSpace(Title) && !string.IsNullOrWhiteSpace(Composer);
     public bool CanBePublished => IsComplete && !IsPublished;
+    public bool CanBeSold => IsComplete && IsPublished && !IsFree;
+    public bool IsDiscoverable => IsPublished && (Visibility == Visibility.Public);
 }
