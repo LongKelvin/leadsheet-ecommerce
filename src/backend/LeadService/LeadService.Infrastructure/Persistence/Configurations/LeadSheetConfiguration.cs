@@ -80,19 +80,44 @@ public class LeadSheetConfiguration : IEntityTypeConfiguration<LeadSheet>
             .HasColumnName("form")
             .HasMaxLength(100);
 
-        // Configure Money as owned entity
-        builder.OwnsOne(x => x.Price, priceBuilder =>
+        // Configure FlexiblePricing as owned entity (replaces old Price)
+        builder.OwnsOne(x => x.Pricing, pricingBuilder =>
         {
-            priceBuilder.Property(p => p.Amount)
-                .HasColumnName("price_amount")
+            pricingBuilder.Property(p => p.BasePrice)
+                .HasColumnName("base_price")
                 .HasPrecision(10, 2)
                 .IsRequired();
 
-            priceBuilder.Property(p => p.Currency)
-                .HasColumnName("price_currency")
+            pricingBuilder.Property(p => p.Currency)
+                .HasColumnName("currency")
                 .HasMaxLength(3)
                 .IsRequired();
+                
+            pricingBuilder.Property(p => p.DiscountPrice)
+                .HasColumnName("discount_price")
+                .HasPrecision(10, 2);
+                
+            pricingBuilder.Property(p => p.DiscountValidFrom)
+                .HasColumnName("discount_valid_from");
+                
+            pricingBuilder.Property(p => p.DiscountValidTo)
+                .HasColumnName("discount_valid_to");
+                
+            pricingBuilder.Property(p => p.DiscountReason)
+                .HasColumnName("discount_reason")
+                .HasMaxLength(200);
         });
+
+        // New E-commerce Properties
+        builder.Property(x => x.Visibility)
+            .HasColumnName("visibility")
+            .HasConversion<int>()
+            .IsRequired();
+
+        builder.Property(x => x.Category)
+            .HasColumnName("category")
+            .HasConversion<int>()
+            .IsRequired();
 
         // Business Properties
         builder.Property(x => x.IsPublished)
@@ -104,69 +129,41 @@ public class LeadSheetConfiguration : IEntityTypeConfiguration<LeadSheet>
             .HasConversion<int>()
             .IsRequired();
 
-        // Files & Media - Configure as owned entities
-        builder.OwnsOne(x => x.MainFile, fileBuilder =>
-        {
-            fileBuilder.Property(f => f.FileId)
-                .HasColumnName("main_file_id");
-            
-            fileBuilder.Property(f => f.ObjectKey)
-                .HasColumnName("main_file_object_key")
-                .HasMaxLength(500);
-            
-            fileBuilder.Property(f => f.Url)
-                .HasColumnName("main_file_url")
-                .HasMaxLength(500);
-            
-            fileBuilder.Property(f => f.ContentType)
-                .HasColumnName("main_file_content_type")
-                .HasMaxLength(100);
-            
-            fileBuilder.Property(f => f.FileSize)
-                .HasColumnName("main_file_size");
-        });
+        // Preview System
+        builder.Property(x => x.PreviewPageCount)
+            .HasColumnName("preview_page_count");
 
-        builder.OwnsOne(x => x.AudioPreview, fileBuilder =>
-        {
-            fileBuilder.Property(f => f.FileId)
-                .HasColumnName("audio_preview_id");
-            
-            fileBuilder.Property(f => f.ObjectKey)
-                .HasColumnName("audio_preview_object_key")
-                .HasMaxLength(500);
-            
-            fileBuilder.Property(f => f.Url)
-                .HasColumnName("audio_preview_url")
-                .HasMaxLength(500);
-            
-            fileBuilder.Property(f => f.ContentType)
-                .HasColumnName("audio_preview_content_type")
-                .HasMaxLength(100);
-            
-            fileBuilder.Property(f => f.FileSize)
-                .HasColumnName("audio_preview_size");
-        });
+        builder.Property(x => x.PreviewDurationSeconds)
+            .HasColumnName("preview_duration_seconds");
 
-        builder.OwnsOne(x => x.Thumbnail, fileBuilder =>
-        {
-            fileBuilder.Property(f => f.FileId)
-                .HasColumnName("thumbnail_id");
-            
-            fileBuilder.Property(f => f.ObjectKey)
-                .HasColumnName("thumbnail_object_key")
-                .HasMaxLength(500);
-            
-            fileBuilder.Property(f => f.Url)
-                .HasColumnName("thumbnail_url")
-                .HasMaxLength(500);
-            
-            fileBuilder.Property(f => f.ContentType)
-                .HasColumnName("thumbnail_content_type")
-                .HasMaxLength(100);
-            
-            fileBuilder.Property(f => f.FileSize)
-                .HasColumnName("thumbnail_size");
-        });
+        // Copyright & Legal
+        builder.Property(x => x.CopyrightNotice)
+            .HasColumnName("copyright_notice")
+            .HasMaxLength(500);
+
+        builder.Property(x => x.Publisher)
+            .HasColumnName("publisher")
+            .HasMaxLength(200);
+
+        builder.Property(x => x.PublicationYear)
+            .HasColumnName("publication_year");
+
+        builder.Property(x => x.IsPublicDomain)
+            .HasColumnName("is_public_domain")
+            .HasDefaultValue(false);
+
+        // Tags as JSON
+        builder.Property("_tags")
+            .HasColumnName("tags")
+            .HasColumnType("jsonb");
+
+        // File collections will be handled by a separate FileReference table
+        // For now, ignore the file collections until we implement proper mapping
+        builder.Ignore(x => x.Files);
+        builder.Ignore(x => x.HasMainFile);
+        builder.Ignore(x => x.HasPdfPreview);
+        builder.Ignore(x => x.HasAudioPreview);
+        builder.Ignore(x => x.HasAnyPreview);
 
         // Ownership & Metadata
         builder.Property(x => x.CreatedBy)
@@ -225,15 +222,25 @@ public class LeadSheetConfiguration : IEntityTypeConfiguration<LeadSheet>
         builder.HasIndex(x => x.CreatedAt)
             .HasDatabaseName("IX_leadsheets_created_at");
 
+        // Add new e-commerce indexes
+        builder.HasIndex(x => x.Category)
+            .HasDatabaseName("IX_leadsheets_category");
+
+        builder.HasIndex(x => x.Visibility)
+            .HasDatabaseName("IX_leadsheets_visibility");
+
         // Ignore domain events - they're not persisted
         builder.Ignore(x => x.DomainEvents);
         
-        // Ignore computed properties
-        builder.Ignore(x => x.IsFree);
+        // Ignore computed properties from enhanced domain model
+        builder.Ignore(x => x.IsFree); // Computed from Pricing.IsFree
+        builder.Ignore(x => x.Files);
         builder.Ignore(x => x.HasMainFile);
+        builder.Ignore(x => x.HasPdfPreview);
         builder.Ignore(x => x.HasAudioPreview);
-        builder.Ignore(x => x.HasThumbnail);
+        builder.Ignore(x => x.HasAnyPreview);
         builder.Ignore(x => x.IsComplete);
         builder.Ignore(x => x.CanBePublished);
+        builder.Ignore(x => x.CanBeSold);
     }
 }
