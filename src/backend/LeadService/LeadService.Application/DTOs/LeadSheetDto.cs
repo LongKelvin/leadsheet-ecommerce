@@ -1,0 +1,55 @@
+using LeadService.Domain.Enums;
+
+namespace LeadService.Application.DTOs;
+
+public class LeadSheetDto
+{
+    public Guid Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Composer { get; set; } = string.Empty;
+    public string? Arranger { get; set; }
+    public string? Lyricist { get; set; }
+    public Genre Genre { get; set; }
+    public string KeySignature { get; set; } = string.Empty;
+    public int? Tempo { get; set; }
+    public string? TimeSignature { get; set; }
+    public DifficultyLevel Difficulty { get; set; }
+    public int? DurationSeconds { get; set; }
+    public string? Description { get; set; }
+    public string? ChordProgression { get; set; }
+    public string? Form { get; set; }
+    
+    // File references
+    public FileReferenceDto? MainFile { get; set; }
+    public FileReferenceDto? AudioPreview { get; set; }
+    public FileReferenceDto? Thumbnail { get; set; }
+    
+    // Business properties
+    public decimal Price { get; set; }
+    public string Currency { get; set; } = "USD";
+    public bool IsPublished { get; set; }
+    public bool IsFree { get; set; }
+    public LicenseType LicenseType { get; set; }
+    
+    // Metadata
+    public Guid CreatedBy { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+    public int Version { get; set; }
+    
+    // Statistics
+    public int DownloadCount { get; set; }
+    public int ViewCount { get; set; }
+    public decimal AverageRating { get; set; }
+    public int RatingCount { get; set; }
+}
+
+public class FileReferenceDto
+{
+    public Guid FileId { get; set; }
+    public string ObjectKey { get; set; } = string.Empty;
+    public string? Url { get; set; }
+    public string? ContentType { get; set; }
+    public long? FileSize { get; set; }
+    public string? DisplaySize { get; set; }
+}
