@@ -15,12 +15,29 @@ public class LeadSheetRepository : ILeadSheetRepository
 
     public async Task<LeadSheet?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await _context.LeadSheets.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        return await _context.LeadSheets
+            .Include(x => x.People).ThenInclude(p => p.Person)
+            .Include(x => x.Genres).ThenInclude(g => g.Genre)  
+            .Include(x => x.Tags).ThenInclude(t => t.Tag)
+            .Include(x => x.Files)
+            .Include(x => x.MusicalKey)
+            .Include(x => x.Pricing)
+            .Include(x => x.Statistics)
+            .Include(x => x.Copyright)
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
 
     public async Task<IEnumerable<LeadSheet>> GetByCreatedByAsync(Guid createdBy, CancellationToken cancellationToken = default)
     {
         return await _context.LeadSheets
+            .Include(x => x.People).ThenInclude(p => p.Person)
+            .Include(x => x.Genres).ThenInclude(g => g.Genre)
+            .Include(x => x.Tags).ThenInclude(t => t.Tag)
+            .Include(x => x.Files)
+            .Include(x => x.MusicalKey)
+            .Include(x => x.Pricing)
+            .Include(x => x.Statistics)
+            .Include(x => x.Copyright)
             .Where(x => x.CreatedBy == createdBy)
             .OrderByDescending(x => x.CreatedAt)
             .ToListAsync(cancellationToken);
@@ -29,6 +46,14 @@ public class LeadSheetRepository : ILeadSheetRepository
     public async Task<IEnumerable<LeadSheet>> GetPublishedAsync(int pageNumber = 1, int pageSize = 10, CancellationToken cancellationToken = default)
     {
         return await _context.LeadSheets
+            .Include(x => x.People).ThenInclude(p => p.Person)
+            .Include(x => x.Genres).ThenInclude(g => g.Genre)
+            .Include(x => x.Tags).ThenInclude(t => t.Tag)
+            .Include(x => x.Files)
+            .Include(x => x.MusicalKey)
+            .Include(x => x.Pricing)
+            .Include(x => x.Statistics)
+            .Include(x => x.Copyright)
             .Where(x => x.IsPublished)
             .OrderByDescending(x => x.CreatedAt)
             .Skip((pageNumber - 1) * pageSize)
@@ -36,18 +61,25 @@ public class LeadSheetRepository : ILeadSheetRepository
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<IEnumerable<LeadSheet>> SearchAsync(string searchTerm, int pageNumber = 1, int pageSize = 10, CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<LeadSheet>> SearchAsync(string? searchTerm, int pageNumber = 1, int pageSize = 10, CancellationToken cancellationToken = default)
     {
-        var query = _context.LeadSheets.AsQueryable();
+        var query = _context.LeadSheets
+            .Include(x => x.People).ThenInclude(p => p.Person)
+            .Include(x => x.Genres).ThenInclude(g => g.Genre)
+            .Include(x => x.Tags).ThenInclude(t => t.Tag)
+            .Include(x => x.Files)
+            .Include(x => x.MusicalKey)
+            .Include(x => x.Pricing)
+            .Include(x => x.Statistics)
+            .Include(x => x.Copyright)
+            .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(searchTerm))
         {
             var lowerSearchTerm = searchTerm.ToLower();
             query = query.Where(x => 
                 x.Title.ToLower().Contains(lowerSearchTerm) ||
-                x.Composer.ToLower().Contains(lowerSearchTerm) ||
-                (x.Arranger != null && x.Arranger.ToLower().Contains(lowerSearchTerm)) ||
-                (x.Lyricist != null && x.Lyricist.ToLower().Contains(lowerSearchTerm)) ||
+                x.People.Any(p => p.Person.Name.ToLower().Contains(lowerSearchTerm)) ||
                 (x.Description != null && x.Description.ToLower().Contains(lowerSearchTerm)));
         }
 

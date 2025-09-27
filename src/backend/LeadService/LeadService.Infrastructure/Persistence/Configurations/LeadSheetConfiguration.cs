@@ -10,124 +10,69 @@ public class LeadSheetConfiguration : IEntityTypeConfiguration<LeadSheet>
 {
     public void Configure(EntityTypeBuilder<LeadSheet> builder)
     {
-        builder.ToTable("leadsheets");
+        // Table mapping
+        builder.ToTable("leadsheets", "leadservice");
         
         // Primary Key
-        builder.HasKey(x => x.Id);
+        builder.HasKey(x => x.Id)
+            .HasName("pk_leadsheets");
+
         builder.Property(x => x.Id)
-            .HasColumnName("id")
-            .ValueGeneratedNever();
+            .IsRequired()
+            .HasColumnName("id");
 
         // Basic Information
         builder.Property(x => x.Title)
-            .HasColumnName("title")
+            .IsRequired()
             .HasMaxLength(200)
-            .IsRequired();
+            .HasColumnName("title");
 
-        builder.Property(x => x.Composer)
-            .HasColumnName("composer")
-            .HasMaxLength(100)
-            .IsRequired();
+        builder.Property(x => x.Description)
+            .HasMaxLength(2000)
+            .HasColumnName("description");
 
-        builder.Property(x => x.Arranger)
-            .HasColumnName("arranger")
-            .HasMaxLength(100);
-
-        builder.Property(x => x.Lyricist)
-            .HasColumnName("lyricist")
-            .HasMaxLength(100);
-
-        // Musical Properties
-        builder.Property(x => x.Genre)
-            .HasColumnName("genre")
-            .HasConversion<int>()
-            .IsRequired();
-
-        // Configure MusicalKey as owned entity
-        builder.OwnsOne(x => x.KeySignature, keyBuilder =>
-        {
-            keyBuilder.Property(k => k.Value)
-                .HasColumnName("key_signature")
-                .HasMaxLength(20)
-                .IsRequired();
-        });
+        // Musical Properties - now using foreign keys to normalized entities
+        builder.Property(x => x.MusicalKeyId)
+            .HasColumnName("musical_key_id");
 
         builder.Property(x => x.Tempo)
             .HasColumnName("tempo");
 
         builder.Property(x => x.TimeSignature)
-            .HasColumnName("time_signature")
-            .HasMaxLength(10);
+            .HasMaxLength(10)
+            .HasColumnName("time_signature");
 
         builder.Property(x => x.Difficulty)
-            .HasColumnName("difficulty")
+            .IsRequired()
             .HasConversion<int>()
-            .IsRequired();
+            .HasColumnName("difficulty");
 
         builder.Property(x => x.DurationSeconds)
             .HasColumnName("duration_seconds");
 
-        // Content & Description
-        builder.Property(x => x.Description)
-            .HasColumnName("description")
-            .HasMaxLength(2000);
-
         builder.Property(x => x.ChordProgression)
-            .HasColumnName("chord_progression")
-            .HasMaxLength(1000);
+            .HasMaxLength(1000)
+            .HasColumnName("chord_progression");
 
         builder.Property(x => x.Form)
-            .HasColumnName("form")
-            .HasMaxLength(100);
+            .HasMaxLength(100)
+            .HasColumnName("form");
 
-        // Configure FlexiblePricing as owned entity (replaces old Price)
-        builder.OwnsOne(x => x.Pricing, pricingBuilder =>
-        {
-            pricingBuilder.Property(p => p.BasePrice)
-                .HasColumnName("base_price")
-                .HasPrecision(10, 2)
-                .IsRequired();
-
-            pricingBuilder.Property(p => p.Currency)
-                .HasColumnName("currency")
-                .HasMaxLength(3)
-                .IsRequired();
-                
-            pricingBuilder.Property(p => p.DiscountPrice)
-                .HasColumnName("discount_price")
-                .HasPrecision(10, 2);
-                
-            pricingBuilder.Property(p => p.DiscountValidFrom)
-                .HasColumnName("discount_valid_from");
-                
-            pricingBuilder.Property(p => p.DiscountValidTo)
-                .HasColumnName("discount_valid_to");
-                
-            pricingBuilder.Property(p => p.DiscountReason)
-                .HasColumnName("discount_reason")
-                .HasMaxLength(200);
-        });
-
-        // New E-commerce Properties
+        // E-commerce Properties
         builder.Property(x => x.Visibility)
-            .HasColumnName("visibility")
+            .IsRequired()
             .HasConversion<int>()
-            .IsRequired();
+            .HasColumnName("visibility");
 
-        builder.Property(x => x.Category)
-            .HasColumnName("category")
-            .HasConversion<int>()
-            .IsRequired();
-
-        // Business Properties
         builder.Property(x => x.IsPublished)
-            .HasColumnName("is_published")
-            .HasDefaultValue(false);
+            .IsRequired()
+            .HasDefaultValue(false)
+            .HasColumnName("is_published");
 
         builder.Property(x => x.LicenseType)
-            .HasColumnName("license_type")
+            .IsRequired()
             .HasConversion<int>()
-            .IsRequired();
+            .HasColumnName("license_type");
 
         // Preview System
         builder.Property(x => x.PreviewPageCount)
@@ -136,111 +81,124 @@ public class LeadSheetConfiguration : IEntityTypeConfiguration<LeadSheet>
         builder.Property(x => x.PreviewDurationSeconds)
             .HasColumnName("preview_duration_seconds");
 
-        // Copyright & Legal
-        builder.Property(x => x.CopyrightNotice)
-            .HasColumnName("copyright_notice")
-            .HasMaxLength(500);
-
-        builder.Property(x => x.Publisher)
-            .HasColumnName("publisher")
-            .HasMaxLength(200);
-
-        builder.Property(x => x.PublicationYear)
-            .HasColumnName("publication_year");
-
-        builder.Property(x => x.IsPublicDomain)
-            .HasColumnName("is_public_domain")
-            .HasDefaultValue(false);
-
-        // Tags as JSON
-        builder.Property("_tags")
-            .HasColumnName("tags")
-            .HasColumnType("jsonb");
-
-        // File collections will be handled by a separate FileReference table
-        // For now, ignore the file collections until we implement proper mapping
-        builder.Ignore(x => x.Files);
-        builder.Ignore(x => x.HasMainFile);
-        builder.Ignore(x => x.HasPdfPreview);
-        builder.Ignore(x => x.HasAudioPreview);
-        builder.Ignore(x => x.HasAnyPreview);
-
         // Ownership & Metadata
         builder.Property(x => x.CreatedBy)
-            .HasColumnName("created_by")
-            .IsRequired();
+            .IsRequired()
+            .HasColumnName("created_by");
 
         builder.Property(x => x.CreatedAt)
+            .IsRequired()
             .HasColumnName("created_at")
-            .HasDefaultValueSql("NOW()");
+            .HasColumnType("timestamp with time zone");
 
         builder.Property(x => x.UpdatedAt)
             .HasColumnName("updated_at")
-            .HasDefaultValueSql("NOW()");
+            .HasColumnType("timestamp with time zone");
 
         builder.Property(x => x.Version)
-            .HasColumnName("version")
-            .HasDefaultValue(1);
+            .IsRequired()
+            .HasDefaultValue(1)
+            .HasColumnName("version");
 
-        // Statistics
-        builder.Property(x => x.DownloadCount)
-            .HasColumnName("download_count")
-            .HasDefaultValue(0);
+        // Relationships to normalized entities
+        builder.HasOne(x => x.MusicalKey)
+            .WithMany()
+            .HasForeignKey(x => x.MusicalKeyId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("fk_leadsheets_musical_key");
 
-        builder.Property(x => x.ViewCount)
-            .HasColumnName("view_count")
-            .HasDefaultValue(0);
+        // Navigation properties to junction tables
+        builder.HasMany(x => x.People)
+            .WithOne(lsp => lsp.LeadSheet)
+            .HasForeignKey(lsp => lsp.LeadSheetId)
+            .OnDelete(DeleteBehavior.Cascade);
 
-        builder.Property(x => x.AverageRating)
-            .HasColumnName("average_rating")
-            .HasPrecision(3, 2)
-            .HasDefaultValue(0.0m);
+        builder.HasMany(x => x.Genres)
+            .WithOne(lsg => lsg.LeadSheet)
+            .HasForeignKey(lsg => lsg.LeadSheetId)
+            .OnDelete(DeleteBehavior.Cascade);
 
-        builder.Property(x => x.RatingCount)
-            .HasColumnName("rating_count")
-            .HasDefaultValue(0);
+        builder.HasMany(x => x.Tags)
+            .WithOne(lst => lst.LeadSheet)
+            .HasForeignKey(lst => lst.LeadSheetId)
+            .OnDelete(DeleteBehavior.Cascade);
 
-        // Indexes for better query performance
+        builder.HasMany(x => x.Files)
+            .WithOne(lsf => lsf.LeadSheet)
+            .HasForeignKey(lsf => lsf.LeadSheetId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasMany(x => x.Files)
+            .WithOne(lsf => lsf.LeadSheet)
+            .HasForeignKey(lsf => lsf.LeadSheetId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // One-to-one relationships
+        builder.HasOne(x => x.Pricing)
+            .WithOne(lsp => lsp.LeadSheet)
+            .HasForeignKey<LeadSheetPricing>(lsp => lsp.LeadSheetId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(x => x.Statistics)
+            .WithOne(lss => lss.LeadSheet)
+            .HasForeignKey<LeadSheetStatistics>(lss => lss.LeadSheetId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(x => x.Copyright)
+            .WithOne(lsc => lsc.LeadSheet)
+            .HasForeignKey<LeadSheetCopyright>(lsc => lsc.LeadSheetId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Indexes for performance
         builder.HasIndex(x => x.Title)
-            .HasDatabaseName("IX_leadsheets_title");
+            .HasDatabaseName("idx_leadsheets_title");
 
-        builder.HasIndex(x => x.Composer)
-            .HasDatabaseName("IX_leadsheets_composer");
-
-        builder.HasIndex(x => x.Genre)
-            .HasDatabaseName("IX_leadsheets_genre");
+        builder.HasIndex(x => x.MusicalKeyId)
+            .HasDatabaseName("idx_leadsheets_musical_key_id");
 
         builder.HasIndex(x => x.Difficulty)
-            .HasDatabaseName("IX_leadsheets_difficulty");
-
-        builder.HasIndex(x => x.IsPublished)
-            .HasDatabaseName("IX_leadsheets_is_published");
-
-        builder.HasIndex(x => x.CreatedBy)
-            .HasDatabaseName("IX_leadsheets_created_by");
-
-        builder.HasIndex(x => x.CreatedAt)
-            .HasDatabaseName("IX_leadsheets_created_at");
-
-        // Add new e-commerce indexes
-        builder.HasIndex(x => x.Category)
-            .HasDatabaseName("IX_leadsheets_category");
+            .HasDatabaseName("idx_leadsheets_difficulty");
 
         builder.HasIndex(x => x.Visibility)
-            .HasDatabaseName("IX_leadsheets_visibility");
+            .HasDatabaseName("idx_leadsheets_visibility");
+
+        builder.HasIndex(x => x.IsPublished)
+            .HasDatabaseName("idx_leadsheets_is_published");
+
+        builder.HasIndex(x => x.CreatedBy)
+            .HasDatabaseName("idx_leadsheets_created_by");
+
+        builder.HasIndex(x => x.CreatedAt)
+            .HasDatabaseName("idx_leadsheets_created_at");
+
+        builder.HasIndex(x => x.UpdatedAt)
+            .HasDatabaseName("idx_leadsheets_updated_at");
+
+        // Composite indexes for complex queries
+        builder.HasIndex(x => new { x.IsPublished, x.Visibility })
+            .HasDatabaseName("idx_leadsheets_published_visibility");
+
+        builder.HasIndex(x => new { x.CreatedBy, x.IsPublished })
+            .HasDatabaseName("idx_leadsheets_created_by_published");
 
         // Ignore domain events - they're not persisted
         builder.Ignore(x => x.DomainEvents);
         
-        // Ignore computed properties from enhanced domain model
-        builder.Ignore(x => x.IsFree); // Computed from Pricing.IsFree
-        builder.Ignore(x => x.Files);
-        builder.Ignore(x => x.HasMainFile);
-        builder.Ignore(x => x.HasPdfPreview);
-        builder.Ignore(x => x.HasAudioPreview);
-        builder.Ignore(x => x.HasAnyPreview);
-        builder.Ignore(x => x.IsComplete);
-        builder.Ignore(x => x.CanBePublished);
-        builder.Ignore(x => x.CanBeSold);
+        // Ignore computed properties that are now derived from normalized entities
+        builder.Ignore(x => x.PrimaryComposer);    // Now derived from People collection
+        builder.Ignore(x => x.PrimaryArranger);    // Now derived from People collection  
+        builder.Ignore(x => x.PrimaryLyricist);    // Now derived from People collection
+        builder.Ignore(x => x.PrimaryGenre);       // Now computed from Genres collection
+        builder.Ignore(x => x.MainFile);           // Now computed from Files collection
+        builder.Ignore(x => x.AudioPreview);       // Now computed from Files collection
+        builder.Ignore(x => x.PdfPreview);         // Now computed from Files collection
+        builder.Ignore(x => x.Thumbnail);          // Now computed from Files collection
+        builder.Ignore(x => x.HasPdfPreview);      // Now computed from Files collection
+        builder.Ignore(x => x.HasAudioPreview);    // Now computed from Files collection
+        builder.Ignore(x => x.CurrentPrice);       // Now computed from Pricing relationship
+        builder.Ignore(x => x.IsFree);             // Now computed from Pricing relationship
+        builder.Ignore(x => x.HasDiscount);        // Now computed from Pricing relationship
+        builder.Ignore(x => x.IsPublic);           // Computed property
+        builder.Ignore(x => x.IsDraft);            // Computed property
     }
 }

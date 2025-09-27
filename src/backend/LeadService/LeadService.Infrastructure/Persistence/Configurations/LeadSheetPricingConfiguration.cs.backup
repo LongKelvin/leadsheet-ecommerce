@@ -1,0 +1,126 @@
+using LeadService.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace LeadService.Infrastructure.Persistence.Configurations;
+
+public class LeadSheetPricingConfiguration : IEntityTypeConfiguration<LeadSheetPricing>
+{
+    public void Configure(EntityTypeBuilder<LeadSheetPricing> builder)
+    {
+        // Table mapping
+        builder.ToTable("leadsheet_pricing", "leadservice");
+
+        // Primary key
+        builder.HasKey(lsp => lsp.Id)
+            .HasName("pk_leadsheet_pricing");
+
+        builder.Property(lsp => lsp.Id)
+            .IsRequired()
+            .HasColumnName("id");
+
+        // Properties
+        builder.Property(lsp => lsp.LeadSheetId)
+            .IsRequired()
+            .HasColumnName("leadsheet_id");
+
+        builder.Property(lsp => lsp.PriceType)
+            .IsRequired()
+            .HasMaxLength(50)
+            .HasColumnName("price_type");
+
+        builder.Property(lsp => lsp.Amount)
+            .IsRequired()
+            .HasColumnType("decimal(10,2)")
+            .HasColumnName("amount");
+
+        builder.Property(lsp => lsp.Currency)
+            .IsRequired()
+            .HasMaxLength(3)
+            .HasDefaultValue("USD")
+            .HasColumnName("currency");
+
+        builder.Property(lsp => lsp.IsActive)
+            .IsRequired()
+            .HasDefaultValue(true)
+            .HasColumnName("is_active");
+
+        builder.Property(lsp => lsp.ValidFrom)
+            .IsRequired()
+            .HasColumnName("valid_from")
+            .HasColumnType("timestamp with time zone");
+
+        builder.Property(lsp => lsp.ValidUntil)
+            .HasColumnName("valid_until")
+            .HasColumnType("timestamp with time zone");
+
+        builder.Property(lsp => lsp.CreatedAt)
+            .IsRequired()
+            .HasColumnName("created_at")
+            .HasColumnType("timestamp with time zone");
+
+        builder.Property(lsp => lsp.CreatedByUserId)
+            .IsRequired()
+            .HasColumnName("created_by_user_id");
+
+        builder.Property(lsp => lsp.UpdatedAt)
+            .HasColumnName("updated_at")
+            .HasColumnType("timestamp with time zone");
+
+        builder.Property(lsp => lsp.UpdatedByUserId)
+            .HasColumnName("updated_by_user_id");
+
+        builder.Property(lsp => lsp.Description)
+            .HasMaxLength(500)
+            .HasColumnName("description");
+
+        builder.Property(lsp => lsp.IsFeatured)
+            .IsRequired()
+            .HasDefaultValue(false)
+            .HasColumnName("is_featured");
+
+        builder.Property(lsp => lsp.DisplayOrder)
+            .IsRequired()
+            .HasDefaultValue(0)
+            .HasColumnName("display_order");
+
+        // Relationships
+        builder.HasOne(lsp => lsp.LeadSheet)
+            .WithMany(ls => ls.Pricing)
+            .HasForeignKey(lsp => lsp.LeadSheetId)
+            .OnDelete(DeleteBehavior.Cascade)
+            .HasConstraintName("fk_leadsheet_pricing_leadsheet");
+
+        // Indexes for performance
+        builder.HasIndex(lsp => lsp.PriceType)
+            .HasDatabaseName("idx_leadsheet_pricing_price_type");
+
+        builder.HasIndex(lsp => lsp.IsActive)
+            .HasDatabaseName("idx_leadsheet_pricing_is_active");
+
+        builder.HasIndex(lsp => lsp.ValidFrom)
+            .HasDatabaseName("idx_leadsheet_pricing_valid_from");
+
+        builder.HasIndex(lsp => lsp.ValidUntil)
+            .HasDatabaseName("idx_leadsheet_pricing_valid_until");
+
+        builder.HasIndex(lsp => lsp.IsFeatured)
+            .HasDatabaseName("idx_leadsheet_pricing_is_featured");
+
+        builder.HasIndex(lsp => lsp.DisplayOrder)
+            .HasDatabaseName("idx_leadsheet_pricing_display_order");
+
+        // Composite indexes for efficient queries
+        builder.HasIndex(lsp => new { lsp.LeadSheetId, lsp.PriceType, lsp.IsActive })
+            .HasDatabaseName("idx_leadsheet_pricing_composite");
+
+        builder.HasIndex(lsp => new { lsp.IsActive, lsp.ValidFrom, lsp.ValidUntil })
+            .HasDatabaseName("idx_leadsheet_pricing_validity");
+
+        // Unique constraint to prevent duplicate price types per leadsheet
+        builder.HasIndex(lsp => new { lsp.LeadSheetId, lsp.PriceType, lsp.IsActive })
+            .IsUnique()
+            .HasFilter("is_active = true")
+            .HasDatabaseName("uq_leadsheet_pricing_active_type");
+    }
+}
