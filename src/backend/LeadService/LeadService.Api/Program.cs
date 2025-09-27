@@ -1,11 +1,13 @@
 using LeadService.Application;
 using LeadService.Infrastructure;
-using Microsoft.EntityFrameworkCore;
 using LeadService.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Shared.Infrastructure.Configurations;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Configure services using the double-indirection pattern
+EnvLoader.LoadEnvFromSolutionRoot();
 builder.Configuration.AddEnvironmentVariables();
 
 // Add services to the container
