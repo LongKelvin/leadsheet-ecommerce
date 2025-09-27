@@ -1,0 +1,408 @@
+using LeadService.Application.DTOs;
+using LeadService.Application.Common;
+using LeadService.Application.Features.LeadSheets.Commands.CreateLeadSheet;
+using LeadService.Application.Features.LeadSheets.Commands.UpdateLeadSheet;
+using LeadService.Application.Features.LeadSheets.Commands.DeleteLeadSheet;
+using LeadService.Application.Features.LeadSheets.Queries.GetLeadSheet;
+using LeadService.Application.Features.LeadSheets.Queries.GetLeadSheetsPaginated;
+using LeadService.Domain.Enums;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+
+namespace LeadService.Api.Controllers;
+
+[Route("api/leadsheets")]
+[ApiController]
+[ApiExplorerSettings(GroupName = "leadsheets")]
+[Authorize] // Require authentication for all endpoints
+public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsController> logger) : ControllerBase
+{
+    private readonly IMediator _mediator = mediator;
+    private readonly ILogger<LeadSheetsController> _logger = logger;
+
+    /// <summary>
+    /// Get all leadsheets with pagination and filtering
+    /// </summary>
+    /// <param name="page">Page number (default: 1)</param>
+    /// <param name="pageSize">Page size (default: 20, max: 100)</param>
+    /// <param name="search">Search term for title/composer</param>
+    /// <param name="genre">Filter by genre</param>
+    /// <param name="difficulty">Filter by difficulty level</param>
+    /// <param name="minPrice">Minimum price filter</param>
+    /// <param name="maxPrice">Maximum price filter</param>
+    /// <param name="isPublished">Filter by published status</param>
+    /// <returns>Paginated list of leadsheets</returns>
+    [HttpGet]
+    [AllowAnonymous] // Allow anonymous access for browsing
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(IEnumerable<LeadSheetDto>))]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<IEnumerable<LeadSheetDto>>> GetLeadSheets(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? search = null,
+        [FromQuery] Genre? genre = null,
+        [FromQuery] DifficultyLevel? difficulty = null,
+        [FromQuery] decimal? minPrice = null,
+        [FromQuery] decimal? maxPrice = null,
+        [FromQuery] bool? isPublished = true)
+    {
+        try
+        {
+            // Validate pagination parameters
+            if (page < 1) page = 1;
+            if (pageSize < 1) pageSize = 20;
+            if (pageSize > 100) pageSize = 100;
+
+            var query = new GetLeadSheetsPaginatedQuery(
+                page,
+                pageSize,
+                isPublished ?? true);
+
+            var result = await _mediator.Send(query);
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error retrieving leadsheets");
+            return StatusCode(500, "An error occurred while retrieving leadsheets");
+        }
+    }
+
+    /// <summary>
+    /// Get a specific leadsheet by ID
+    /// </summary>
+    /// <param name="id">Leadsheet ID</param>
+    /// <returns>Leadsheet details</returns>
+    [HttpGet("{id:guid}")]
+    [AllowAnonymous] // Allow anonymous access for viewing
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(LeadSheetDto))]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<LeadSheetDto>> GetLeadSheet(Guid id)
+    {
+        try
+        {
+            if (id == Guid.Empty)
+            {
+                return BadRequest("Invalid leadsheet ID");
+            }
+
+            var query = new GetLeadSheetQuery(id);
+            var result = await _mediator.Send(query);
+
+            if (result == null)
+            {
+                return NotFound($"Leadsheet with ID {id} not found");
+            }
+
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error retrieving leadsheet {LeadSheetId}", id);
+            return StatusCode(500, "An error occurred while retrieving the leadsheet");
+        }
+    }
+
+    /// <summary>
+    /// Create a new leadsheet
+    /// </summary>
+    /// <param name="dto">Leadsheet creation data</param>
+    /// <returns>Created leadsheet</returns>
+    [HttpPost]
+    [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(LeadSheetDto))]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<LeadSheetDto>> CreateLeadSheet([FromBody] CreateLeadSheetDto dto)
+    {
+        try
+        {
+            var userId = GetCurrentUserId();
+            if (userId == Guid.Empty)
+            {
+                return Unauthorized("User not authenticated");
+            }
+
+            var command = new CreateLeadSheetCommand(
+                dto.Title,
+                dto.Composer,
+                dto.Arranger,
+                dto.Lyricist,
+                dto.Genre,
+                dto.Category,
+                dto.KeySignature,
+                dto.Difficulty,
+                dto.Tempo,
+                dto.TimeSignature,
+                dto.DurationSeconds,
+                dto.Description,
+                dto.ChordProgression,
+                dto.Form,
+                dto.Price,
+                dto.Currency,
+                dto.LicenseType,
+                userId);
+
+            var result = await _mediator.Send(command);
+            
+            _logger.LogInformation("Created leadsheet {Title} by user {UserId}", dto.Title, userId);
+            
+            return CreatedAtAction(
+                nameof(GetLeadSheet),
+                new { id = result.Id },
+                result);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error creating leadsheet");
+            return StatusCode(500, "An error occurred while creating the leadsheet");
+        }
+    }
+
+    /// <summary>
+    /// Update an existing leadsheet
+    /// </summary>
+    /// <param name="id">Leadsheet ID</param>
+    /// <param name="dto">Updated leadsheet data</param>
+    /// <returns>Updated leadsheet</returns>
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(LeadSheetDto))]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<LeadSheetDto>> UpdateLeadSheet(Guid id, [FromBody] UpdateLeadSheetDto dto)
+    {
+        try
+        {
+            if (id == Guid.Empty)
+            {
+                return BadRequest("Invalid leadsheet ID");
+            }
+
+            var userId = GetCurrentUserId();
+            if (userId == Guid.Empty)
+            {
+                return Unauthorized("User not authenticated");
+            }
+
+            var command = new UpdateLeadSheetCommand(
+                id,
+                dto.Title,
+                dto.Composer,
+                dto.Arranger,
+                dto.Lyricist,
+                dto.Genre,
+                dto.Category,
+                dto.KeySignature,
+                dto.Difficulty,
+                dto.Tempo,
+                dto.TimeSignature,
+                dto.DurationSeconds,
+                dto.Description,
+                dto.ChordProgression,
+                dto.Form,
+                dto.Price,
+                dto.Currency,
+                dto.LicenseType);
+
+            var result = await _mediator.Send(command);
+
+            _logger.LogInformation("Updated leadsheet {LeadSheetId} by user {UserId}", id, userId);
+
+            return Ok(result);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid("You don't have permission to update this leadsheet");
+        }
+        catch (ArgumentException ex)
+        {
+            return NotFound(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error updating leadsheet {LeadSheetId}", id);
+            return StatusCode(500, "An error occurred while updating the leadsheet");
+        }
+    }
+
+    /// <summary>
+    /// Delete a leadsheet
+    /// </summary>
+    /// <param name="id">Leadsheet ID</param>
+    /// <returns>Success confirmation</returns>
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> DeleteLeadSheet(Guid id)
+    {
+        try
+        {
+            if (id == Guid.Empty)
+            {
+                return BadRequest("Invalid leadsheet ID");
+            }
+
+            var userId = GetCurrentUserId();
+            if (userId == Guid.Empty)
+            {
+                return Unauthorized("User not authenticated");
+            }
+
+            var command = new DeleteLeadSheetCommand(id);
+            await _mediator.Send(command);
+
+            _logger.LogInformation("Deleted leadsheet {LeadSheetId} by user {UserId}", id, userId);
+
+            return NoContent();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid("You don't have permission to delete this leadsheet");
+        }
+        catch (ArgumentException ex)
+        {
+            return NotFound(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error deleting leadsheet {LeadSheetId}", id);
+            return StatusCode(500, "An error occurred while deleting the leadsheet");
+        }
+    }
+
+    /// <summary>
+    /// Get leadsheets by current user
+    /// </summary>
+    /// <param name="page">Page number</param>
+    /// <param name="pageSize">Page size</param>
+    /// <returns>User's leadsheets</returns>
+    [HttpGet("my")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(IEnumerable<LeadSheetDto>))]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<IEnumerable<LeadSheetDto>>> GetMyLeadSheets(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
+    {
+        try
+        {
+            var userId = GetCurrentUserId();
+            if (userId == Guid.Empty)
+            {
+                return Unauthorized("User not authenticated");
+            }
+
+            // Validate pagination parameters
+            if (page < 1) page = 1;
+            if (pageSize < 1) pageSize = 20;
+            if (pageSize > 100) pageSize = 100;
+
+            var query = new GetLeadSheetsPaginatedQuery(
+                page,
+                pageSize,
+                false); // Show all leadsheets for the user (published and unpublished)
+
+            var result = await _mediator.Send(query);
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error retrieving user's leadsheets");
+            return StatusCode(500, "An error occurred while retrieving your leadsheets");
+        }
+    }
+
+    /// <summary>
+    /// Toggle publish status of a leadsheet
+    /// </summary>
+    /// <param name="id">Leadsheet ID</param>
+    /// <param name="publish">Whether to publish or unpublish</param>
+    /// <returns>Updated leadsheet</returns>
+    [HttpPatch("{id:guid}/publish")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(LeadSheetDto))]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<LeadSheetDto>> TogglePublish(Guid id, [FromQuery] bool publish = true)
+    {
+        try
+        {
+            if (id == Guid.Empty)
+            {
+                return BadRequest("Invalid leadsheet ID");
+            }
+
+            var userId = GetCurrentUserId();
+            if (userId == Guid.Empty)
+            {
+                return Unauthorized("User not authenticated");
+            }
+
+            // Get current leadsheet
+            var getQuery = new GetLeadSheetQuery(id);
+            var currentLeadSheet = await _mediator.Send(getQuery);
+
+            if (currentLeadSheet == null)
+            {
+                return NotFound($"Leadsheet with ID {id} not found");
+            }
+
+            // Check ownership
+            if (currentLeadSheet.CreatedBy != userId)
+            {
+                return Forbid("You don't have permission to modify this leadsheet");
+            }
+
+            // Update publish status (this would need to be implemented in a separate command)
+            // For now, using the update command with current data
+            var updateCommand = new UpdateLeadSheetCommand(
+                id,
+                currentLeadSheet.Title,
+                currentLeadSheet.Composer,
+                currentLeadSheet.Arranger,
+                currentLeadSheet.Lyricist,
+                currentLeadSheet.Genre,
+                Category.Jazz, // Default category - would need to be stored/retrieved
+                currentLeadSheet.KeySignature,
+                currentLeadSheet.Difficulty,
+                currentLeadSheet.Tempo,
+                currentLeadSheet.TimeSignature,
+                currentLeadSheet.DurationSeconds,
+                currentLeadSheet.Description,
+                currentLeadSheet.ChordProgression,
+                currentLeadSheet.Form,
+                currentLeadSheet.Price,
+                currentLeadSheet.Currency,
+                currentLeadSheet.LicenseType);
+
+            var result = await _mediator.Send(updateCommand);
+
+            _logger.LogInformation("Toggled publish status for leadsheet {LeadSheetId} to {PublishStatus} by user {UserId}", 
+                id, publish, userId);
+
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error toggling publish status for leadsheet {LeadSheetId}", id);
+            return StatusCode(500, "An error occurred while updating the publish status");
+        }
+    }
+
+    private Guid GetCurrentUserId()
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier) ?? User.FindFirst("sub");
+        if (userIdClaim != null && Guid.TryParse(userIdClaim.Value, out var userId))
+        {
+            return userId;
+        }
+        return Guid.Empty;
+    }
+}

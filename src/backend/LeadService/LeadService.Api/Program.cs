@@ -1,8 +1,13 @@
 using LeadService.Application;
 using LeadService.Infrastructure;
 using LeadService.Infrastructure.Persistence;
+using LeadService.Api.Configs;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using Shared.Infrastructure.Configurations;
+using Shared.Infrastructure.Extensions;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,12 +22,27 @@ builder.Services.AddControllers();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-// Add OpenAPI documentation
+// Add OpenAPI documentation with NSwag
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(c =>
-{
-    c.SwaggerDoc("v1", new() { Title = "LeadSheet Service API", Version = "v1" });
-});
+builder.Services.AddOpenApiConfigure();
+
+// Add JWT Authentication
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.Authority = Environment.GetEnvironmentVariable("OIDC_AUTHORITY") ?? "http://localhost:5134";
+        options.RequireHttpsMetadata = false; // Only for development
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateAudience = false,
+            ValidateIssuer = true,
+            ValidIssuer = Environment.GetEnvironmentVariable("OIDC_AUTHORITY") ?? "http://localhost:5134",
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero
+        };
+    });
+
+builder.Services.AddAuthorization();
 
 // Add CORS for development
 builder.Services.AddCors(options =>
@@ -37,18 +57,33 @@ builder.Services.AddCors(options =>
 });
 
 // Add health checks
-builder.Services.AddHealthChecks();
+var dbHost = Environment.GetEnvironmentVariable("POSTGRES_HOST");
+var dbPort = Environment.GetEnvironmentVariable("POSTGRES_PORT");
+var dbName = Environment.GetEnvironmentVariable("LEAD_DB_NAME");
+var dbUser = Environment.GetEnvironmentVariable("POSTGRES_USER");
+var dbPassword = Environment.GetEnvironmentVariable("POSTGRES_PASSWORD");
+var connectionString = $"Host={dbHost};Port={dbPort};Database={dbName};Username={dbUser};Password={dbPassword}";
+
+builder.Services.AddHealthChecks()
+    .AddNpgSql(connectionString);
 
 var app = builder.Build();
 
 // Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI(c =>
+    app.UseOpenApi();
+    app.UseSwaggerUi(settings =>
     {
-        c.SwaggerEndpoint("/swagger/v1/swagger.json", "LeadSheet Service API v1");
-        c.RoutePrefix = "swagger";
+        settings.DocumentPath = "/swagger/{documentName}/swagger.json";
+        settings.EnableTryItOut = true;
+    });
+    
+    // Redirect root to Swagger for easier testing
+    app.MapGet("/", ctx =>
+    {
+        ctx.Response.Redirect("/swagger");
+        return Task.CompletedTask;
     });
     
     app.UseCors("AllowFrontend");

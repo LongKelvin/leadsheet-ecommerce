@@ -21,6 +21,7 @@
 
     <!-- OpenAPI/Swagger -->
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.8.0" />
+    <PackageReference Include="NSwag.AspNetCore" Version="14.0.7" />
 
     <!-- MediatR for CQRS -->
     <PackageReference Include="MediatR" Version="12.4.1" />

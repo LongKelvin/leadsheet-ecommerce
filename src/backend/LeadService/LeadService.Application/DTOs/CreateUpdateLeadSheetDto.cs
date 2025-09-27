@@ -9,6 +9,7 @@ public class CreateLeadSheetDto
     public string? Arranger { get; set; }
     public string? Lyricist { get; set; }
     public Genre Genre { get; set; }
+    public Category Category { get; set; } = Category.Jazz; // Default category
     public string KeySignature { get; set; } = string.Empty;
     public int? Tempo { get; set; }
     public string? TimeSignature { get; set; }
@@ -29,6 +30,7 @@ public class UpdateLeadSheetDto
     public string? Arranger { get; set; }
     public string? Lyricist { get; set; }
     public Genre Genre { get; set; }
+    public Category Category { get; set; }
     public string KeySignature { get; set; } = string.Empty;
     public int? Tempo { get; set; }
     public string? TimeSignature { get; set; }
