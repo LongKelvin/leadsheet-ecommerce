@@ -8,22 +8,20 @@ namespace LeadService.Domain.Entities;
 public class LeadSheet
 {
     private readonly List<IDomainEvent> _domainEvents = new();
-    private readonly List<string> _tags = new();
-    private readonly Dictionary<FileType, FileReference> _files = new();
+    private readonly List<LeadSheetPerson> _people = new();
+    private readonly List<LeadSheetGenre> _genres = new();
+    private readonly List<LeadSheetTag> _tags = new();
+    private readonly List<LeadSheetFile> _files = new();
 
     // Identity
     public Guid Id { get; private set; }
 
     // Basic Information
     public string Title { get; private set; } = string.Empty;
-    public string Composer { get; private set; } = string.Empty;
-    public string? Arranger { get; private set; }
-    public string? Lyricist { get; private set; }
-
-    // Musical Properties
-    public Genre Genre { get; private set; }
-    public Category Category { get; private set; }
-    public MusicalKey KeySignature { get; private set; } = null!;
+    
+    // Musical Properties - Using new normalized entities
+    public Guid? MusicalKeyId { get; private set; }
+    public MusicalKey? MusicalKey { get; private set; } // Navigation property
     public int? Tempo { get; private set; }
     public string? TimeSignature { get; private set; }
     public DifficultyLevel Difficulty { get; private set; }
@@ -33,39 +31,52 @@ public class LeadSheet
     public string? Description { get; private set; }
     public string? ChordProgression { get; private set; }
     public string? Form { get; private set; } // AABA, Blues, etc.
-    public IReadOnlyList<string> Tags => _tags.AsReadOnly();
 
-    // Files & Media (Updated for multiple file types)
-    public IReadOnlyDictionary<FileType, FileReference> Files => _files.AsReadOnly();
-    public FileReference? MainFile => _files.GetValueOrDefault(FileType.MainPdf);
-    public FileReference? AudioPreview => _files.GetValueOrDefault(FileType.AudioPreview);
-    public FileReference? PdfPreview => _files.GetValueOrDefault(FileType.PdfPreview);
-    public FileReference? Thumbnail => _files.GetValueOrDefault(FileType.Thumbnail);
+    // Relationships - Navigation Properties
+    public IReadOnlyList<LeadSheetPerson> People => _people.AsReadOnly();
+    public IReadOnlyList<LeadSheetGenre> Genres => _genres.AsReadOnly();
+    public IReadOnlyList<LeadSheetTag> Tags => _tags.AsReadOnly();
+    public IReadOnlyList<LeadSheetFile> Files => _files.AsReadOnly();
+    
+    // Derived properties for backward compatibility and convenience
+    public LeadSheetPerson? PrimaryComposer => _people.FirstOrDefault(p => p.Role == PersonRole.Composer && p.IsPrimary);
+    public LeadSheetPerson? PrimaryArranger => _people.FirstOrDefault(p => p.Role == PersonRole.Arranger && p.IsPrimary);
+    public LeadSheetPerson? PrimaryLyricist => _people.FirstOrDefault(p => p.Role == PersonRole.Lyricist && p.IsPrimary);
+    public LeadSheetGenre? PrimaryGenre => _genres.FirstOrDefault(g => g.IsPrimary);
+    
+    // File access helpers
+    public LeadSheetFile? MainFile => _files.FirstOrDefault(f => f.FileType == FileType.MainPdf && f.IsCurrentVersion);
+    public LeadSheetFile? AudioPreview => _files.FirstOrDefault(f => f.FileType == FileType.AudioPreview && f.IsCurrentVersion);
+    public LeadSheetFile? PdfPreview => _files.FirstOrDefault(f => f.FileType == FileType.PdfPreview && f.IsCurrentVersion);
+    public LeadSheetFile? Thumbnail => _files.FirstOrDefault(f => f.FileType == FileType.Thumbnail && f.IsCurrentVersion);
 
-    // Business Properties (Updated with FlexiblePricing)
-    public FlexiblePricing Pricing { get; private set; } = FlexiblePricing.Free();
-    public decimal CurrentPrice => Pricing.CurrentPrice;
-    public bool IsFree => Pricing.IsFree;
-    public bool HasDiscount => Pricing.HasDiscount;
+    // Related entities - One-to-One relationships
+    public Guid? PricingId { get; private set; }
+    public LeadSheetPricing? Pricing { get; private set; }
+    
+    public Guid? StatisticsId { get; private set; }
+    public LeadSheetStatistics? Statistics { get; private set; }
+    
+    public Guid? CopyrightId { get; private set; }
+    public LeadSheetCopyright? Copyright { get; private set; }
+
+    // Business Properties - Backward compatibility
+    public decimal CurrentPrice => Pricing?.CurrentPrice ?? 0m;
+    public bool IsFree => Pricing?.IsFree ?? true;
+    public bool HasDiscount => Pricing?.HasActiveDiscount ?? false;
     public LicenseType LicenseType { get; private set; }
 
-    // Visibility & Access Control (New)
+    // Visibility & Access Control
     public Visibility Visibility { get; private set; }
     public bool IsPublished { get; private set; }
     public bool IsPublic => Visibility == Visibility.Public && IsPublished;
     public bool IsDraft => Visibility == Visibility.Draft;
 
-    // Preview System (New)
-    public bool HasPdfPreview => _files.ContainsKey(FileType.PdfPreview);
-    public bool HasAudioPreview => _files.ContainsKey(FileType.AudioPreview);
+    // Preview System
+    public bool HasPdfPreview => _files.Any(f => f.FileType == FileType.PdfPreview && f.IsCurrentVersion);
+    public bool HasAudioPreview => _files.Any(f => f.FileType == FileType.AudioPreview && f.IsCurrentVersion);
     public int? PreviewPageCount { get; private set; } // For PDF previews
     public int? PreviewDurationSeconds { get; private set; } // For audio previews
-
-    // Copyright & Legal (New)
-    public string? CopyrightNotice { get; private set; }
-    public string? Publisher { get; private set; }
-    public int? PublicationYear { get; private set; }
-    public bool IsPublicDomain { get; private set; }
 
     // Ownership & Metadata
     public Guid CreatedBy { get; private set; } // This handles the "seller" role
@@ -73,11 +84,11 @@ public class LeadSheet
     public DateTime UpdatedAt { get; private set; }
     public int Version { get; private set; }
 
-    // Statistics
-    public int DownloadCount { get; private set; }
-    public int ViewCount { get; private set; }
-    public decimal AverageRating { get; private set; }
-    public int RatingCount { get; private set; }
+    // Computed properties for statistics (delegated to Statistics entity)
+    public int DownloadCount => Statistics?.DownloadCount ?? 0;
+    public int ViewCount => Statistics?.ViewCount ?? 0;
+    public decimal AverageRating => Statistics?.AverageRating ?? 0m;
+    public int RatingCount => Statistics?.RatingCount ?? 0;
 
     // Domain Events
     public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
@@ -85,17 +96,13 @@ public class LeadSheet
     // Private constructor for EF Core
     private LeadSheet() { }
 
-    // Factory method for creating new leadsheet
+    // Factory method for creating new leadsheet with normalized entities
     public static LeadSheet Create(
         string title,
-        string composer,
-        Genre genre,
-        Category category,
-        string keySignature,
+        string composerName, // This will be used to create/find Person entity
+        Guid musicalKeyId,
         DifficultyLevel difficulty,
         Guid createdBy,
-        string? arranger = null,
-        string? lyricist = null,
         string? description = null,
         decimal basePrice = 0,
         string currency = "USD",
@@ -105,8 +112,11 @@ public class LeadSheet
         if (string.IsNullOrWhiteSpace(title))
             throw new DomainException("Title cannot be null or empty");
 
-        if (string.IsNullOrWhiteSpace(composer))
-            throw new DomainException("Composer cannot be null or empty");
+        if (string.IsNullOrWhiteSpace(composerName))
+            throw new DomainException("Composer name cannot be null or empty");
+
+        if (musicalKeyId == Guid.Empty)
+            throw new DomainException("MusicalKeyId cannot be empty");
 
         if (createdBy == Guid.Empty)
             throw new DomainException("CreatedBy cannot be empty");
@@ -115,15 +125,9 @@ public class LeadSheet
         {
             Id = Guid.NewGuid(),
             Title = title.Trim(),
-            Composer = composer.Trim(),
-            Arranger = arranger?.Trim(),
-            Lyricist = lyricist?.Trim(),
-            Genre = genre,
-            Category = category,
-            KeySignature = MusicalKey.Create(keySignature),
+            MusicalKeyId = musicalKeyId,
             Difficulty = difficulty,
             Description = description?.Trim(),
-            Pricing = FlexiblePricing.Create(basePrice, currency),
             LicenseType = licenseType,
             Visibility = visibility,
             IsPublished = false,
@@ -133,10 +137,14 @@ public class LeadSheet
             Version = 1
         };
 
+        // Create related entities
+        leadSheet.PricingId = Guid.NewGuid();
+        leadSheet.StatisticsId = Guid.NewGuid();
+
         leadSheet.AddDomainEvent(new LeadSheetCreatedEvent(
             leadSheet.Id,
             leadSheet.Title,
-            leadSheet.Composer,
+            composerName,
             leadSheet.CreatedBy,
             leadSheet.CreatedAt));
 
@@ -146,30 +154,19 @@ public class LeadSheet
     // Business Methods
     public void UpdateBasicInfo(
         string title,
-        string composer,
-        string? arranger = null,
-        string? lyricist = null,
         string? description = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new DomainException("Title cannot be null or empty");
 
-        if (string.IsNullOrWhiteSpace(composer))
-            throw new DomainException("Composer cannot be null or empty");
-
         Title = title.Trim();
-        Composer = composer.Trim();
-        Arranger = arranger?.Trim();
-        Lyricist = lyricist?.Trim();
         Description = description?.Trim();
         
         UpdateTimestamp();
     }
 
     public void UpdateMusicalProperties(
-        Genre genre,
-        Category category,
-        string keySignature,
+        Guid musicalKeyId,
         DifficultyLevel difficulty,
         int? tempo = null,
         string? timeSignature = null,
@@ -183,9 +180,7 @@ public class LeadSheet
         if (durationSeconds.HasValue && durationSeconds.Value <= 0)
             throw new DomainException("Duration must be greater than zero");
 
-        Genre = genre;
-        Category = category;
-        KeySignature = MusicalKey.Create(keySignature);
+        MusicalKeyId = musicalKeyId;
         Difficulty = difficulty;
         Tempo = tempo;
         TimeSignature = timeSignature?.Trim();
@@ -197,80 +192,92 @@ public class LeadSheet
     }
 
     // Enhanced Pricing Methods
+    public void AssociatePricing(LeadSheetPricing pricing, LicenseType licenseType = LicenseType.Personal)
+    {
+        if (pricing == null)
+            throw new DomainException("Pricing cannot be null");
+            
+        PricingId = pricing.Id;
+        LicenseType = licenseType;
+        UpdateTimestamp();
+    }
+    
     public void UpdatePricing(decimal basePrice, string currency = "USD", LicenseType licenseType = LicenseType.Personal)
     {
-        Pricing = FlexiblePricing.Create(basePrice, currency);
+        // This should be handled by the application layer by creating/updating the LeadSheetPricing entity
+        // The leadsheet just tracks the pricing relationship via PricingId
         LicenseType = licenseType;
         UpdateTimestamp();
     }
 
     public void SetDiscount(decimal discountPrice, DateTime? validFrom = null, DateTime? validTo = null, string? reason = null)
     {
-        Pricing = Pricing.SetDiscount(discountPrice, validFrom, validTo, reason);
+        // This should be handled by the application layer by updating the Pricing entity directly
+        // The leadsheet just tracks the pricing relationship
         UpdateTimestamp();
     }
 
     public void RemoveDiscount()
     {
-        Pricing = Pricing.RemoveDiscount();
+        // This should be handled by the application layer by updating the Pricing entity directly
+        // The leadsheet just tracks the pricing relationship
         UpdateTimestamp();
     }
 
     // Enhanced File Management
-    public void AddFile(FileReference fileReference)
+    public void AddFile(LeadSheetFile leadSheetFile)
     {
-        if (fileReference == null)
-            throw new DomainException("File reference cannot be null");
+        if (leadSheetFile == null)
+            throw new DomainException("Lead sheet file cannot be null");
 
-        _files[fileReference.FileType] = fileReference;
+        _files.Add(leadSheetFile);
         
         // Auto-set main file if it's the first PDF
-        if (fileReference.FileType == FileType.MainPdf)
+        if (leadSheetFile.FileType == FileType.MainPdf)
         {
-            AddDomainEvent(new LeadSheetFileUploadedEvent(Id, fileReference, fileReference.FileType.ToString(), CreatedBy, DateTime.UtcNow));
+            AddDomainEvent(new LeadSheetFileUploadedEvent(leadSheetFile.FileId, Id, leadSheetFile.FileType.ToString(), 
+                leadSheetFile.OriginalFileName ?? "unknown", leadSheetFile.MimeType ?? "application/octet-stream", CreatedBy));
         }
         
         UpdateTimestamp();
     }
 
-    public void RemoveFile(FileType fileType)
+    public void RemoveFile(LeadSheetFile leadSheetFile)
     {
-        _files.Remove(fileType);
+        _files.Remove(leadSheetFile);
         UpdateTimestamp();
     }
 
     // Tags Management
-    public void AddTag(string tag)
+    public void AddTag(LeadSheetTag leadSheetTag)
     {
-        if (string.IsNullOrWhiteSpace(tag))
+        if (leadSheetTag == null)
             return;
 
-        var normalizedTag = tag.Trim().ToLowerInvariant();
-        if (!_tags.Contains(normalizedTag))
+        if (!_tags.Any(t => t.TagId == leadSheetTag.TagId))
         {
-            _tags.Add(normalizedTag);
+            _tags.Add(leadSheetTag);
             UpdateTimestamp();
         }
     }
 
-    public void RemoveTag(string tag)
+    public void RemoveTag(LeadSheetTag leadSheetTag)
     {
-        if (string.IsNullOrWhiteSpace(tag))
+        if (leadSheetTag == null)
             return;
 
-        var normalizedTag = tag.Trim().ToLowerInvariant();
-        if (_tags.Remove(normalizedTag))
+        if (_tags.Remove(leadSheetTag))
         {
             UpdateTimestamp();
         }
     }
 
-    public void SetTags(IEnumerable<string> tags)
+    public void SetTags(IEnumerable<LeadSheetTag> tags)
     {
         _tags.Clear();
-        foreach (var tag in tags.Where(t => !string.IsNullOrWhiteSpace(t)))
+        foreach (var tag in tags.Where(t => t != null))
         {
-            _tags.Add(tag.Trim().ToLowerInvariant());
+            _tags.Add(tag);
         }
         UpdateTimestamp();
     }
@@ -321,41 +328,32 @@ public class LeadSheet
         UpdateTimestamp();
     }
 
-    // Copyright and Legal
+    // Copyright and Legal - These should be handled by updating the Copyright entity directly
     public void SetCopyrightInfo(string? copyrightNotice, string? publisher = null, int? publicationYear = null, bool isPublicDomain = false)
     {
-        if (publicationYear.HasValue && (publicationYear.Value < 1000 || publicationYear.Value > DateTime.UtcNow.Year + 10))
-            throw new DomainException("Publication year must be a valid year");
-
-        CopyrightNotice = copyrightNotice?.Trim();
-        Publisher = publisher?.Trim();
-        PublicationYear = publicationYear;
-        IsPublicDomain = isPublicDomain;
+        // This should be handled by the application layer by updating the Copyright entity directly
+        // The leadsheet just tracks the copyright relationship
         UpdateTimestamp();
     }
 
     public void IncrementViewCount()
     {
-        ViewCount++;
+        // This should be handled by the application layer by updating the Statistics entity directly
+        // The leadsheet just tracks the statistics relationship
         UpdateTimestamp();
     }
 
     public void IncrementDownloadCount()
     {
-        DownloadCount++;
+        // This should be handled by the application layer by updating the Statistics entity directly
+        // The leadsheet just tracks the statistics relationship
         UpdateTimestamp();
     }
 
     public void UpdateRating(decimal averageRating, int ratingCount)
     {
-        if (averageRating < 0 || averageRating > 5)
-            throw new DomainException("Average rating must be between 0 and 5");
-
-        if (ratingCount < 0)
-            throw new DomainException("Rating count cannot be negative");
-
-        AverageRating = averageRating;
-        RatingCount = ratingCount;
+        // This should be handled by the application layer by updating the Statistics entity directly
+        // The leadsheet just tracks the statistics relationship
         UpdateTimestamp();
     }
 
@@ -377,9 +375,9 @@ public class LeadSheet
     }
 
     // Enhanced Business Logic Properties
-    public bool HasMainFile => _files.ContainsKey(FileType.MainPdf);
+    public bool HasMainFile => MainFile != null;
     public bool HasAnyPreview => HasPdfPreview || HasAudioPreview;
-    public bool IsComplete => HasMainFile && !string.IsNullOrWhiteSpace(Title) && !string.IsNullOrWhiteSpace(Composer);
+    public bool IsComplete => HasMainFile && !string.IsNullOrWhiteSpace(Title) && PrimaryComposer != null;
     public bool CanBePublished => IsComplete && !IsPublished;
     public bool CanBeSold => IsComplete && IsPublished && !IsFree;
     public bool IsDiscoverable => IsPublished && (Visibility == Visibility.Public);
