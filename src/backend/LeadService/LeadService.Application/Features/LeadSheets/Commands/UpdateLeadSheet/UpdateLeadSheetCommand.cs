@@ -11,6 +11,7 @@ public record UpdateLeadSheetCommand(
     string? Arranger,
     string? Lyricist,
     Genre Genre,
+    Category Category,
     string KeySignature,
     DifficultyLevel Difficulty,
     int? Tempo,

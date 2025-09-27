@@ -21,13 +21,14 @@ public class CreateLeadSheetHandler : IRequestHandler<CreateLeadSheetCommand, Le
             title: request.Title,
             composer: request.Composer,
             genre: request.Genre,
+            category: request.Category,
             keySignature: request.KeySignature,
             difficulty: request.Difficulty,
             createdBy: request.CreatedBy,
             arranger: request.Arranger,
             lyricist: request.Lyricist,
             description: request.Description,
-            price: request.Price,
+            basePrice: request.Price,
             currency: request.Currency,
             licenseType: request.LicenseType);
 
@@ -38,6 +39,7 @@ public class CreateLeadSheetHandler : IRequestHandler<CreateLeadSheetCommand, Le
         {
             leadSheet.UpdateMusicalProperties(
                 genre: request.Genre,
+                category: request.Category,
                 keySignature: request.KeySignature,
                 difficulty: request.Difficulty,
                 tempo: request.Tempo,

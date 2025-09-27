@@ -32,6 +32,7 @@ public class UpdateLeadSheetHandler : IRequestHandler<UpdateLeadSheetCommand, Le
         // Update musical properties
         leadSheet.UpdateMusicalProperties(
             genre: request.Genre,
+            category: request.Category,
             keySignature: request.KeySignature,
             difficulty: request.Difficulty,
             tempo: request.Tempo,
@@ -42,7 +43,7 @@ public class UpdateLeadSheetHandler : IRequestHandler<UpdateLeadSheetCommand, Le
 
         // Update pricing
         leadSheet.UpdatePricing(
-            price: request.Price,
+            basePrice: request.Price,
             currency: request.Currency,
             licenseType: request.LicenseType);
 

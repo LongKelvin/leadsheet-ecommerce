@@ -54,8 +54,8 @@ public static class LeadSheetMapper
                 DisplaySize = leadSheet.Thumbnail.GetDisplaySize()
             } : null,
             
-            Price = leadSheet.Price.Amount,
-            Currency = leadSheet.Price.Currency,
+            Price = leadSheet.Pricing.CurrentPrice,
+            Currency = leadSheet.Pricing.Currency,
             IsPublished = leadSheet.IsPublished,
             IsFree = leadSheet.IsFree,
             LicenseType = leadSheet.LicenseType,
