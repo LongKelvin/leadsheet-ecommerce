@@ -235,6 +235,7 @@ export class UserProfileDto implements IUserProfileDto {
   userType?: UserType;
   bio?: string | undefined;
   profilePictureUrl?: string | undefined;
+  profilePictureObjectKey?: string | undefined;
   companyName?: string | undefined;
   dateOfBirth?: Date | undefined;
   musicalGenres?: string | undefined;
@@ -268,6 +269,7 @@ export class UserProfileDto implements IUserProfileDto {
       this.userType = _data['userType'];
       this.bio = _data['bio'];
       this.profilePictureUrl = _data['profilePictureUrl'];
+      this.profilePictureObjectKey = _data['profilePictureObjectKey'];
       this.companyName = _data['companyName'];
       this.dateOfBirth = _data['dateOfBirth']
         ? new Date(_data['dateOfBirth'].toString())
@@ -321,6 +323,7 @@ export class UserProfileDto implements IUserProfileDto {
     data['userType'] = this.userType;
     data['bio'] = this.bio;
     data['profilePictureUrl'] = this.profilePictureUrl;
+    data['profilePictureObjectKey'] = this.profilePictureObjectKey;
     data['companyName'] = this.companyName;
     data['dateOfBirth'] = this.dateOfBirth
       ? this.dateOfBirth.toISOString()
@@ -361,6 +364,7 @@ export interface IUserProfileDto {
   userType?: UserType;
   bio?: string | undefined;
   profilePictureUrl?: string | undefined;
+  profilePictureObjectKey?: string | undefined;
   companyName?: string | undefined;
   dateOfBirth?: Date | undefined;
   musicalGenres?: string | undefined;
@@ -607,6 +611,7 @@ export class UpdateUserProfileCommand implements IUpdateUserProfileCommand {
   phoneNumber?: string | undefined;
   dateOfBirth?: Date | undefined;
   profilePictureUrl?: string | undefined;
+  profilePictureObjectKey?: string | undefined;
   bio?: string | undefined;
   companyName?: string | undefined;
   musicalGenres?: string | undefined;
@@ -632,6 +637,7 @@ export class UpdateUserProfileCommand implements IUpdateUserProfileCommand {
         ? new Date(_data['dateOfBirth'].toString())
         : undefined; // Use 'undefined' instead of '<any>undefined' for clarity
       this.profilePictureUrl = _data['profilePictureUrl'];
+      this.profilePictureObjectKey = _data['profilePictureObjectKey'];
       this.bio = _data['bio'];
       // Initialize new properties
       this.companyName = _data['companyName'];
@@ -658,6 +664,7 @@ export class UpdateUserProfileCommand implements IUpdateUserProfileCommand {
       ? this.dateOfBirth.toISOString()
       : undefined; // Use 'undefined' instead of '<any>undefined'
     data['profilePictureUrl'] = this.profilePictureUrl;
+    data['profilePictureObjectKey'] = this.profilePictureObjectKey;
     data['bio'] = this.bio;
     // Add new properties to JSON output
     data['companyName'] = this.companyName;
@@ -675,6 +682,7 @@ export interface IUpdateUserProfileCommand {
   phoneNumber?: string | undefined;
   dateOfBirth?: Date | undefined;
   profilePictureUrl?: string | undefined;
+  profilePictureObjectKey?: string | undefined;
   bio?: string | undefined;
   companyName?: string | undefined;
   musicalGenres?: string | undefined;

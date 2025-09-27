@@ -59,6 +59,7 @@ export class UserService {
       phoneNumber: dto.phoneNumber,
       dateOfBirth: dto.dateOfBirth,
       profilePictureUrl: dto.profilePictureUrl,
+      profilePictureObjectKey: dto.profilePictureObjectKey,
       bio: dto.bio,
       companyName: dto.companyName,
       musicalGenres: dto.musicalGenres,
@@ -85,9 +86,9 @@ export class UserService {
    * Uploads a profile picture using the FileStorageService via API Gateway.
    * This follows the LeadSheet E-commerce microservices pattern.
    * @param file The image file to upload.
-   * @returns Observable<{fileId: string, downloadUrl: string}> with the uploaded image details.
+   * @returns Observable<{fileId: string, downloadUrl: string, objectKey: string}> with the uploaded image details.
    */
-  uploadProfilePicture(file: File): Observable<{fileId: string, downloadUrl: string}> {
+  uploadProfilePicture(file: File): Observable<{fileId: string, downloadUrl: string, objectKey: string}> {
     const user = this.authService.currentUser();
     if (!user?.id) {
       return throwError(() => new Error('No authenticated user found.'));
@@ -107,7 +108,8 @@ export class UserService {
         }
         return {
           fileId: response.data.fileId,
-          downloadUrl: response.data.downloadUrl
+          downloadUrl: response.data.downloadUrl,
+          objectKey: response.data.objectKey // FileStorageService should return the object key
         };
       }),
       catchError((error) => {
@@ -128,16 +130,20 @@ export class UserService {
     return this.uploadProfilePicture(file).pipe(
       tap((uploadResult) => {
         console.log('Upload completed, downloadUrl:', uploadResult.downloadUrl);
+        console.log('Object key:', uploadResult.objectKey);
         // Immediately update auth state with the new profile picture
         const updateData: Partial<UserProfileDto> = {
-          profilePictureUrl: uploadResult.downloadUrl
+          profilePictureUrl: uploadResult.downloadUrl,
+          profilePictureObjectKey: uploadResult.objectKey
         };
         this.updateAuthUser(updateData);
       }),
       switchMap((uploadResult) => {
-        // Update user profile with the new profile picture URL
+        // Update user profile with the new profile picture - use object key for persistence
         const updateData: Partial<UserProfileDto> = {
-          profilePictureUrl: uploadResult.downloadUrl
+          profilePictureObjectKey: uploadResult.objectKey,
+          // Don't update profilePictureUrl as it will be resolved by the backend
+          profilePictureUrl: undefined
         };
         
         return this.updateUserProfile(updateData).pipe(

@@ -19,6 +19,11 @@ namespace UserService.Application.Features.Users.DTOs
         public UserType UserType { get; set; }
         public string? Bio { get; set; }
         public string? ProfilePictureUrl { get; set; }
+        /// <summary>
+        /// The object key used to store the profile picture in FileStorageService.
+        /// This is what gets saved to the database and should be used for updates.
+        /// </summary>
+        public string? ProfilePictureObjectKey { get; set; }
         public string? CompanyName { get; set; }
         public DateTime? DateOfBirth { get; set; }
         public string? MusicalGenres { get; set; }

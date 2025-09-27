@@ -21,6 +21,15 @@ namespace UserService.Application.Services
         Task<string?> ResolveFileUrlAsync(Guid? fileId, CancellationToken cancellationToken = default);
         
         /// <summary>
+        /// Resolves an object key (like "users/123/avatar/abc.jpg") to a secure, temporary URL for client access.
+        /// Returns null if object key is null or empty, or if file doesn't exist.
+        /// </summary>
+        /// <param name="objectKey">The object key from FileStorageService</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>Secure URL for file access, or null if not found</returns>
+        Task<string?> ResolveObjectKeyToUrlAsync(string? objectKey, CancellationToken cancellationToken = default);
+        
+        /// <summary>
         /// Resolves multiple file IDs to URLs in a single call for efficiency.
         /// </summary>
         /// <param name="fileIds">Collection of file IDs to resolve</param>
@@ -64,6 +73,45 @@ namespace UserService.Application.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error resolving file URL from FileStorageService for FileId: {FileId}", fileId);
+                return null;
+            }
+        }
+
+        public async Task<string?> ResolveObjectKeyToUrlAsync(string? objectKey, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(objectKey))
+                return null;
+
+            try
+            {
+                var fileStorageClient = _httpClientFactory.CreateClient("FileStorageService");
+                
+                // Call FileStorageService to resolve object key to URL
+                var response = await fileStorageClient.GetAsync($"/api/files/by-key/{Uri.EscapeDataString(objectKey)}/url", cancellationToken);
+                
+                if (response.IsSuccessStatusCode)
+                {
+                    var content = await response.Content.ReadAsStringAsync(cancellationToken);
+                    var fileUrlResponse = System.Text.Json.JsonSerializer.Deserialize<FileUrlResponse>(content);
+                    
+                    _logger.LogDebug("Successfully resolved object key to URL: {ObjectKey} -> {Url}", objectKey, fileUrlResponse?.Url);
+                    return fileUrlResponse?.Url;
+                }
+                else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+                {
+                    _logger.LogDebug("File not found for object key: {ObjectKey}", objectKey);
+                    return null;
+                }
+                else
+                {
+                    _logger.LogError("Failed to resolve object key to URL from FileStorageService. ObjectKey: {ObjectKey}, StatusCode: {StatusCode}", 
+                        objectKey, response.StatusCode);
+                    return null;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error resolving object key to URL from FileStorageService for ObjectKey: {ObjectKey}", objectKey);
                 return null;
             }
         }

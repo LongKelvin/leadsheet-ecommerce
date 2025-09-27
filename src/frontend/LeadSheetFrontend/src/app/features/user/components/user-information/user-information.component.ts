@@ -27,6 +27,11 @@ export class UserInformationComponent implements OnInit {
   // The backend now returns resolved URLs via FileUrlResolver service
   profilePicturePreview: string | null = null;
 
+  // Profile picture object key - this is what gets saved to the database
+  // Format: "users/{userId}/avatar/{fileId}.{ext}"
+  // This should never be shown to the user, only used for backend persistence
+  profilePictureObjectKey: string | null = null;
+
   errorMessage: string | null = null;
   successMessage: string | null = null;
   isSubmitting = false;
@@ -93,8 +98,10 @@ export class UserInformationComponent implements OnInit {
         // Handle profile picture - backend now returns resolved URL or null/empty
         // The backend FileUrlResolver service converts file IDs to accessible URLs
         this.profilePicturePreview = dto.profilePictureUrl || '';
+        this.profilePictureObjectKey = dto.profilePictureObjectKey || '';
 
         console.log("Resolved profile picture URL:", this.profilePicturePreview);
+        console.log("Profile picture object key:", this.profilePictureObjectKey);
 
         // Generate fallback avatar text for when no profile picture is available
         const fallbackName = this.profileForm.value.userName || dto.userName || dto.email || '';
@@ -171,7 +178,10 @@ export class UserInformationComponent implements OnInit {
         
         // Update the preview with the new image
         this.profilePicturePreview = downloadUrl;
-        this.profileForm.patchValue({ profilePictureUrl: downloadUrl });
+        
+        // The object key should be updated by reloading the profile
+        // This ensures we get the correct object key from the backend
+        this.loadUserProfile();
         
         // Close dialog and show success message
         setTimeout(() => {
@@ -240,6 +250,10 @@ export class UserInformationComponent implements OnInit {
     const updatedProfile: Partial<UserProfileDto> = {
       ...this.profileForm.value,
       dateOfBirth: this.profileForm.value.dateOfBirth ? new Date(this.profileForm.value.dateOfBirth) : undefined,
+      // Use the object key for persistence, not the resolved URL
+      profilePictureObjectKey: this.profilePictureObjectKey,
+      // Don't send the resolved URL to avoid saving it to the database
+      profilePictureUrl: undefined
     };
 
     console.info("Updating user profile with data:", updatedProfile);

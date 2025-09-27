@@ -51,15 +51,19 @@ namespace UserService.Application.Features.Users.DTOs.Mappers
 
             // Resolve profile picture URL from file ID if available
             string? profilePictureUrl = null;
+            string? profilePictureObjectKey = null;
 #pragma warning disable CS0618 // Type or member is obsolete
             if (user.Profile?.ProfilePictureFileId.HasValue == true)
             {
                 profilePictureUrl = await fileUrlResolver.ResolveFileUrlAsync(user.Profile.ProfilePictureFileId.Value);
+                // We don't have the object key if only FileId is stored - this needs to be enhanced in the future
             }
             else if (!string.IsNullOrEmpty(user.Profile?.ProfilePictureUrl))
             {
-                // Fallback to direct URL during migration period
-                profilePictureUrl = user.Profile.ProfilePictureUrl;
+                // Store the object key from the database
+                profilePictureObjectKey = user.Profile.ProfilePictureUrl;
+                // Resolve it to a full URL for display
+                profilePictureUrl = await fileUrlResolver.ResolveObjectKeyToUrlAsync(user.Profile.ProfilePictureUrl);
             }
 #pragma warning restore CS0618 // Type or member is obsolete
 
@@ -79,6 +83,7 @@ namespace UserService.Application.Features.Users.DTOs.Mappers
                 Id = user.Profile?.Id ?? Guid.Empty,
                 Bio = user.Profile?.Bio,
                 ProfilePictureUrl = profilePictureUrl,
+                ProfilePictureObjectKey = profilePictureObjectKey,
                 CompanyName = user.Profile?.CompanyName,
                 DateOfBirth = user.Profile?.DateOfBirth,
                 MusicalGenres = user.Profile?.MusicalGenres,
