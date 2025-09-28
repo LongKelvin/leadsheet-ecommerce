@@ -1,4 +1,5 @@
 using LeadService.Application.DTOs;
+using LeadService.Application.Interfaces;
 using LeadService.Domain.Entities;
 using LeadService.Domain.Interfaces;
 using MediatR;
@@ -14,13 +15,16 @@ namespace LeadService.Application.Features.LeadSheets.Commands.CreateDraftLeadSh
 public class CreateDraftLeadSheetHandler : IRequestHandler<CreateDraftLeadSheetCommand, CreateDraftLeadSheetResponse>
 {
     private readonly ILeadSheetRepository _leadSheetRepository;
+    private readonly IMusicalKeyService _musicalKeyService;
     private readonly ILogger<CreateDraftLeadSheetHandler> _logger;
 
     public CreateDraftLeadSheetHandler(
         ILeadSheetRepository leadSheetRepository,
+        IMusicalKeyService musicalKeyService,
         ILogger<CreateDraftLeadSheetHandler> logger)
     {
         _leadSheetRepository = leadSheetRepository;
+        _musicalKeyService = musicalKeyService;
         _logger = logger;
     }
 
@@ -31,12 +35,22 @@ public class CreateDraftLeadSheetHandler : IRequestHandler<CreateDraftLeadSheetC
 
         try
         {
+            // Resolve the musical key ID
+            var musicalKey = await _musicalKeyService.GetByKeySignatureAsync(request.KeySignature, cancellationToken);
+            if (musicalKey == null)
+            {
+                _logger.LogWarning("Musical key '{KeySignature}' not found, using default C Major", request.KeySignature);
+                musicalKey = await _musicalKeyService.GetByKeySignatureAsync("C Major", cancellationToken);
+            }
+
+            var musicalKeyId = musicalKey?.Id ?? Guid.NewGuid(); // Fallback if still null
+            
             // Create LeadSheet entity in Draft status
             // No file operations - eliminates concurrency issues
             var leadSheet = LeadSheet.Create(
                 request.Title,
                 request.Composer,
-                Guid.Empty, // musicalKeyId - will be resolved later if needed
+                musicalKeyId,
                 request.Difficulty,
                 request.CreatedBy,
                 request.Description,
