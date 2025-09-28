@@ -32,6 +32,12 @@ public static class DependencyInjection
         
         // Messaging (Event-driven integration)
         services.AddMessagingServices(configuration);
+        
+        // Data seeding
+        services.AddDataSeeding();
+        
+        // Core CRUD services  
+        services.AddCoreServices();
 
         return services;
     }
@@ -218,5 +224,26 @@ public static class DependencyInjection
                 QueueName = "leadservice.file.uploaded" // LeadService specific queue
             };
         }
+    }
+
+    /// <summary>
+    /// Registers the DatabaseSeeder for initial data seeding
+    /// </summary>
+    private static IServiceCollection AddDataSeeding(this IServiceCollection services)
+    {
+        services.AddScoped<Data.DatabaseSeeder>();
+        return services;
+    }
+    
+    /// <summary>
+    /// Registers CRUD services for core reference data entities
+    /// </summary>
+    private static IServiceCollection AddCoreServices(this IServiceCollection services)
+    {
+        services.AddScoped<Application.Interfaces.IGenreService, Services.GenreService>();
+        services.AddScoped<Application.Interfaces.IMusicalKeyService, Services.MusicalKeyService>();
+        services.AddScoped<Application.Interfaces.IPersonService, Services.PersonService>();
+        services.AddScoped<Application.Interfaces.ITagService, Services.TagService>();
+        return services;
     }
 }
