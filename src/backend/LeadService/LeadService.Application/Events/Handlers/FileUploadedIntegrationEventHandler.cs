@@ -4,6 +4,7 @@ using LeadService.Application.Events;
 using LeadService.Application.Constants;
 using LeadService.Domain.Interfaces;
 using LeadService.Domain.Enums;
+using LeadService.Domain.Entities;
 
 namespace LeadService.Application.Events.Handlers;
 
@@ -95,17 +96,31 @@ public class FileUploadedIntegrationEventHandler
     /// </summary>
     private static void AttachFileToLeadSheet(Domain.Entities.LeadSheet leadSheet, FileUploadedIntegrationEvent eventData)
     {
-        // For now, we'll add a simple approach
-        // In a full implementation, this would create LeadSheetFile relationships
-        // For this workflow, we'll use the domain methods that might exist
-        
-        // The leadsheet entity should have methods to attach files
-        // This is a placeholder - the actual implementation depends on the domain model
-        
-        // Example of what the domain method might look like:
-        // leadSheet.AttachFile(eventData.FileId, eventData.ObjectKey, eventData.Purpose, eventData.FileName, eventData.ContentType);
-        
-        // For now, we'll just log that we would attach the file
-        // The actual attachment logic would be implemented in the domain entity
+        // Convert purpose to FileType enum
+        var fileType = eventData.Purpose?.ToLowerInvariant() switch
+        {
+            "main" => FileType.MainPdf,
+            "audio" => FileType.AudioPreview,
+            "preview" => FileType.PdfPreview,
+            "thumbnail" => FileType.Thumbnail,
+            _ => FileType.Additional
+        };
+
+        // Create the file entity
+        var file = LeadSheetFile.Create(
+            leadSheet.Id,
+            fileType,
+            eventData.FileId,
+            eventData.ObjectKey,
+            eventData.FileName,
+            eventData.FileSize,
+            eventData.ContentType
+        );
+
+        // Mark the file as upload completed (this makes it confirmed/IsConfirmed = true)
+        file.MarkUploadCompleted();
+
+        // Add the file to the leadsheet
+        leadSheet.AddFile(file);
     }
 }
