@@ -1,27 +1,32 @@
 using FileStorageService.Application.DTOs;
+using FileStorageService.Application.Events;
 using FileStorageService.Application.Interfaces;
 using FileStorageService.Domain.Events;
 using FileStorageService.Domain.Exceptions;
 using FileStorageService.Domain.Interfaces;
 using FileStorageService.Domain.ValueObjects;
 using MediatR;
+using Microsoft.Extensions.Logging;
 
 namespace FileStorageService.Application.Features.Files.ConfirmUpload;
 
 /// <summary>
 /// Handles confirmation of file uploads completed via pre-signed URLs.
 /// Updates metadata status and publishes events for cross-service coordination.
+/// Enhanced with RabbitMQ integration events for microservices workflow.
 /// </summary>
 public class ConfirmUploadHandler(
     IFileStorageService fileStorageService,
     IMetadataRepository metadataRepository,
     IEventPublisher eventPublisher,
-    IUserServiceClient userServiceClient) : IRequestHandler<ConfirmUploadCommand, FileResponseDto>
+    IUserServiceClient userServiceClient,
+    ILogger<ConfirmUploadHandler> logger) : IRequestHandler<ConfirmUploadCommand, FileResponseDto>
 {
     private readonly IFileStorageService _fileStorageService = fileStorageService;
     private readonly IMetadataRepository _metadataRepository = metadataRepository;
     private readonly IEventPublisher _eventPublisher = eventPublisher;
     private readonly IUserServiceClient _userServiceClient = userServiceClient;
+    private readonly ILogger<ConfirmUploadHandler> _logger = logger;
 
     public async Task<FileResponseDto> Handle(ConfirmUploadCommand request, CancellationToken cancellationToken)
     {
@@ -52,18 +57,43 @@ public class ConfirmUploadHandler(
 
         // Determine entity context for event publishing
         var (entityType, entityId) = DetermineEntityContext(metadata);
+        var purpose = DeterminePurpose(metadata.Path);
 
-        // Publish domain event with business context for cross-service coordination
-        await _eventPublisher.PublishAsync(
-            new FileUploadedEvent(
-                metadata.FileId, 
-                metadata.Path, 
-                metadata.OwnerId, 
-                DateTime.UtcNow,
-                DeterminePurpose(metadata.Path),
-                entityType,
-                entityId),
-            cancellationToken);
+        // Create domain event for internal processing
+        var domainEvent = new FileUploadedEvent(
+            metadata.FileId, 
+            metadata.Path, 
+            metadata.OwnerId, 
+            DateTime.UtcNow,
+            purpose,
+            entityType,
+            entityId);
+
+        // Publish domain event (for internal domain handlers)
+        await _eventPublisher.PublishAsync(domainEvent, cancellationToken);
+
+        // Create and publish integration event for cross-service communication (RabbitMQ)
+        var integrationEvent = FileUploadedIntegrationEvent.FromDomainEvent(
+            domainEvent,
+            metadata.Name,
+            metadata.ContentType,
+            request.ActualFileSize ?? 0);
+
+        try
+        {
+            await _eventPublisher.PublishAsync(integrationEvent, cancellationToken);
+            
+            _logger.LogInformation(
+                "Published FileUploadedIntegrationEvent to RabbitMQ: FileId={FileId}, EntityType={EntityType}, EntityId={EntityId}, Purpose={Purpose}",
+                integrationEvent.FileId, integrationEvent.EntityType, integrationEvent.EntityId, integrationEvent.Purpose);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, 
+                "Failed to publish FileUploadedIntegrationEvent to RabbitMQ for FileId={FileId}. Domain processing continues.",
+                metadata.FileId);
+            // Don't throw - domain operation succeeded, messaging is supplementary
+        }
 
         // Return response
         return new FileResponseDto
@@ -75,7 +105,7 @@ public class ConfirmUploadHandler(
             MimeType = metadata.ContentType,
             Size = request.ActualFileSize ?? 0,
             CreatedAt = metadata.CreatedAt,
-            Purpose = DeterminePurpose(metadata.Path),
+            Purpose = purpose, // Use the already determined purpose
             IsPublic = DetermineIfPublic(metadata.Path)
         };
     }
