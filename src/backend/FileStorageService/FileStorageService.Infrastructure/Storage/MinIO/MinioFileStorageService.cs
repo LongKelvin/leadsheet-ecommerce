@@ -29,7 +29,7 @@ public class MinioFileStorageService : IFileStorageService
             throw new InvalidOperationException("Storage:Bucket configuration key is missing in appsettings.json");
         }
         
-        _bucketName = Environment.GetEnvironmentVariable(bucketEnvKey);
+        _bucketName = Environment.GetEnvironmentVariable(bucketEnvKey)!;
         if (string.IsNullOrEmpty(_bucketName))
         {
             throw new InvalidOperationException($"Environment variable '{bucketEnvKey}' is not set or is empty. Please ensure the {bucketEnvKey} environment variable contains the bucket name.");
