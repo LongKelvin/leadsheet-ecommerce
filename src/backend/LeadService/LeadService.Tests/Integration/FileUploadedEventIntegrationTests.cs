@@ -43,7 +43,7 @@ public class FileUploadedEventIntegrationTests
         LeadSheet? updatedLeadSheet = null;
         _mockRepository.Setup(x => x.UpdateAsync(It.IsAny<LeadSheet>(), It.IsAny<CancellationToken>()))
             .Callback<LeadSheet, CancellationToken>((ls, ct) => updatedLeadSheet = ls)
-            .Returns(Task.CompletedTask);
+            .ReturnsAsync((LeadSheet ls, CancellationToken ct) => ls);
 
         // Act
         await _handler.HandleAsync(integrationEvent, CancellationToken.None);
@@ -73,7 +73,7 @@ public class FileUploadedEventIntegrationTests
         LeadSheet? updatedLeadSheet = null;
         _mockRepository.Setup(x => x.UpdateAsync(It.IsAny<LeadSheet>(), It.IsAny<CancellationToken>()))
             .Callback<LeadSheet, CancellationToken>((ls, ct) => updatedLeadSheet = ls)
-            .Returns(Task.CompletedTask);
+            .ReturnsAsync((LeadSheet ls, CancellationToken ct) => ls);
 
         // Act
         await _handler.HandleAsync(integrationEvent, CancellationToken.None);
@@ -144,7 +144,7 @@ public class FileUploadedEventIntegrationTests
         LeadSheet? updatedLeadSheet = null;
         _mockRepository.Setup(x => x.UpdateAsync(It.IsAny<LeadSheet>(), It.IsAny<CancellationToken>()))
             .Callback<LeadSheet, CancellationToken>((ls, ct) => updatedLeadSheet = ls)
-            .Returns(Task.CompletedTask);
+            .ReturnsAsync((LeadSheet ls, CancellationToken ct) => ls);
 
         // Act
         await _handler.HandleAsync(integrationEvent, CancellationToken.None);
@@ -159,7 +159,7 @@ public class FileUploadedEventIntegrationTests
         var leadSheet = LeadSheet.Create(
             title: "Test LeadSheet",
             composerName: "Test Composer",
-            musicalKeyId: Guid.Empty,
+            musicalKeyId: Guid.NewGuid(), // Use a valid GUID instead of Empty
             difficulty: DifficultyLevel.Intermediate,
             createdBy: createdBy,
             description: "Test Description",
@@ -177,6 +177,20 @@ public class FileUploadedEventIntegrationTests
     private static LeadSheet CreateReadyLeadSheet(Guid id, Guid createdBy)
     {
         var leadSheet = CreateDraftLeadSheet(id, createdBy);
+        
+        // Add confirmed files to satisfy HasConfirmedFiles domain rule
+        var scoreFile = LeadSheetFile.Create(
+            leadSheet.Id,
+            FileType.MainPdf,
+            Guid.NewGuid(),
+            $"leadsheets/{leadSheet.Id}/main/score.pdf",
+            "test-score.pdf",
+            1024000,
+            "application/pdf"
+        );
+        scoreFile.MarkUploadCompleted(); // This sets UploadCompletedAt, making IsConfirmed = true
+        
+        leadSheet.AddFile(scoreFile);
         leadSheet.TransitionToReady("Test transition");
         return leadSheet;
     }

@@ -3,9 +3,12 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using LeadService.Application.Features.LeadSheets.Commands.CreateDraftLeadSheet;
 using LeadService.Application.DTOs;
+using LeadService.Application.Interfaces;
 using LeadService.Domain.Enums;
 using LeadService.Domain.Interfaces;
 using LeadService.Domain.Entities;
+using LeadService.Domain.Exceptions;
+using Genre = LeadService.Domain.Enums.Genre;
 
 namespace LeadService.Tests.Integration;
 
@@ -16,14 +19,16 @@ namespace LeadService.Tests.Integration;
 public class DraftLeadSheetWorkflowTests
 {
     private readonly Mock<ILeadSheetRepository> _mockRepository;
+    private readonly Mock<IMusicalKeyService> _mockMusicalKeyService;
     private readonly Mock<ILogger<CreateDraftLeadSheetHandler>> _mockLogger;
     private readonly CreateDraftLeadSheetHandler _handler;
 
     public DraftLeadSheetWorkflowTests()
     {
         _mockRepository = new Mock<ILeadSheetRepository>();
+        _mockMusicalKeyService = new Mock<IMusicalKeyService>();
         _mockLogger = new Mock<ILogger<CreateDraftLeadSheetHandler>>();
-        _handler = new CreateDraftLeadSheetHandler(_mockRepository.Object, _mockLogger.Object);
+        _handler = new CreateDraftLeadSheetHandler(_mockRepository.Object, _mockMusicalKeyService.Object, _mockLogger.Object);
     }
 
     [Fact]
@@ -44,6 +49,11 @@ public class DraftLeadSheetWorkflowTests
             LicenseType = LicenseType.Personal,
             CreatedBy = userId
         };
+
+        // Setup musical key mock
+        var musicalKey = MusicalKey.Create("C", "Major", 0);
+        _mockMusicalKeyService.Setup(m => m.GetByKeySignatureAsync("C Major", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(musicalKey);
 
         LeadSheet? capturedLeadSheet = null;
         _mockRepository.Setup(x => x.AddAsync(It.IsAny<LeadSheet>(), It.IsAny<CancellationToken>()))
@@ -102,7 +112,7 @@ public class DraftLeadSheetWorkflowTests
         command.Title = invalidTitle!;
 
         // Act & Assert
-        await Assert.ThrowsAsync<ArgumentException>(() => _handler.Handle(command, CancellationToken.None));
+        await Assert.ThrowsAsync<DomainException>(() => _handler.Handle(command, CancellationToken.None));
     }
 
     private static CreateDraftLeadSheetCommand CreateTestCommand()
@@ -118,7 +128,8 @@ public class DraftLeadSheetWorkflowTests
             Price = 9.99m,
             Currency = "USD",
             LicenseType = LicenseType.Personal,
-            CreatedBy = Guid.NewGuid()
+            CreatedBy = Guid.NewGuid(),
+            Description = "Test description"
         };
     }
 }

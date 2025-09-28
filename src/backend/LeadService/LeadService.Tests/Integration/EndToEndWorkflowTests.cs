@@ -4,9 +4,11 @@ using LeadService.Application.Features.LeadSheets.Commands.CreateDraftLeadSheet;
 using LeadService.Application.Events;
 using LeadService.Application.Events.Handlers;
 using LeadService.Application.Constants;
+using LeadService.Application.Interfaces;
 using LeadService.Domain.Interfaces;
 using LeadService.Domain.Entities;
 using LeadService.Domain.Enums;
+using Genre = LeadService.Domain.Enums.Genre;
 
 namespace LeadService.Tests.Integration;
 
@@ -17,6 +19,7 @@ namespace LeadService.Tests.Integration;
 public class EndToEndWorkflowTests
 {
     private readonly Mock<ILeadSheetRepository> _mockRepository;
+    private readonly Mock<IMusicalKeyService> _mockMusicalKeyService;
     private readonly Mock<ILogger<CreateDraftLeadSheetHandler>> _mockDraftLogger;
     private readonly Mock<ILogger<FileUploadedIntegrationEventHandler>> _mockEventLogger;
     private readonly CreateDraftLeadSheetHandler _draftHandler;
@@ -25,20 +28,24 @@ public class EndToEndWorkflowTests
     public EndToEndWorkflowTests()
     {
         _mockRepository = new Mock<ILeadSheetRepository>();
+        _mockMusicalKeyService = new Mock<IMusicalKeyService>();
         _mockDraftLogger = new Mock<ILogger<CreateDraftLeadSheetHandler>>();
         _mockEventLogger = new Mock<ILogger<FileUploadedIntegrationEventHandler>>();
-        
-        _draftHandler = new CreateDraftLeadSheetHandler(_mockRepository.Object, _mockDraftLogger.Object);
-        _eventHandler = new FileUploadedIntegrationEventHandler(_mockRepository.Object, _mockEventLogger.Object);
-    }
 
-    [Fact]
+        _draftHandler = new CreateDraftLeadSheetHandler(_mockRepository.Object, _mockMusicalKeyService.Object, _mockDraftLogger.Object);
+        _eventHandler = new FileUploadedIntegrationEventHandler(_mockRepository.Object, _mockEventLogger.Object);
+    }    [Fact]
     public async Task CompleteWorkflow_DraftCreationThenMainFileUpload_ShouldTransitionToReady()
     {
         // Arrange
         var userId = Guid.NewGuid();
         var leadSheetId = Guid.NewGuid();
         var fileId = Guid.NewGuid();
+
+        // Setup musical key mock
+        var musicalKey = MusicalKey.Create("C", "Major", 0);
+        _mockMusicalKeyService.Setup(m => m.GetByKeySignatureAsync("C Major", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(musicalKey);
 
         // Step 1: Create Draft LeadSheet
         var draftCommand = new CreateDraftLeadSheetCommand
@@ -71,7 +78,7 @@ public class EndToEndWorkflowTests
         LeadSheet? finalLeadSheet = null;
         _mockRepository.Setup(x => x.UpdateAsync(It.IsAny<LeadSheet>(), It.IsAny<CancellationToken>()))
             .Callback<LeadSheet, CancellationToken>((ls, ct) => finalLeadSheet = ls)
-            .Returns(Task.CompletedTask);
+            .ReturnsAsync((LeadSheet ls, CancellationToken ct) => ls);
 
         // Act
         // Step 1: Create Draft LeadSheet
@@ -141,7 +148,7 @@ public class EndToEndWorkflowTests
         var statusChanges = new List<LeadSheetStatus>();
         _mockRepository.Setup(x => x.UpdateAsync(It.IsAny<LeadSheet>(), It.IsAny<CancellationToken>()))
             .Callback<LeadSheet, CancellationToken>((ls, ct) => statusChanges.Add(ls.Status))
-            .Returns(Task.CompletedTask);
+            .ReturnsAsync((LeadSheet ls, CancellationToken ct) => ls);
 
         // Act
         // Step 1: Create Draft
@@ -190,7 +197,7 @@ public class EndToEndWorkflowTests
         LeadSheet? finalLeadSheet = null;
         _mockRepository.Setup(x => x.UpdateAsync(It.IsAny<LeadSheet>(), It.IsAny<CancellationToken>()))
             .Callback<LeadSheet, CancellationToken>((ls, ct) => finalLeadSheet = ls)
-            .Returns(Task.CompletedTask);
+            .ReturnsAsync((LeadSheet ls, CancellationToken ct) => ls);
 
         // Act
         await _draftHandler.Handle(draftCommand, CancellationToken.None);
@@ -213,8 +220,8 @@ public class EndToEndWorkflowTests
     {
         return new CreateDraftLeadSheetCommand
         {
-            Title = "Workflow Test LeadSheet",
-            Composer = "Workflow Test Composer",
+            Title = "Test LeadSheet",
+            Composer = "Test Composer",
             Genre = Genre.Jazz,
             Category = Category.Jazz,
             KeySignature = "C Major",
@@ -222,7 +229,8 @@ public class EndToEndWorkflowTests
             Price = 9.99m,
             Currency = "USD",
             LicenseType = LicenseType.Personal,
-            CreatedBy = userId
+            CreatedBy = userId,
+            Description = "Test description"
         };
     }
 
