@@ -30,6 +30,9 @@ namespace FileStorageService.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("ContentType")
                         .IsRequired()
                         .HasColumnType("text");
@@ -39,6 +42,11 @@ namespace FileStorageService.Infrastructure.Migrations
 
                     b.Property<DateTime?>("Expiration")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsUploadCompleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<DateTime?>("LastAccessedAt")
                         .HasColumnType("timestamp with time zone");
