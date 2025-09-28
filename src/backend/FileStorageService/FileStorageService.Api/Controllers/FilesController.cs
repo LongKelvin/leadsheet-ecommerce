@@ -1,7 +1,9 @@
 using FileStorageService.Api.Models;
 using FileStorageService.Application.DTOs;
+using FileStorageService.Application.Features.Files.ConfirmUpload;
 using FileStorageService.Application.Features.Files.Delete;
 using FileStorageService.Application.Features.Files.Download;
+using FileStorageService.Application.Features.Files.GenerateUploadUrl;
 using FileStorageService.Application.Features.Files.Share;
 using FileStorageService.Application.Features.Files.Upload;
 using FileStorageService.Application.Interfaces;
@@ -104,6 +106,65 @@ namespace FileStorageService.Api.Controllers
                 Tags = request.Tags,
                 AuthToken = string.IsNullOrEmpty(authorization) ? GetAuthTokenFromHeader() : authorization.Replace("Bearer ", "")
             };
+            var result = await _mediator.Send(command);
+            return Ok(result);
+        }
+
+        /// <summary>Generate pre-signed upload URL for direct client uploads - Critical for Draft workflow</summary>
+        [HttpPost("upload-url")]
+        [ProducesResponseType(typeof(GenerateUploadUrlResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> GenerateUploadUrl([FromBody] GenerateUploadUrlRequest request, [FromHeader(Name = "Authorization")] string authorization)
+        {
+            if (string.IsNullOrEmpty(request.FileName))
+                return BadRequest("FileName is required.");
+                
+            if (string.IsNullOrEmpty(request.ContentType))
+                return BadRequest("ContentType is required.");
+                
+            if (string.IsNullOrEmpty(request.EntityType))
+                return BadRequest("EntityType is required.");
+                
+            if (request.EntityId == Guid.Empty)
+                return BadRequest("EntityId is required.");
+
+            var command = new GenerateUploadUrlCommand
+            {
+                FileName = request.FileName,
+                ContentType = request.ContentType,
+                Purpose = request.Purpose,
+                EntityType = request.EntityType,
+                EntityId = request.EntityId,
+                UserId = GetUserIdFromClaims(),
+                FileSize = request.FileSize,
+                Metadata = request.Metadata,
+                AuthToken = string.IsNullOrEmpty(authorization) ? GetAuthTokenFromHeader() : authorization.Replace("Bearer ", "")
+            };
+
+            var result = await _mediator.Send(command);
+            return Ok(GenerateUploadUrlResponse.FromDto(result));
+        }
+
+        /// <summary>Confirm successful upload via pre-signed URL - Critical for Draft workflow completion</summary>
+        [HttpPost("confirm-upload")]
+        [ProducesResponseType(typeof(FileResponseDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> ConfirmUpload([FromBody] ConfirmUploadRequest request, [FromHeader(Name = "Authorization")] string authorization)
+        {
+            if (request.FileId == Guid.Empty)
+                return BadRequest("FileId is required.");
+
+            var command = new ConfirmUploadCommand
+            {
+                FileId = request.FileId,
+                UserId = GetUserIdFromClaims(),
+                AuthToken = string.IsNullOrEmpty(authorization) ? GetAuthTokenFromHeader() : authorization.Replace("Bearer ", ""),
+                ActualFileSize = request.FileSize
+            };
+
             var result = await _mediator.Send(command);
             return Ok(result);
         }

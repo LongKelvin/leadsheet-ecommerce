@@ -125,6 +125,27 @@ public class MinioFileStorageService : IFileStorageService
         }
     }
 
+    public async Task<string> GenerateUploadUrlAsync(ObjectKey objectKey, ContentType contentType, TimeSpan validFor, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var objectName = objectKey.Value;
+
+            var presignedUrl = await _minioClient.PresignedPutObjectAsync(new PresignedPutObjectArgs()
+                .WithBucket(_bucketName)
+                .WithObject(objectName)
+                .WithExpiry((int)validFor.TotalSeconds));
+
+            _logger.LogInformation("Generated presigned upload URL for MinIO: {ObjectName} valid for {ValidFor}", objectName, validFor);
+            return presignedUrl;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error generating presigned upload URL for MinIO: {ObjectName}", objectKey.Value);
+            throw;
+        }
+    }
+
     private async Task EnsureBucketExistsAsync()
     {
         bool found = await _minioClient.BucketExistsAsync(
