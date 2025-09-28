@@ -10,6 +10,7 @@ public interface ILeadSheetRepository
     Task<IEnumerable<LeadSheet>> SearchAsync(string searchTerm, int pageNumber = 1, int pageSize = 10, CancellationToken cancellationToken = default);
     Task<LeadSheet> AddAsync(LeadSheet leadSheet, CancellationToken cancellationToken = default);
     Task<LeadSheet> UpdateAsync(LeadSheet leadSheet, CancellationToken cancellationToken = default);
+    Task<bool> SaveChangesAsync(CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default);
     Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken = default);
     Task<int> CountAsync(CancellationToken cancellationToken = default);

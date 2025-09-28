@@ -100,9 +100,29 @@ public class LeadSheetRepository : ILeadSheetRepository
 
     public async Task<LeadSheet> UpdateAsync(LeadSheet leadSheet, CancellationToken cancellationToken = default)
     {
-        _context.LeadSheets.Update(leadSheet);
+        // Check if the entity is already being tracked by EF
+        var trackedEntity = _context.Entry(leadSheet);
+        
+        if (trackedEntity.State == EntityState.Detached)
+        {
+            // Entity is not tracked, use Update() to mark all properties as modified
+            _context.LeadSheets.Update(leadSheet);
+        }
+        else
+        {
+            // Entity is already tracked, EF will automatically detect changes
+            // No need to call Update() as it would cause concurrency issues
+            trackedEntity.State = EntityState.Modified;
+        }
+        
         await _context.SaveChangesAsync(cancellationToken);
         return leadSheet;
+    }
+
+    public async Task<bool> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        var result = await _context.SaveChangesAsync(cancellationToken);
+        return result > 0;
     }
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)

@@ -116,7 +116,7 @@ public class LeadSheetFile
             Id = Guid.NewGuid(),
             LeadSheetId = leadSheetId,
             FileType = fileType,
-            FileId = Guid.Empty, // Will be set when upload is confirmed
+            FileId = Guid.NewGuid(), // Generate temporary FileId to avoid EF circular dependency issues
             ObjectKey = tempObjectKey,
             OriginalFileName = originalFileName?.Trim(),
             IsActive = true,
@@ -159,6 +159,7 @@ public class LeadSheetFile
             throw new DomainException("Confirmed ObjectKey cannot be null or empty");
 
         // Update from temporary reference to confirmed file
+        // FileId gets replaced with the actual FileId from FileStorageService
         FileId = fileId;
         ObjectKey = confirmedObjectKey; // Remove "temp:" prefix
         FileSizeBytes = fileSizeBytes;

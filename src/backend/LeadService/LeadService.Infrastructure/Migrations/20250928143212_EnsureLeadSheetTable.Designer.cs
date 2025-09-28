@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace LeadService.Infrastructure.Migrations
 {
     [DbContext(typeof(LeadServiceDbContext))]
-    [Migration("20250928142302_UpdateLeadsheetDbShemaWithNewEntities")]
-    partial class UpdateLeadsheetDbShemaWithNewEntities
+    [Migration("20250928143212_EnsureLeadSheetTable")]
+    partial class EnsureLeadSheetTable
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

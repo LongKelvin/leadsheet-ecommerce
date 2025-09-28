@@ -5,7 +5,7 @@
 namespace LeadService.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class UpdateLeadsheetDbShemaWithNewEntities : Migration
+    public partial class EnsureLeadSheetTable : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
