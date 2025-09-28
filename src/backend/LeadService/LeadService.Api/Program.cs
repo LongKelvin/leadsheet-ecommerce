@@ -17,6 +17,7 @@ builder.Configuration.AddEnvironmentVariables();
 
 // Add services to the container
 builder.Services.AddControllers();
+builder.Services.AddHttpContextAccessor(); // Required for JWT token propagation
 
 // Add application layers following Clean Architecture
 builder.Services.AddApplication();
