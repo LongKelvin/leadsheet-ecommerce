@@ -5,10 +5,13 @@ namespace LeadService.Application.Events;
 /// <summary>
 /// Integration event received from FileStorageService when a file upload is completed.
 /// Property names must match exactly what FileStorageService publishes.
-/// Shared across all services for consistency.
+/// Enhanced to match the complete event structure from FileStorageService.
 /// </summary>
 public class FileUploadedIntegrationEvent
 {
+    [JsonPropertyName("eventType")]
+    public string EventType { get; set; } = string.Empty;
+
     [JsonPropertyName("fileId")]
     public Guid FileId { get; set; }
 
@@ -30,6 +33,18 @@ public class FileUploadedIntegrationEvent
 
     [JsonPropertyName("entityId")]
     public Guid EntityId { get; set; }
+
+    [JsonPropertyName("fileName")]
+    public string FileName { get; set; } = string.Empty;
+
+    [JsonPropertyName("contentType")]
+    public string ContentType { get; set; } = string.Empty;
+
+    [JsonPropertyName("fileSize")]
+    public long FileSize { get; set; }
+
+    [JsonPropertyName("storageProvider")]
+    public string StorageProvider { get; set; } = string.Empty;
 
     // Computed property for domain logic - maps OwnerId to UserId for business context
     public Guid UserId => OwnerId;
