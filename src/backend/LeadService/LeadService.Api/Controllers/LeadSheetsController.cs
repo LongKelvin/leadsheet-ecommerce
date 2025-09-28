@@ -1,6 +1,7 @@
 using LeadService.Application.DTOs;
 using LeadService.Application.Common;
 using LeadService.Application.Features.LeadSheets.Commands.CreateLeadSheet;
+using LeadService.Application.Features.LeadSheets.Commands.CreateDraftLeadSheet;
 using LeadService.Application.Features.LeadSheets.Commands.CreateLeadSheetWithUpload;
 using LeadService.Application.Features.LeadSheets.Commands.UpdateLeadSheet;
 using LeadService.Application.Features.LeadSheets.Commands.DeleteLeadSheet;
@@ -159,6 +160,67 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
         {
             _logger.LogError(ex, "Error creating leadsheet");
             return StatusCode(500, "An error occurred while creating the leadsheet");
+        }
+    }
+
+    /// <summary>
+    /// Create a new leadsheet in Draft status (Microservices Workflow)
+    /// This creates only the metadata - files are uploaded separately through FileStorageService
+    /// </summary>
+    /// <param name="dto">Draft leadsheet creation data</param>
+    /// <returns>Created draft leadsheet with guidance for file upload workflow</returns>
+    [HttpPost("draft")]
+    [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(CreateDraftLeadSheetResponse))]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<CreateDraftLeadSheetResponse>> CreateDraftLeadSheet([FromBody] CreateDraftLeadSheetDto dto)
+    {
+        try
+        {
+            var userId = GetCurrentUserId();
+            if (userId == Guid.Empty)
+            {
+                return Unauthorized("User not authenticated");
+            }
+
+            var command = new CreateDraftLeadSheetCommand
+            {
+                Title = dto.Title,
+                Composer = dto.Composer,
+                Arranger = dto.Arranger,
+                Lyricist = dto.Lyricist,
+                Genre = dto.Genre,
+                Category = dto.Category,
+                KeySignature = dto.KeySignature,
+                Difficulty = dto.Difficulty,
+                Tempo = dto.Tempo,
+                TimeSignature = dto.TimeSignature,
+                DurationSeconds = dto.DurationSeconds,
+                Description = dto.Description,
+                ChordProgression = dto.ChordProgression,
+                Form = dto.Form,
+                Price = dto.Price,
+                Currency = dto.Currency,
+                LicenseType = dto.LicenseType,
+                Copyright = dto.Copyright,
+                Publisher = dto.Publisher,
+                CreatedBy = userId
+            };
+
+            var result = await _mediator.Send(command);
+            
+            _logger.LogInformation("Created Draft LeadSheet {Title} by user {UserId}. ID: {LeadSheetId}, Status: {Status}", 
+                dto.Title, userId, result.Id, result.Status);
+            
+            return CreatedAtAction(
+                nameof(GetLeadSheet),
+                new { id = result.Id },
+                result);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error creating draft leadsheet");
+            return StatusCode(500, "An error occurred while creating the draft leadsheet");
         }
     }
 
