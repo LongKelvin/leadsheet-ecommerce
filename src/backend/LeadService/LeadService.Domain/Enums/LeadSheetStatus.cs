@@ -2,7 +2,6 @@ namespace LeadService.Domain.Enums;
 
 /// <summary>
 /// LeadSheet status for Draft workflow - separate from Visibility
-/// Follows UserService pattern for temporary file handling and confirmation workflow
 /// </summary>
 public enum LeadSheetStatus
 {

@@ -96,7 +96,6 @@ public class MusicalKey
     public static MusicalKey AbMajor() => Create("Ab", "Major", -4);
     public static MusicalKey DbMajor() => Create("Db", "Major", -5);
     public static MusicalKey GbMajor() => Create("Gb", "Major", -6);
-    public static MusicalKey CbMajor() => Create("Cb", "Major", -7);
 
     public static MusicalKey AMinor() => Create("A", "Minor", 0);
     public static MusicalKey EMinor() => Create("E", "Minor", 1);
