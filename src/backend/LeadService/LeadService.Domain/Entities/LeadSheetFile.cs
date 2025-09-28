@@ -27,6 +27,11 @@ public class LeadSheetFile
     public bool IsActive { get; private set; } = true;
     public bool IsCurrentVersion { get; private set; } = true;
     public DateTime? UploadCompletedAt { get; private set; }
+    
+    // Following UserService pattern for temporary file handling
+    public bool IsConfirmed => UploadCompletedAt.HasValue;
+    public bool IsTemporary => ObjectKey.StartsWith("temp:");
+    
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -88,6 +93,42 @@ public class LeadSheetFile
     }
 
     /// <summary>
+    /// Create temporary file reference following UserService pattern
+    /// Used when FileStorageService pre-signed upload URL is requested
+    /// File will be confirmed later via FileUploadedIntegrationEvent
+    /// </summary>
+    public static LeadSheetFile CreateTemporary(
+        Guid leadSheetId,
+        FileType fileType,
+        string objectKey,
+        string? originalFileName = null)
+    {
+        if (leadSheetId == Guid.Empty)
+            throw new DomainException("LeadSheetId cannot be empty");
+
+        if (string.IsNullOrWhiteSpace(objectKey))
+            throw new DomainException("ObjectKey cannot be null or empty");
+
+        var tempObjectKey = objectKey.StartsWith("temp:") ? objectKey : $"temp:{objectKey}";
+
+        var leadSheetFile = new LeadSheetFile
+        {
+            Id = Guid.NewGuid(),
+            LeadSheetId = leadSheetId,
+            FileType = fileType,
+            FileId = Guid.Empty, // Will be set when upload is confirmed
+            ObjectKey = tempObjectKey,
+            OriginalFileName = originalFileName?.Trim(),
+            IsActive = true,
+            IsCurrentVersion = true,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        return leadSheetFile;
+    }
+
+    /// <summary>
     /// Mark file upload as completed - called when FileStorageService confirms successful upload
     /// </summary>
     public void MarkUploadCompleted()
@@ -95,6 +136,33 @@ public class LeadSheetFile
         if (UploadCompletedAt.HasValue)
             throw new DomainException("Upload already marked as completed");
 
+        UploadCompletedAt = DateTime.UtcNow;
+        UpdatedAt = DateTime.UtcNow;
+
+        _domainEvents.Add(new LeadSheetFileUploadCompletedEvent(FileId, LeadSheetId, FileType.ToString(), 
+            OriginalFileName ?? "unknown", ObjectKey, Id));
+    }
+
+    /// <summary>
+    /// Confirm temporary file upload following UserService pattern
+    /// Called when FileUploadedIntegrationEvent is received from FileStorageService
+    /// </summary>
+    public void ConfirmUpload(Guid fileId, string confirmedObjectKey, long? fileSizeBytes = null, string? mimeType = null)
+    {
+        if (!IsTemporary)
+            throw new DomainException("Can only confirm temporary files");
+
+        if (fileId == Guid.Empty)
+            throw new DomainException("FileId cannot be empty");
+
+        if (string.IsNullOrWhiteSpace(confirmedObjectKey))
+            throw new DomainException("Confirmed ObjectKey cannot be null or empty");
+
+        // Update from temporary reference to confirmed file
+        FileId = fileId;
+        ObjectKey = confirmedObjectKey; // Remove "temp:" prefix
+        FileSizeBytes = fileSizeBytes;
+        MimeType = mimeType?.Trim();
         UploadCompletedAt = DateTime.UtcNow;
         UpdatedAt = DateTime.UtcNow;
 

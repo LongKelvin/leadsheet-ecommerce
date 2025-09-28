@@ -72,6 +72,9 @@ public class LeadSheet
     public bool IsPublic => Visibility == Visibility.Public && IsPublished;
     public bool IsDraft => Visibility == Visibility.Draft;
 
+    // Status for Draft workflow following UserService pattern
+    public LeadSheetStatus Status { get; private set; } = LeadSheetStatus.Draft;
+
     // Preview System
     public bool HasPdfPreview => _files.Any(f => f.FileType == FileType.PdfPreview && f.IsCurrentVersion);
     public bool HasAudioPreview => _files.Any(f => f.FileType == FileType.AudioPreview && f.IsCurrentVersion);
@@ -130,6 +133,7 @@ public class LeadSheet
             Description = description?.Trim(),
             LicenseType = licenseType,
             Visibility = visibility,
+            Status = LeadSheetStatus.Draft, // Always start in Draft status following UserService pattern
             IsPublished = false,
             CreatedBy = createdBy,
             CreatedAt = DateTime.UtcNow,
@@ -294,23 +298,73 @@ public class LeadSheet
 
     public void Publish()
     {
+        // Use the new status-based publish method
+        TransitionToPublished();
+    }
+
+    public void Unpublish(string? reason = null)
+    {
+        IsPublished = false;
+        UpdateTimestamp();
+    }
+
+    // Status Management following UserService pattern
+    public void TransitionToReady(string? reason = "Files confirmed")
+    {
+        if (Status != LeadSheetStatus.Draft)
+            throw new DomainException($"Cannot transition to Ready from {Status} status");
+
+        if (!HasConfirmedFiles)
+            throw new DomainException("Cannot transition to Ready without confirmed files");
+
+        var previousStatus = Status;
+        Status = LeadSheetStatus.Ready;
+
+        AddDomainEvent(new LeadSheetStatusChangedEvent(Id, Title, previousStatus, Status, CreatedBy, reason));
+        UpdateTimestamp();
+    }
+
+    public void TransitionToPublished()
+    {
+        if (Status != LeadSheetStatus.Ready)
+            throw new DomainException($"Cannot publish from {Status} status. Must be Ready first.");
+
         if (!IsComplete)
             throw new DomainException("Cannot publish incomplete leadsheet");
 
         if (!HasMainFile)
             throw new DomainException("Cannot publish leadsheet without main PDF file");
 
+        var previousStatus = Status;
+        Status = LeadSheetStatus.Published;
         IsPublished = true;
+        
         if (Visibility == Visibility.Draft)
             Visibility = Visibility.Public;
 
+        AddDomainEvent(new LeadSheetStatusChangedEvent(Id, Title, previousStatus, Status, CreatedBy, "Published"));
         AddDomainEvent(new LeadSheetPublishedEvent(Id, Title, Money.Create(Pricing.CurrentPrice, Pricing.Currency), CreatedBy, DateTime.UtcNow));
         UpdateTimestamp();
     }
 
-    public void Unpublish(string? reason = null)
+    public void Archive(string? reason = null)
     {
+        var previousStatus = Status;
+        Status = LeadSheetStatus.Archived;
         IsPublished = false;
+
+        AddDomainEvent(new LeadSheetStatusChangedEvent(Id, Title, previousStatus, Status, CreatedBy, reason ?? "Archived"));
+        UpdateTimestamp();
+    }
+
+    // Temporary file handling following UserService pattern
+    public void AddTemporaryFile(FileType fileType, string objectKey, string? originalFileName = null)
+    {
+        if (string.IsNullOrWhiteSpace(objectKey))
+            throw new DomainException("Object key cannot be null or empty");
+
+        var tempFile = LeadSheetFile.CreateTemporary(Id, fileType, objectKey, originalFileName);
+        _files.Add(tempFile);
         UpdateTimestamp();
     }
 
@@ -381,4 +435,11 @@ public class LeadSheet
     public bool CanBePublished => IsComplete && !IsPublished;
     public bool CanBeSold => IsComplete && IsPublished && !IsFree;
     public bool IsDiscoverable => IsPublished && (Visibility == Visibility.Public);
+    
+    // Status workflow properties following UserService pattern
+    public bool HasConfirmedFiles => _files.Any(f => f.IsConfirmed && f.IsActive);
+    public bool HasTemporaryFiles => _files.Any(f => f.IsTemporary && f.IsActive);
+    public bool IsReady => Status == LeadSheetStatus.Ready;
+    public bool CanTransitionToReady => Status == LeadSheetStatus.Draft && HasConfirmedFiles;
+    public bool CanTransitionToPublished => Status == LeadSheetStatus.Ready && IsComplete;
 }
