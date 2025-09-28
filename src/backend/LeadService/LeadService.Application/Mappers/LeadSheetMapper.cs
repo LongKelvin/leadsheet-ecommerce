@@ -86,6 +86,14 @@ public static class LeadSheetMapper
                 DisplaySize = FormatFileSize(thumbnail.FileSizeBytes ?? 0)
             } : null,
             
+            // File URLs for API compatibility
+            MainFileUrl = mainFile?.ObjectKey,
+            AudioPreviewUrl = audioPreview?.ObjectKey,
+            ThumbnailUrl = thumbnail?.ObjectKey,
+            
+            // Status tracking
+            Status = leadSheet.Status,
+            
             Price = leadSheet.CurrentPrice,
             Currency = leadSheet.Pricing?.Currency ?? "USD",
             IsPublished = leadSheet.IsPublished,

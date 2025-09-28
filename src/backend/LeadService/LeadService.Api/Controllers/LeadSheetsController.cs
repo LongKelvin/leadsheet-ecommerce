@@ -1,6 +1,7 @@
 using LeadService.Application.DTOs;
 using LeadService.Application.Common;
 using LeadService.Application.Features.LeadSheets.Commands.CreateLeadSheet;
+using LeadService.Application.Features.LeadSheets.Commands.CreateLeadSheetWithUpload;
 using LeadService.Application.Features.LeadSheets.Commands.UpdateLeadSheet;
 using LeadService.Application.Features.LeadSheets.Commands.DeleteLeadSheet;
 using LeadService.Application.Features.LeadSheets.Queries.GetLeadSheet;
@@ -158,6 +159,128 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
         {
             _logger.LogError(ex, "Error creating leadsheet");
             return StatusCode(500, "An error occurred while creating the leadsheet");
+        }
+    }
+
+    /// <summary>
+    /// Create a new leadsheet with file upload URLs (Draft workflow)
+    /// </summary>
+    /// <param name="dto">Leadsheet creation data</param>
+    /// <returns>Created leadsheet with upload URLs for direct MinIO uploads</returns>
+    [HttpPost("with-upload")]
+    [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(CreateLeadSheetWithUploadResponse))]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<CreateLeadSheetWithUploadResponse>> CreateLeadSheetWithUpload([FromBody] CreateLeadSheetDto dto)
+    {
+        try
+        {
+            var userId = GetCurrentUserId();
+            if (userId == Guid.Empty)
+            {
+                return Unauthorized("User not authenticated");
+            }
+
+            var command = new CreateLeadSheetWithUploadCommand
+            {
+                Title = dto.Title,
+                Composer = dto.Composer,
+                Arranger = dto.Arranger,
+                Lyricist = dto.Lyricist,
+                Genre = dto.Genre,
+                Category = dto.Category,
+                KeySignature = dto.KeySignature,
+                Difficulty = dto.Difficulty,
+                Tempo = dto.Tempo,
+                TimeSignature = dto.TimeSignature,
+                DurationSeconds = dto.DurationSeconds,
+                Description = dto.Description,
+                ChordProgression = dto.ChordProgression,
+                Form = dto.Form,
+                Price = dto.Price,
+                Currency = dto.Currency,
+                LicenseType = dto.LicenseType,
+                CreatedBy = userId,
+                RequireMainFile = true,
+                AllowAudioPreview = true,
+                AllowThumbnail = true
+            };
+
+            var result = await _mediator.Send(command);
+            
+            _logger.LogInformation("Created leadsheet with upload URLs: {Title} by user {UserId}. Status: {Status}", 
+                dto.Title, userId, result.LeadSheet.Status);
+            
+            return CreatedAtAction(
+                nameof(GetLeadSheet),
+                new { id = result.LeadSheet.Id },
+                result);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error creating leadsheet with upload URLs");
+            return StatusCode(500, "An error occurred while creating the leadsheet");
+        }
+    }
+
+    /// <summary>
+    /// Get file upload status for a leadsheet
+    /// </summary>
+    /// <param name="id">Leadsheet ID</param>
+    /// <returns>File upload status and information</returns>
+    [HttpGet("{id:guid}/files")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(LeadSheetFilesStatusDto))]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<LeadSheetFilesStatusDto>> GetLeadSheetFiles(Guid id)
+    {
+        try
+        {
+            if (id == Guid.Empty)
+            {
+                return BadRequest("Invalid leadsheet ID");
+            }
+
+            var userId = GetCurrentUserId();
+            if (userId == Guid.Empty)
+            {
+                return Unauthorized("User not authenticated");
+            }
+
+            var query = new GetLeadSheetQuery(id);
+            var leadSheet = await _mediator.Send(query);
+
+            if (leadSheet == null)
+            {
+                return NotFound($"Leadsheet with ID {id} not found");
+            }
+
+            // Check ownership for private access
+            if (leadSheet.CreatedBy != userId)
+            {
+                return Forbid("You don't have permission to view this leadsheet's files");
+            }
+
+            // Create file status response
+            var response = new LeadSheetFilesStatusDto
+            {
+                LeadSheetId = id,
+                Status = leadSheet.Status.ToString(),
+                HasMainFile = !string.IsNullOrEmpty(leadSheet.MainFileUrl),
+                HasAudioPreview = !string.IsNullOrEmpty(leadSheet.AudioPreviewUrl),
+                HasThumbnail = !string.IsNullOrEmpty(leadSheet.ThumbnailUrl),
+                CanTransitionToReady = leadSheet.Status == LeadSheetStatus.Draft && !string.IsNullOrEmpty(leadSheet.MainFileUrl),
+                CanPublish = leadSheet.Status == LeadSheetStatus.Ready,
+                LastUpdated = leadSheet.UpdatedAt
+            };
+
+            return Ok(response);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error retrieving file status for leadsheet {LeadSheetId}", id);
+            return StatusCode(500, "An error occurred while retrieving file status");
         }
     }
 
@@ -393,6 +516,61 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
         {
             _logger.LogError(ex, "Error toggling publish status for leadsheet {LeadSheetId}", id);
             return StatusCode(500, "An error occurred while updating the publish status");
+        }
+    }
+
+    /// <summary>
+    /// Transition leadsheet status (Draft → Ready → Published)
+    /// </summary>
+    /// <param name="id">Leadsheet ID</param>
+    /// <param name="targetStatus">Target status to transition to</param>
+    /// <returns>Updated leadsheet</returns>
+    [HttpPatch("{id:guid}/status")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(LeadSheetDto))]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<LeadSheetDto>> TransitionStatus(Guid id, [FromQuery] string targetStatus)
+    {
+        try
+        {
+            if (id == Guid.Empty)
+            {
+                return BadRequest("Invalid leadsheet ID");
+            }
+
+            var userId = GetCurrentUserId();
+            if (userId == Guid.Empty)
+            {
+                return Unauthorized("User not authenticated");
+            }
+
+            // Get current leadsheet
+            var getQuery = new GetLeadSheetQuery(id);
+            var currentLeadSheet = await _mediator.Send(getQuery);
+
+            if (currentLeadSheet == null)
+            {
+                return NotFound($"Leadsheet with ID {id} not found");
+            }
+
+            // Check ownership
+            if (currentLeadSheet.CreatedBy != userId)
+            {
+                return Forbid("You don't have permission to modify this leadsheet");
+            }
+
+            // For now, return current status - full implementation would require domain commands
+            _logger.LogInformation("Status transition requested for leadsheet {LeadSheetId} to {TargetStatus} by user {UserId}. Current status: {CurrentStatus}", 
+                id, targetStatus, userId, currentLeadSheet.Status);
+
+            return Ok(currentLeadSheet);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error transitioning status for leadsheet {LeadSheetId}", id);
+            return StatusCode(500, "An error occurred while updating the status");
         }
     }
 

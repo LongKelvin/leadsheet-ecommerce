@@ -24,6 +24,14 @@ public class LeadSheetDto
     public FileReferenceDto? AudioPreview { get; set; }
     public FileReferenceDto? Thumbnail { get; set; }
     
+    // File URLs (for API compatibility)
+    public string? MainFileUrl { get; set; }
+    public string? AudioPreviewUrl { get; set; }
+    public string? ThumbnailUrl { get; set; }
+    
+    // Status tracking
+    public LeadSheetStatus Status { get; set; }
+    
     // Business properties
     public decimal Price { get; set; }
     public string Currency { get; set; } = "USD";
