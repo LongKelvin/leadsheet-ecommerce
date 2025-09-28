@@ -1,46 +1,53 @@
 #!/bin/bash
 # Complete Docker cleanup and restart script for WSL
 
+set -e  # exit on first error
+
 echo "🧹 Cleaning up Docker environment..."
 echo ""
 
-# Fix Windows line endings first
-echo "🔧 Fixing line endings for WSL compatibility..."
-./fix-line-endings.sh
-echo ""
+# Ensure LF endings (skip if fix-line-endings.sh is missing)
+if [ -f ./fix-line-endings.sh ]; then
+  echo "🔧 Fixing line endings for WSL compatibility..."
+  dos2unix ./fix-line-endings.sh >/dev/null 2>&1 || true
+  ./fix-line-endings.sh
+  echo ""
+fi
 
-# Stop all running containers
+# Stop and remove containers
 echo "🛑 Stopping all containers..."
-docker-compose down --remove-orphans 2>/dev/null || echo "No containers to stop"
+docker compose down --remove-orphans 2>/dev/null || echo "No containers to stop"
 
-# Remove all containers for this project
-echo "🗑️ Removing all project containers..."
+echo "🗑️ Removing all unused containers..."
 docker container prune -f
 
-# Remove dangling images and volumes
+# Remove dangling images, volumes, networks
 echo "🧽 Cleaning up Docker resources..."
 docker image prune -f
 docker volume prune -f
 docker network prune -f
 
-# Remove specific volumes if they exist
+# Remove project-specific volumes if they exist
 echo "📦 Removing project-specific volumes..."
-docker volume rm leadsheet-postgres-data 2>/dev/null || echo "postgres volume not found"
-docker volume rm leadsheet-pgadmin-data 2>/dev/null || echo "pgadmin volume not found"
-docker volume rm redis-data 2>/dev/null || echo "redis volume not found"
-docker volume rm minio-data 2>/dev/null || echo "minio volume not found"
+for vol in leadsheet-postgres-data leadsheet-pgadmin-data redis-data minio-data; do
+  docker volume rm "$vol" 2>/dev/null || echo "Volume $vol not found"
+done
 
 echo ""
 echo "✅ Docker cleanup complete!"
 echo ""
 
-# Generate fresh pgAdmin configuration
-echo "🔧 Setting up enhanced pgAdmin configuration..."
-./setup-pgadmin-enhanced.sh
+# Generate fresh pgAdmin configuration (if script exists)
+if [ -f ./setup-pgadmin-enhanced.sh ]; then
+  echo "🔧 Setting up enhanced pgAdmin configuration..."
+  dos2unix ./setup-pgadmin-enhanced.sh >/dev/null 2>&1 || true
+  ./setup-pgadmin-enhanced.sh
+  echo ""
+fi
 
-echo ""
+# Start infrastructure services
 echo "🚀 Starting infrastructure services..."
-docker-compose -f ../docker-compose.infrastructure.yaml --env-file ../.env.local up -d
+docker compose -f ../docker-compose.infrastructure.yaml --env-file ../.env.local up -d
 
 echo ""
 echo "⏳ Waiting for services to be ready..."
@@ -48,7 +55,7 @@ sleep 10
 
 echo ""
 echo "📊 Service status:"
-docker-compose -f ../docker-compose.infrastructure.yaml ps
+docker compose -f ../docker-compose.infrastructure.yaml ps
 
 echo ""
 echo "🌐 Service URLs:"
