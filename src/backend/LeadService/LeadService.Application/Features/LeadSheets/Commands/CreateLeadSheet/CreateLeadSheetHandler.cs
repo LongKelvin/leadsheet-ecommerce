@@ -1,4 +1,5 @@
 using LeadService.Application.DTOs;
+using LeadService.Application.Interfaces;
 using LeadService.Application.Mappers;
 using LeadService.Domain.Entities;
 using LeadService.Domain.Interfaces;
@@ -9,16 +10,19 @@ namespace LeadService.Application.Features.LeadSheets.Commands.CreateLeadSheet;
 public class CreateLeadSheetHandler : IRequestHandler<CreateLeadSheetCommand, LeadSheetDto>
 {
     private readonly ILeadSheetRepository _repository;
+    private readonly IMusicalKeyService _musicalKeyService;
 
-    public CreateLeadSheetHandler(ILeadSheetRepository repository)
+    public CreateLeadSheetHandler(ILeadSheetRepository repository, IMusicalKeyService musicalKeyService)
     {
         _repository = repository;
+        _musicalKeyService = musicalKeyService;
     }
 
     public async Task<LeadSheetDto> Handle(CreateLeadSheetCommand request, CancellationToken cancellationToken)
     {
-        // For now, use a placeholder Guid for musical key - this will need proper service lookup later
-        var musicalKeyId = GetMusicaKeyPlaceholder(request.KeySignature);
+        // Look up the musical key using the service
+        var musicalKey = await _musicalKeyService.GetByKeySignatureAsync(request.KeySignature, cancellationToken);
+        var musicalKeyId = musicalKey?.Id ?? Guid.Empty;
         
         var leadSheet = LeadSheet.Create(
             title: request.Title,
@@ -51,25 +55,5 @@ public class CreateLeadSheetHandler : IRequestHandler<CreateLeadSheetCommand, Le
         return LeadSheetMapper.ToDto(savedLeadSheet);
     }
     
-    private static Guid GetMusicaKeyPlaceholder(string keySignature)
-    {
-        // TODO: Replace with proper service lookup once musical key repository is implemented
-        // This is a temporary mapping to allow compilation
-        return keySignature?.ToLowerInvariant() switch
-        {
-            "c" => new Guid("00000001-0000-0000-0000-000000000000"),
-            "g" => new Guid("00000002-0000-0000-0000-000000000000"),
-            "d" => new Guid("00000003-0000-0000-0000-000000000000"),
-            "a" => new Guid("00000004-0000-0000-0000-000000000000"),
-            "e" => new Guid("00000005-0000-0000-0000-000000000000"),
-            "b" => new Guid("00000006-0000-0000-0000-000000000000"),
-            "f#" => new Guid("00000007-0000-0000-0000-000000000000"),
-            "f" => new Guid("00000008-0000-0000-0000-000000000000"),
-            "bb" => new Guid("00000009-0000-0000-0000-000000000000"),
-            "eb" => new Guid("0000000A-0000-0000-0000-000000000000"),
-            "ab" => new Guid("0000000B-0000-0000-0000-000000000000"),
-            "db" => new Guid("0000000C-0000-0000-0000-000000000000"),
-            _ => Guid.Empty
-        };
-    }
+
 }

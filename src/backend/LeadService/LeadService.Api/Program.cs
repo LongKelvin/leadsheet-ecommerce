@@ -116,4 +116,20 @@ if (app.Environment.IsDevelopment())
     }
 }
 
+// Seed initial data if configured
+if (app.Configuration.GetValue<bool>("AllowSeedDataAtStartUp"))
+{
+    using var scope = app.Services.CreateScope();
+    var seeder = scope.ServiceProvider.GetRequiredService<LeadService.Infrastructure.Data.DatabaseSeeder>();
+    try
+    {
+        await seeder.SeedAsync();
+        Console.WriteLine("Database seeding completed successfully.");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Database seeding failed: {ex.Message}");
+    }
+}
+
 await app.RunAsync();

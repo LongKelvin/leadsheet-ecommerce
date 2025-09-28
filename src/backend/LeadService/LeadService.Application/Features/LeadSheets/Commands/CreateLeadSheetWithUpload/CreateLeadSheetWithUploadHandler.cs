@@ -19,6 +19,7 @@ public class CreateLeadSheetWithUploadHandler : IRequestHandler<CreateLeadSheetW
 {
     private readonly ILeadSheetRepository _repository;
     private readonly IFileStorageClient _fileStorageClient;
+    private readonly IMusicalKeyService _musicalKeyService;
     private readonly ILogger<CreateLeadSheetWithUploadHandler> _logger;
 
     // File type configurations
@@ -47,10 +48,12 @@ public class CreateLeadSheetWithUploadHandler : IRequestHandler<CreateLeadSheetW
     public CreateLeadSheetWithUploadHandler(
         ILeadSheetRepository repository,
         IFileStorageClient fileStorageClient,
+        IMusicalKeyService musicalKeyService,
         ILogger<CreateLeadSheetWithUploadHandler> logger)
     {
         _repository = repository;
         _fileStorageClient = fileStorageClient;
+        _musicalKeyService = musicalKeyService;
         _logger = logger;
     }
 
@@ -59,7 +62,8 @@ public class CreateLeadSheetWithUploadHandler : IRequestHandler<CreateLeadSheetW
         try
         {
             // 1. Create leadsheet in Draft status
-            var musicalKeyId = GetMusicalKeyPlaceholder(request.KeySignature);
+            var musicalKey = await _musicalKeyService.GetByKeySignatureAsync(request.KeySignature, cancellationToken);
+            var musicalKeyId = musicalKey?.Id ?? Guid.Empty;
             
             var leadSheet = LeadSheet.Create(
                 title: request.Title,
@@ -197,26 +201,6 @@ public class CreateLeadSheetWithUploadHandler : IRequestHandler<CreateLeadSheetW
         "thumbnail" => "jpg",
         _ => "bin"
     };
-
-    private static Guid GetMusicalKeyPlaceholder(string keySignature)
-    {
-        return keySignature?.ToLowerInvariant() switch
-        {
-            "c" => new Guid("00000001-0000-0000-0000-000000000000"),
-            "g" => new Guid("00000002-0000-0000-0000-000000000000"),
-            "d" => new Guid("00000003-0000-0000-0000-000000000000"),
-            "a" => new Guid("00000004-0000-0000-0000-000000000000"),
-            "e" => new Guid("00000005-0000-0000-0000-000000000000"),
-            "b" => new Guid("00000006-0000-0000-0000-000000000000"),
-            "f#" => new Guid("00000007-0000-0000-0000-000000000000"),
-            "f" => new Guid("00000008-0000-0000-0000-000000000000"),
-            "bb" => new Guid("00000009-0000-0000-0000-000000000000"),
-            "eb" => new Guid("0000000A-0000-0000-0000-000000000000"),
-            "ab" => new Guid("0000000B-0000-0000-0000-000000000000"),
-            "db" => new Guid("0000000C-0000-0000-0000-000000000000"),
-            _ => Guid.Empty
-        };
-    }
 
     private class FileTypeConfig
     {
