@@ -146,6 +146,9 @@ namespace LeadService.Infrastructure.Migrations
                     b.Property<Guid?>("StatisticsId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("Tempo")
                         .HasColumnType("integer")
                         .HasColumnName("tempo");
