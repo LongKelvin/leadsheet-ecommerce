@@ -20,6 +20,8 @@ public sealed class FileMetadata
     public long Size { get; set; }
     public DateTime? Expiration { get; set; }
     public string Path { get; set; } = string.Empty;
+    public bool IsUploadCompleted { get; private set; } = false;
+    public DateTime? CompletedAt { get; private set; }
 
     // Parameterless constructor for serialization and mapping
     public FileMetadata() { }
@@ -104,5 +106,19 @@ public sealed class FileMetadata
     public void SetFileId(Guid fileId)
     {
         FileId = fileId;
+    }
+
+    /// <summary>
+    /// Marks the file upload as completed after successful pre-signed URL upload.
+    /// Updates status and actual file size for tracking.
+    /// </summary>
+    public void MarkAsCompleted(long? actualFileSize = null)
+    {
+        IsUploadCompleted = true;
+        CompletedAt = DateTime.UtcNow;
+        if (actualFileSize.HasValue)
+        {
+            Size = actualFileSize.Value;
+        }
     }
 }

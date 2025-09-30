@@ -22,5 +22,10 @@ public class FileMetadataConfiguration : IEntityTypeConfiguration<FileMetadata>
         builder.Property(f => f.Permissions).HasColumnType("jsonb");
         builder.Property(f => f.Tags).HasColumnType("jsonb");
         builder.Property(f => f.LeadSheetId).IsRequired(false);
+
+        builder.Property(f => f.CompletedAt).IsRequired(false);
+        builder.Property(f => f.IsUploadCompleted).IsRequired().HasDefaultValue(false);
+        builder.Property(f => f.LastAccessedAt).IsRequired(false);
+        builder.Property(f => f.Expiration).IsRequired(false);
     }
 }

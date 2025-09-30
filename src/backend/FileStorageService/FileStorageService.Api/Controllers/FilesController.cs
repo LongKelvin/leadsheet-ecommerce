@@ -1,7 +1,9 @@
 using FileStorageService.Api.Models;
 using FileStorageService.Application.DTOs;
+using FileStorageService.Application.Features.Files.ConfirmUpload;
 using FileStorageService.Application.Features.Files.Delete;
 using FileStorageService.Application.Features.Files.Download;
+using FileStorageService.Application.Features.Files.GenerateUploadUrl;
 using FileStorageService.Application.Features.Files.Share;
 using FileStorageService.Application.Features.Files.Upload;
 using FileStorageService.Application.Interfaces;
@@ -104,6 +106,140 @@ namespace FileStorageService.Api.Controllers
                 Tags = request.Tags,
                 AuthToken = string.IsNullOrEmpty(authorization) ? GetAuthTokenFromHeader() : authorization.Replace("Bearer ", "")
             };
+            var result = await _mediator.Send(command);
+            return Ok(result);
+        }
+
+        /// <summary>Generate pre-signed upload URL for direct client uploads - Critical for Draft workflow</summary>
+        [HttpPost("upload-url")]
+        [ProducesResponseType(typeof(GenerateUploadUrlResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> GenerateUploadUrl([FromBody] GenerateUploadUrlRequest request, [FromHeader(Name = "Authorization")] string authorization)
+        {
+            if (string.IsNullOrEmpty(request.FileName))
+                return BadRequest("FileName is required.");
+                
+            if (string.IsNullOrEmpty(request.ContentType))
+                return BadRequest("ContentType is required.");
+                
+            if (string.IsNullOrEmpty(request.EntityType))
+                return BadRequest("EntityType is required.");
+                
+            if (request.EntityId == Guid.Empty)
+                return BadRequest("EntityId is required.");
+
+            var command = new GenerateUploadUrlCommand
+            {
+                FileName = request.FileName,
+                ContentType = request.ContentType,
+                Purpose = request.Purpose,
+                EntityType = request.EntityType,
+                EntityId = request.EntityId,
+                UserId = GetUserIdFromClaims(),
+                FileSize = request.FileSize,
+                Metadata = request.Metadata,
+                AuthToken = string.IsNullOrEmpty(authorization) ? GetAuthTokenFromHeader() : authorization.Replace("Bearer ", "")
+            };
+
+            var result = await _mediator.Send(command);
+            return Ok(GenerateUploadUrlResponse.FromDto(result));
+        }
+
+        /// <summary>Generate LeadSheet-specific presigned upload URL - Optimized for LeadSheet workflow</summary>
+        [HttpPost("leadsheet/presign")]
+        [ProducesResponseType(typeof(LeadSheetPresignResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> GenerateLeadSheetUploadUrl([FromBody] LeadSheetPresignRequest request, [FromHeader(Name = "Authorization")] string authorization)
+        {
+            if (request.LeadSheetId == Guid.Empty)
+                return BadRequest("LeadSheetId is required.");
+                
+            if (string.IsNullOrEmpty(request.FileType))
+                return BadRequest("FileType is required.");
+
+            // Validate file type
+            if (!IsValidLeadSheetFileType(request.FileType))
+                return BadRequest($"Invalid file type. Allowed types: main, audio, thumbnail");
+
+            // Set defaults based on file type
+            var (defaultFileName, defaultContentType, maxFileSize) = GetLeadSheetFileDefaults(request.FileType);
+            
+            var fileName = request.FileName ?? defaultFileName;
+            var contentType = request.ContentType ?? defaultContentType;
+
+            var command = new GenerateUploadUrlCommand
+            {
+                FileName = fileName,
+                ContentType = contentType,
+                Purpose = request.FileType,
+                EntityType = "leadsheet",
+                EntityId = request.LeadSheetId,
+                UserId = GetUserIdFromClaims(),
+                FileSize = request.FileSize ?? maxFileSize,
+                Metadata = $"LeadSheet {request.FileType} file",
+                AuthToken = string.IsNullOrEmpty(authorization) ? GetAuthTokenFromHeader() : authorization.Replace("Bearer ", "")
+            };
+
+            var result = await _mediator.Send(command);
+            
+            // Return LeadSheet-specific response with enhanced guidance
+            var response = new LeadSheetPresignResponse
+            {
+                UploadUrl = result.UploadUrl,
+                FileId = result.FileId,
+                ObjectKey = result.ObjectKey,
+                ExpiresAt = result.ExpiresAt,
+                LeadSheetId = request.LeadSheetId,
+                FileType = request.FileType,
+                FileName = result.FileName,
+                Instructions = "1. PUT file to uploadUrl, 2. Call /api/files/confirm-upload with fileId, 3. LeadSheet will auto-transition from Draft to Ready status",
+                ConfirmUploadUrl = "/api/files/confirm-upload"
+            };
+            
+            return Ok(response);
+        }
+
+        private static bool IsValidLeadSheetFileType(string fileType)
+        {
+            return fileType.ToLowerInvariant() switch
+            {
+                "main" or "audio" or "thumbnail" => true,
+                _ => false
+            };
+        }
+
+        private static (string fileName, string contentType, long maxFileSize) GetLeadSheetFileDefaults(string fileType)
+        {
+            return fileType.ToLowerInvariant() switch
+            {
+                "main" => ("leadsheet.pdf", "application/pdf", 10 * 1024 * 1024), // 10MB
+                "audio" => ("preview.mp3", "audio/mpeg", 25 * 1024 * 1024),      // 25MB
+                "thumbnail" => ("thumbnail.jpg", "image/jpeg", 5 * 1024 * 1024), // 5MB
+                _ => ("file.bin", "application/octet-stream", 10 * 1024 * 1024)
+            };
+        }
+
+        /// <summary>Confirm successful upload via pre-signed URL - Critical for Draft workflow completion</summary>
+        [HttpPost("confirm-upload")]
+        [ProducesResponseType(typeof(FileResponseDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> ConfirmUpload([FromBody] ConfirmUploadRequest request, [FromHeader(Name = "Authorization")] string authorization)
+        {
+            if (request.FileId == Guid.Empty)
+                return BadRequest("FileId is required.");
+
+            var command = new ConfirmUploadCommand
+            {
+                FileId = request.FileId,
+                UserId = GetUserIdFromClaims(),
+                AuthToken = string.IsNullOrEmpty(authorization) ? GetAuthTokenFromHeader() : authorization.Replace("Bearer ", ""),
+                ActualFileSize = request.FileSize
+            };
+
             var result = await _mediator.Send(command);
             return Ok(result);
         }

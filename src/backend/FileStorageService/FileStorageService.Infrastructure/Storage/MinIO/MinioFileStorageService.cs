@@ -29,7 +29,7 @@ public class MinioFileStorageService : IFileStorageService
             throw new InvalidOperationException("Storage:Bucket configuration key is missing in appsettings.json");
         }
         
-        _bucketName = Environment.GetEnvironmentVariable(bucketEnvKey);
+        _bucketName = Environment.GetEnvironmentVariable(bucketEnvKey)!;
         if (string.IsNullOrEmpty(_bucketName))
         {
             throw new InvalidOperationException($"Environment variable '{bucketEnvKey}' is not set or is empty. Please ensure the {bucketEnvKey} environment variable contains the bucket name.");
@@ -122,6 +122,27 @@ public class MinioFileStorageService : IFileStorageService
         {
             _logger.LogError(ex, "Error generating presigned URL for MinIO");
             throw new Domain.Exceptions.FileNotFoundException();
+        }
+    }
+
+    public async Task<string> GenerateUploadUrlAsync(ObjectKey objectKey, ContentType contentType, TimeSpan validFor, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var objectName = objectKey.Value;
+
+            var presignedUrl = await _minioClient.PresignedPutObjectAsync(new PresignedPutObjectArgs()
+                .WithBucket(_bucketName)
+                .WithObject(objectName)
+                .WithExpiry((int)validFor.TotalSeconds));
+
+            _logger.LogInformation("Generated presigned upload URL for MinIO: {ObjectName} valid for {ValidFor}", objectName, validFor);
+            return presignedUrl;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error generating presigned upload URL for MinIO: {ObjectName}", objectKey.Value);
+            throw;
         }
     }
 
