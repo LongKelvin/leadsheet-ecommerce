@@ -1,0 +1,217 @@
+<div class="create-leadsheet-container">
+  <div class="create-header">
+    <h2 class="create-title">Create New LeadSheet</h2>
+    <p class="create-subtitle">Enter the basic information for your leadsheet</p>
+  </div>
+
+  <!-- Success Message -->
+  <div *ngIf="successMessage" class="alert alert-success">
+    <div class="alert-icon">✅</div>
+    <div class="alert-content">
+      <p class="alert-message">{{ successMessage }}</p>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="errorMessage" class="alert alert-error">
+    <div class="alert-icon">❌</div>
+    <div class="alert-content">
+      <p class="alert-message">{{ errorMessage }}</p>
+    </div>
+  </div>
+
+  <!-- Create Form -->
+  <form [formGroup]="createForm" (ngSubmit)="onSubmit()" class="create-form">
+    <div class="form-grid">
+      
+      <!-- Title -->
+      <div class="form-group span-2">
+        <label for="title" class="form-label">Title *</label>
+        <input
+          type="text"
+          id="title"
+          formControlName="title"
+          placeholder="Enter leadsheet title"
+          class="form-input"
+          [class.error]="isFieldInvalid('title')"
+        >
+        <div *ngIf="isFieldInvalid('title')" class="error-message">
+          {{ getFieldError('title') }}
+        </div>
+      </div>
+
+      <!-- Composer -->
+      <div class="form-group">
+        <label for="composer" class="form-label">Composer *</label>
+        <input
+          type="text"
+          id="composer"
+          formControlName="composer"
+          placeholder="Enter composer name"
+          class="form-input"
+          [class.error]="isFieldInvalid('composer')"
+        >
+        <div *ngIf="isFieldInvalid('composer')" class="error-message">
+          {{ getFieldError('composer') }}
+        </div>
+      </div>
+
+      <!-- Arranger -->
+      <div class="form-group">
+        <label for="arranger" class="form-label">Arranger</label>
+        <input
+          type="text"
+          id="arranger"
+          formControlName="arranger"
+          placeholder="Enter arranger name (optional)"
+          class="form-input"
+        >
+      </div>
+
+      <!-- Genre -->
+      <div class="form-group">
+        <label for="genre" class="form-label">Genre *</label>
+        <select
+          id="genre"
+          formControlName="genre"
+          class="form-input"
+          [class.error]="isFieldInvalid('genre')"
+        >
+          <option value="">Select a genre</option>
+          <option *ngFor="let genre of genres" [value]="genre">{{ genre }}</option>
+        </select>
+        <div *ngIf="isFieldInvalid('genre')" class="error-message">
+          {{ getFieldError('genre') }}
+        </div>
+      </div>
+
+      <!-- Key Signature -->
+      <div class="form-group">
+        <label for="keySignature" class="form-label">Key Signature *</label>
+        <select
+          id="keySignature"
+          formControlName="keySignature"
+          class="form-input"
+          [class.error]="isFieldInvalid('keySignature')"
+        >
+          <option value="">Select key signature</option>
+          <option *ngFor="let key of keySignatures" [value]="key">{{ key }}</option>
+        </select>
+        <div *ngIf="isFieldInvalid('keySignature')" class="error-message">
+          {{ getFieldError('keySignature') }}
+        </div>
+      </div>
+
+      <!-- Time Signature -->
+      <div class="form-group">
+        <label for="timeSignature" class="form-label">Time Signature</label>
+        <select
+          id="timeSignature"
+          formControlName="timeSignature"
+          class="form-input"
+        >
+          <option *ngFor="let time of timeSignatures" [value]="time">{{ time }}</option>
+        </select>
+      </div>
+
+      <!-- Tempo -->
+      <div class="form-group">
+        <label for="tempo" class="form-label">Tempo (BPM)</label>
+        <input
+          type="number"
+          id="tempo"
+          formControlName="tempo"
+          placeholder="e.g., 120"
+          min="40"
+          max="300"
+          class="form-input"
+          [class.error]="isFieldInvalid('tempo')"
+        >
+        <div *ngIf="isFieldInvalid('tempo')" class="error-message">
+          {{ getFieldError('tempo') }}
+        </div>
+      </div>
+
+      <!-- Difficulty -->
+      <div class="form-group">
+        <label for="difficulty" class="form-label">Difficulty *</label>
+        <select
+          id="difficulty"
+          formControlName="difficulty"
+          class="form-input"
+          [class.error]="isFieldInvalid('difficulty')"
+        >
+          <option value="">Select difficulty</option>
+          <option *ngFor="let difficulty of difficulties" [value]="difficulty">{{ difficulty }}</option>
+        </select>
+        <div *ngIf="isFieldInvalid('difficulty')" class="error-message">
+          {{ getFieldError('difficulty') }}
+        </div>
+      </div>
+
+      <!-- Price -->
+      <div class="form-group">
+        <label for="price" class="form-label">Price ($) *</label>
+        <input
+          type="number"
+          id="price"
+          formControlName="price"
+          placeholder="0.00"
+          min="0"
+          max="999.99"
+          step="0.01"
+          class="form-input"
+          [class.error]="isFieldInvalid('price')"
+        >
+        <div *ngIf="isFieldInvalid('price')" class="error-message">
+          {{ getFieldError('price') }}
+        </div>
+      </div>
+
+      <!-- Description -->
+      <div class="form-group span-2">
+        <label for="description" class="form-label">Description</label>
+        <textarea
+          id="description"
+          formControlName="description"
+          placeholder="Optional description of the leadsheet..."
+          rows="4"
+          class="form-input"
+          [class.error]="isFieldInvalid('description')"
+        ></textarea>
+        <div *ngIf="isFieldInvalid('description')" class="error-message">
+          {{ getFieldError('description') }}
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Form Actions -->
+    <div class="form-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="onCancel()"
+        [disabled]="isSubmitting"
+      >
+        Cancel
+      </button>
+      
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="createForm.invalid || isSubmitting"
+      >
+        <span *ngIf="isSubmitting" class="btn-spinner"></span>
+        <span>{{ isSubmitting ? 'Creating...' : 'Create Draft' }}</span>
+      </button>
+    </div>
+  </form>
+
+  <!-- Form Info -->
+  <div class="form-info">
+    <p class="info-text">
+      <strong>Note:</strong> This will create a draft leadsheet. You can add files and publish it later.
+    </p>
+  </div>
+</div>
