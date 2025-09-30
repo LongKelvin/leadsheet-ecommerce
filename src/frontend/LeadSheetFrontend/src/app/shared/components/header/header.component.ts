@@ -135,6 +135,12 @@ export class HeaderComponent implements OnInit {
 
    navigateToProfile() {
     this.navigate("user/profile")
+    this.closeContextMenu();
+  }
+
+  navigateToLeadsheetWorkspace(): void {
+    this.navigate("/leadsheets");
+    this.closeContextMenu();
   }
 
   logout(): void {
