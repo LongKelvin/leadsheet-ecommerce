@@ -1,42 +1,784 @@
-.leadsheet-workspace {
-  min-height: 100vh;
-  padding: 2rem;
+/* Management Workspace Layout */
+.management-workspace {
+  display: flex;
+  min-height: calc(100vh - 80px); /* Account for main header height */
+  margin-top: -20px; /* Reduce gap between main header and workspace */
   background-color: var(--theme-bg-primary);
+  overflow: hidden;
+  position: relative;
 }
 
-.workspace-header {
-  margin-bottom: 2rem;
-  text-align: center;
+/* ========== MOBILE OVERLAY ========== */
+.mobile-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 999;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.mobile-overlay.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* ========== SIDEBAR ========== */
+.workspace-sidebar {
+  width: 280px;
+  background-color: var(--theme-bg-card);
+  border-right: 1px solid var(--theme-border-color);
+  display: flex;
+  flex-direction: column;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  z-index: 100;
+  box-shadow: var(--theme-shadow-sm);
+}
+
+.workspace-sidebar.collapsed {
+  width: 64px;
+}
+
+/* Sidebar Header */
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1rem;
+  border-bottom: 1px solid var(--theme-border-color);
+  min-height: 60px; /* Reduce height to match main header */
+  position: relative;
+}
+
+/* Mobile Close Button */
+.mobile-close-btn {
+  display: none;
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.5rem;
+  color: var(--theme-text-secondary);
+  border-radius: 6px;
+  transition: all 0.2s ease;
+  z-index: 1001;
+}
+
+.mobile-close-btn:hover {
+  background-color: var(--theme-bg-secondary);
+  color: var(--theme-text-primary);
+}
+
+.mobile-close-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.logo-section {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  opacity: 1;
+  transition: opacity 0.3s ease;
+}
+
+.logo-container {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  opacity: 1;
+  transition: opacity 0.3s ease;
+}
+
+.workspace-logo {
+  width: 32px;
+  height: 32px;
+  color: var(--theme-accent-primary);
+  flex-shrink: 0;
 }
 
 .workspace-title {
-  font-size: 2.5rem;
-  font-weight: 900;
+  font-size: 1.125rem;
+  font-weight: 700;
   color: var(--theme-text-primary);
-  margin-bottom: 0.5rem;
+  margin: 0;
+  white-space: nowrap;
 }
 
-.workspace-subtitle {
-  font-size: 1.125rem;
+.sidebar-toggle {
+  background: none;
+  border: none;
+  color: var(--theme-text-secondary);
+  cursor: pointer;
+  padding: 0.5rem;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+}
+
+.sidebar-toggle:hover {
+  background-color: var(--theme-bg-secondary);
+  color: var(--theme-text-primary);
+}
+
+.sidebar-toggle svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.3s ease;
+}
+
+.workspace-sidebar.collapsed .sidebar-toggle svg {
+  transform: rotate(180deg);
+}
+
+/* Sidebar Navigation */
+.sidebar-navigation {
+  flex: 1;
+  padding: 1rem 0;
+  overflow-y: auto;
+}
+
+.nav-menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nav-item {
+  margin: 0.25rem 0;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  color: var(--theme-text-secondary);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin: 0 0.5rem;
+  border-radius: 8px;
+  position: relative;
+}
+
+.nav-link:hover {
+  background-color: var(--theme-bg-secondary);
+  color: var(--theme-text-primary);
+  transform: translateX(4px);
+}
+
+.nav-link.active {
+  background: linear-gradient(135deg, var(--theme-accent-primary), var(--theme-accent-hover));
+  color: white;
+  font-weight: 600;
+  box-shadow: var(--theme-shadow-sm);
+}
+
+.nav-link.active:hover {
+  transform: translateX(2px);
+  box-shadow: var(--theme-shadow-md);
+}
+
+.nav-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  stroke-width: 1.5;
+}
+
+.nav-text {
+  white-space: nowrap;
+  transition: opacity 0.3s ease;
+}
+
+.workspace-sidebar.collapsed .nav-text {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.workspace-sidebar.collapsed .nav-link {
+  justify-content: center;
+  padding: 0.75rem;
+  margin: 0.25rem 0.5rem;
+  min-width: 44px;
+}
+
+.nav-divider {
+  height: 1px;
+  background-color: var(--theme-border-color);
+  margin: 1rem 1rem;
+}
+
+.workspace-sidebar.collapsed .nav-divider {
+  margin: 1rem 0.5rem;
+}
+
+/* ========== MAIN CONTENT ========== */
+.workspace-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Workspace Header */
+.workspace-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 2rem;
+  background-color: var(--theme-bg-primary);
+  border-bottom: 1px solid var(--theme-border-color);
+  min-height: 60px; /* Match sidebar header height */
+  gap: 2rem;
+  position: relative;
+}
+
+/* Mobile Hamburger Menu */
+.mobile-menu-toggle {
+  display: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.75rem;
+  color: var(--theme-text-secondary);
+  border-radius: 8px;
+  transition: all 0.2s ease;
+  margin-right: 1rem;
+  flex-shrink: 0;
+}
+
+.mobile-menu-toggle:hover {
+  background-color: var(--theme-bg-secondary);
+  color: var(--theme-text-primary);
+}
+
+.hamburger-icon {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2;
+}
+
+.header-left {
+  flex: 1;
+}
+
+.page-title {
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: var(--theme-text-primary);
+  margin: 0 0 0.25rem 0;
+}
+
+.page-subtitle {
+  font-size: 0.875rem;
   color: var(--theme-text-secondary);
   margin: 0;
+  line-height: 1.4;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-shrink: 0;
+}
+
+/* ========== BUTTONS ========== */
+.btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn-icon {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--theme-accent-primary), var(--theme-accent-hover));
+  color: white;
+  box-shadow: var(--theme-shadow-sm);
+}
+
+.btn-primary:hover {
+  background: linear-gradient(135deg, var(--theme-accent-hover), var(--theme-accent-active));
+  transform: translateY(-1px);
+  box-shadow: var(--theme-shadow-md);
+}
+
+.btn-secondary {
+  background-color: var(--theme-bg-secondary);
+  color: var(--theme-text-primary);
+  border: 1px solid var(--theme-border-color);
+}
+
+.btn-secondary:hover {
+  background-color: var(--theme-bg-tertiary);
+  border-color: var(--theme-accent-primary);
+  color: var(--theme-accent-primary);
+  transform: translateY(-1px);
+}
+
+/* ========== DROPDOWN ========== */
+.dropdown {
+  position: relative;
+}
+
+.dropdown-toggle {
+  position: relative;
+}
+
+.dropdown-arrow {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s ease;
+  margin-left: 0.25rem;
+}
+
+.dropdown.open .dropdown-arrow {
+  transform: rotate(180deg);
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  background-color: var(--theme-bg-card);
+  border: 1px solid var(--theme-border-color);
+  border-radius: 8px;
+  box-shadow: var(--theme-shadow-lg);
+  z-index: 1000;
+  min-width: 200px;
+  padding: 0.5rem 0;
+  opacity: 0;
+  transform: translateY(-10px);
+  animation: dropdownSlideIn 0.2s ease forwards;
+}
+
+@keyframes dropdownSlideIn {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  color: var(--theme-text-primary);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.dropdown-item:hover {
+  background-color: var(--theme-bg-secondary);
+  color: var(--theme-accent-primary);
+  padding-left: 1.25rem;
+}
+
+.dropdown-icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+}
+
+/* ========== WORKSPACE CONTENT ========== */
 .workspace-content {
-  max-width: 1200px;
-  margin: 0 auto;
+  flex: 1;
+  overflow-y: auto;
+  background-color: var(--theme-bg-primary);
+  padding: 2rem;
 }
 
-@media (max-width: 768px) {
-  .leadsheet-workspace {
+/* ========== PLACEHOLDER VIEW ========== */
+.view-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 200px);
+  padding: 2rem;
+}
+
+.placeholder-content {
+  text-align: center;
+  max-width: 400px;
+}
+
+.placeholder-icon {
+  width: 64px;
+  height: 64px;
+  color: var(--theme-text-tertiary);
+  margin: 0 auto 1.5rem;
+  stroke-width: 1;
+}
+
+.placeholder-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--theme-text-primary);
+  margin: 0 0 0.75rem 0;
+}
+
+.placeholder-description {
+  font-size: 1rem;
+  color: var(--theme-text-secondary);
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* ========== RESPONSIVE DESIGN ========== */
+/* ========== TABLET OPTIMIZATIONS (max-width: 1024px) ========== */
+@media (max-width: 1024px) and (min-width: 769px) {
+  .management-workspace {
+    margin-top: -10px; /* Slight adjustment for tablet */
+  }
+
+  .workspace-sidebar {
+    width: 260px; /* Slightly smaller sidebar for tablet */
+  }
+  
+  .workspace-sidebar.collapsed {
+    width: 60px;
+  }
+  
+  /* Sidebar Header - Tablet optimized */
+  .sidebar-header {
     padding: 1rem;
+    min-height: 56px;
+  }
+  
+  .workspace-logo {
+    width: 30px;
+    height: 30px;
   }
   
   .workspace-title {
-    font-size: 2rem;
+    font-size: 1.0625rem;
   }
   
-  .workspace-subtitle {
+  /* Navigation - Better spacing for tablet */
+  .nav-link {
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    margin: 0.125rem 0.5rem;
+    border-radius: 8px;
+  }
+  
+  .nav-icon {
+    width: 20px;
+    height: 20px;
+  }
+  
+  /* Workspace Header - Tablet layout */
+  .workspace-header {
+    padding: 1.25rem 1.75rem;
+    min-height: 56px;
+    gap: 1.5rem;
+  }
+  
+  .page-title {
+    font-size: 1.625rem;
+    line-height: 1.2;
+    margin-bottom: 0.25rem;
+  }
+  
+  .page-subtitle {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+  
+  /* Header Actions - Tablet optimized */
+  .header-actions {
+    gap: 0.875rem;
+  }
+  
+  .header-actions .btn {
+    padding: 0.75rem 1.125rem;
+    font-size: 0.8125rem;
+  }
+  
+  .btn-icon {
+    width: 18px;
+    height: 18px;
+  }
+  
+  .dropdown-arrow {
+    width: 16px;
+    height: 16px;
+  }
+  
+  /* Main Content Area - Better spacing for tablet */
+  .main-content {
+    padding: 1.5rem;
+    line-height: 1.4;
+  }
+  
+  /* Ensure content doesn't overflow */
+  .workspace-content {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  
+  /* Dropdown Menu - Tablet sizing */
+  .dropdown-menu {
+    min-width: 180px;
+    padding: 0.625rem 0;
+  }
+  
+  .dropdown-item {
+    padding: 0.75rem 1rem;
+    font-size: 0.8125rem;
+  }
+  
+  .dropdown-icon {
+    width: 16px;
+    height: 16px;
+  }
+  
+  /* Workspace Content */
+  .workspace-content {
+    padding: 1.75rem;
+  }
+  
+  /* Placeholder View - Tablet */
+  .view-placeholder {
+    min-height: calc(100vh - 180px);
+    padding: 2rem;
+  }
+  
+  .placeholder-icon {
+    width: 56px;
+    height: 56px;
+    margin-bottom: 1.25rem;
+  }
+  
+  .placeholder-title {
+    font-size: 1.375rem;
+    margin-bottom: 0.625rem;
+    line-height: 1.3;
+  }
+  
+  .placeholder-description {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 1024px) and (min-width: 481px) {
+  .workspace-sidebar:not(.collapsed) .nav-text {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .management-workspace {
+    margin-top: 0; /* Remove negative margin on mobile */
+  }
+
+  /* Show mobile overlay when sidebar is open */
+  .mobile-overlay {
+    display: block;
+  }
+
+  /* Show mobile hamburger menu */
+  .mobile-menu-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Show mobile close button in sidebar */
+  .mobile-close-btn {
+    display: block;
+  }
+
+  .workspace-sidebar {
+    position: fixed;
+    left: 0;
+    top: 60px; /* Account for main header */
+    height: calc(100vh - 60px);
+    width: 280px;
+    z-index: 1000;
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+    box-shadow: var(--theme-shadow-lg);
+  }
+  
+  .workspace-sidebar:not(.collapsed) {
+    transform: translateX(0);
+  }
+  
+  /* Mobile sidebar backdrop */
+  .workspace-sidebar:not(.collapsed)::before {
+    content: '';
+    position: fixed;
+    top: 60px;
+    left: 280px;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.3);
+    z-index: -1;
+  }
+  
+  .workspace-main {
+    width: 100%;
+    margin-left: 0;
+  }
+  
+  .workspace-header {
+    padding: 0.75rem 1rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    min-height: auto;
+  }
+  
+  .page-title {
+    font-size: 1.25rem;
+    margin-bottom: 0.25rem;
+  }
+  
+  .page-subtitle {
+    font-size: 0.75rem;
+  }
+  
+  .header-actions {
+    justify-content: stretch;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  
+  .header-actions .btn {
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+    font-size: 0.75rem;
+    padding: 0.625rem 0.75rem;
+  }
+  
+  .btn-icon {
+    width: 16px;
+    height: 16px;
+  }
+  
+  .dropdown-arrow {
+    width: 14px;
+    height: 14px;
+  }
+  
+  .workspace-content {
+    padding: 1rem;
+  }
+  
+  /* Placeholder adjustments */
+  .view-placeholder {
+    min-height: calc(100vh - 200px);
+    padding: 1rem;
+  }
+  
+  .placeholder-icon {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 1rem;
+  }
+  
+  .placeholder-title {
+    font-size: 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+  
+  .placeholder-description {
+    font-size: 0.875rem;
+  }
+}
+
+/* ========== EXTRA SMALL MOBILE (max-width: 480px) ========== */
+@media (max-width: 480px) {
+  .workspace-header {
+    padding: 0.5rem;
+  }
+  
+  .page-title {
+    font-size: 1.125rem;
+  }
+  
+  .page-subtitle {
+    font-size: 0.6875rem;
+  }
+  
+  .header-actions .btn {
+    font-size: 0.6875rem;
+    padding: 0.5rem;
+  }
+  
+  .btn-icon {
+    width: 14px;
+    height: 14px;
+  }
+  
+  .workspace-content {
+    padding: 0.75rem;
+  }
+  
+  .workspace-sidebar {
+    width: 260px; /* Slightly smaller sidebar on very small screens */
+  }
+  
+  /* Smaller sidebar header on very small screens */
+  .sidebar-header {
+    padding: 0.75rem;
+    min-height: 50px;
+  }
+  
+  .workspace-logo {
+    width: 28px;
+    height: 28px;
+  }
+  
+  .workspace-title {
     font-size: 1rem;
   }
+}
+
+/* ========== DARK MODE ADJUSTMENTS ========== */
+html[data-theme="light"] .nav-link.active {
+  background: linear-gradient(135deg, var(--theme-accent-primary), var(--theme-accent-hover));
+}
+
+html[data-theme="light"] .btn-primary {
+  background: linear-gradient(135deg, var(--theme-accent-primary), var(--theme-accent-hover));
 }
