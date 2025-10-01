@@ -190,6 +190,6 @@ export class LeadsheetWorkspaceComponent implements OnInit {
   }
 
   get showRouterOutlet(): boolean {
-    return this.currentView === 'leadsheets';
+    return this.currentView === 'leadsheets' || this.currentView === 'create';
   }
 }

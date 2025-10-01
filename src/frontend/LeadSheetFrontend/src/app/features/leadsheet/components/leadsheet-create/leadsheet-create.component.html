@@ -1,217 +1,498 @@
-<div class="create-leadsheet-container">
-  <div class="create-header">
-    <h2 class="create-title">Create New LeadSheet</h2>
-    <p class="create-subtitle">Enter the basic information for your leadsheet</p>
-  </div>
-
-  <!-- Success Message -->
-  <div *ngIf="successMessage" class="alert alert-success">
-    <div class="alert-icon">✅</div>
-    <div class="alert-content">
-      <p class="alert-message">{{ successMessage }}</p>
-    </div>
-  </div>
-
-  <!-- Error Message -->
-  <div *ngIf="errorMessage" class="alert alert-error">
-    <div class="alert-icon">❌</div>
-    <div class="alert-content">
-      <p class="alert-message">{{ errorMessage }}</p>
-    </div>
-  </div>
-
-  <!-- Create Form -->
-  <form [formGroup]="createForm" (ngSubmit)="onSubmit()" class="create-form">
-    <div class="form-grid">
+<div class="container">
+  <!-- Progress Indicator -->
+  <div class="progress-container">
+    <div class="progress-bar" 
+         aria-label="Creation Progress" 
+         role="progressbar" 
+         [attr.aria-valuenow]="(submissionState$ | async)?.progress || 0" 
+         aria-valuemin="0" 
+         aria-valuemax="100">
       
-      <!-- Title -->
-      <div class="form-group span-2">
-        <label for="title" class="form-label">Title *</label>
-        <input
-          type="text"
-          id="title"
-          formControlName="title"
-          placeholder="Enter leadsheet title"
-          class="form-input"
-          [class.error]="isFieldInvalid('title')"
-        >
-        <div *ngIf="isFieldInvalid('title')" class="error-message">
-          {{ getFieldError('title') }}
+      <div class="step-container">
+        <!-- Step 1: Form -->
+        <div class="step" [ngClass]="getStepClasses('form')">
+          <div class="step-indicator">
+            <div class="step-number">1</div>
+          </div>
+          <div class="step-label">Details</div>
+        </div>
+        
+        <!-- Connector 1 -->
+        <div class="step-connector"></div>
+        
+        <!-- Step 2: Upload -->
+        <div class="step" [ngClass]="getStepClasses('upload')">
+          <div class="step-indicator">
+            <div class="step-number">2</div>
+          </div>
+          <div class="step-label">Upload</div>
+        </div>
+        
+        <!-- Connector 2 -->
+        <div class="step-connector"></div>
+        
+        <!-- Step 3: Complete -->
+        <div class="step" [ngClass]="getStepClasses('complete')">
+          <div class="step-indicator">
+            <div class="step-number">3</div>
+          </div>
+          <div class="step-label">Complete</div>
         </div>
       </div>
-
-      <!-- Composer -->
-      <div class="form-group">
-        <label for="composer" class="form-label">Composer *</label>
-        <input
-          type="text"
-          id="composer"
-          formControlName="composer"
-          placeholder="Enter composer name"
-          class="form-input"
-          [class.error]="isFieldInvalid('composer')"
-        >
-        <div *ngIf="isFieldInvalid('composer')" class="error-message">
-          {{ getFieldError('composer') }}
-        </div>
-      </div>
-
-      <!-- Arranger -->
-      <div class="form-group">
-        <label for="arranger" class="form-label">Arranger</label>
-        <input
-          type="text"
-          id="arranger"
-          formControlName="arranger"
-          placeholder="Enter arranger name (optional)"
-          class="form-input"
-        >
-      </div>
-
-      <!-- Genre -->
-      <div class="form-group">
-        <label for="genre" class="form-label">Genre *</label>
-        <select
-          id="genre"
-          formControlName="genre"
-          class="form-input"
-          [class.error]="isFieldInvalid('genre')"
-        >
-          <option value="">Select a genre</option>
-          <option *ngFor="let genre of genres" [value]="genre">{{ genre }}</option>
-        </select>
-        <div *ngIf="isFieldInvalid('genre')" class="error-message">
-          {{ getFieldError('genre') }}
-        </div>
-      </div>
-
-      <!-- Key Signature -->
-      <div class="form-group">
-        <label for="keySignature" class="form-label">Key Signature *</label>
-        <select
-          id="keySignature"
-          formControlName="keySignature"
-          class="form-input"
-          [class.error]="isFieldInvalid('keySignature')"
-        >
-          <option value="">Select key signature</option>
-          <option *ngFor="let key of keySignatures" [value]="key">{{ key }}</option>
-        </select>
-        <div *ngIf="isFieldInvalid('keySignature')" class="error-message">
-          {{ getFieldError('keySignature') }}
-        </div>
-      </div>
-
-      <!-- Time Signature -->
-      <div class="form-group">
-        <label for="timeSignature" class="form-label">Time Signature</label>
-        <select
-          id="timeSignature"
-          formControlName="timeSignature"
-          class="form-input"
-        >
-          <option *ngFor="let time of timeSignatures" [value]="time">{{ time }}</option>
-        </select>
-      </div>
-
-      <!-- Tempo -->
-      <div class="form-group">
-        <label for="tempo" class="form-label">Tempo (BPM)</label>
-        <input
-          type="number"
-          id="tempo"
-          formControlName="tempo"
-          placeholder="e.g., 120"
-          min="40"
-          max="300"
-          class="form-input"
-          [class.error]="isFieldInvalid('tempo')"
-        >
-        <div *ngIf="isFieldInvalid('tempo')" class="error-message">
-          {{ getFieldError('tempo') }}
-        </div>
-      </div>
-
-      <!-- Difficulty -->
-      <div class="form-group">
-        <label for="difficulty" class="form-label">Difficulty *</label>
-        <select
-          id="difficulty"
-          formControlName="difficulty"
-          class="form-input"
-          [class.error]="isFieldInvalid('difficulty')"
-        >
-          <option value="">Select difficulty</option>
-          <option *ngFor="let difficulty of difficulties" [value]="difficulty">{{ difficulty }}</option>
-        </select>
-        <div *ngIf="isFieldInvalid('difficulty')" class="error-message">
-          {{ getFieldError('difficulty') }}
-        </div>
-      </div>
-
-      <!-- Price -->
-      <div class="form-group">
-        <label for="price" class="form-label">Price ($) *</label>
-        <input
-          type="number"
-          id="price"
-          formControlName="price"
-          placeholder="0.00"
-          min="0"
-          max="999.99"
-          step="0.01"
-          class="form-input"
-          [class.error]="isFieldInvalid('price')"
-        >
-        <div *ngIf="isFieldInvalid('price')" class="error-message">
-          {{ getFieldError('price') }}
-        </div>
-      </div>
-
-      <!-- Description -->
-      <div class="form-group span-2">
-        <label for="description" class="form-label">Description</label>
-        <textarea
-          id="description"
-          formControlName="description"
-          placeholder="Optional description of the leadsheet..."
-          rows="4"
-          class="form-input"
-          [class.error]="isFieldInvalid('description')"
-        ></textarea>
-        <div *ngIf="isFieldInvalid('description')" class="error-message">
-          {{ getFieldError('description') }}
-        </div>
-      </div>
-
     </div>
+  </div>
 
-    <!-- Form Actions -->
-    <div class="form-actions">
-      <button
-        type="button"
-        class="btn btn-secondary"
-        (click)="onCancel()"
-        [disabled]="isSubmitting"
-      >
-        Cancel
-      </button>
+  <!-- Main Content -->
+  <div class="content">
+    @switch ((submissionState$ | async)?.currentStep) {
       
-      <button
-        type="submit"
-        class="btn btn-primary"
-        [disabled]="createForm.invalid || isSubmitting"
-      >
-        <span *ngIf="isSubmitting" class="btn-spinner"></span>
-        <span>{{ isSubmitting ? 'Creating...' : 'Create Draft' }}</span>
-      </button>
-    </div>
-  </form>
+      <!-- Form Step -->
+      @case ('form') {
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Create New Leadsheet</h2>
+            <p class="card-description">Fill in the details for your new leadsheet</p>
+          </div>
+          
+          <form [formGroup]="leadsheetForm" (ngSubmit)="onSubmit()" class="form">
+            <!-- Title -->
+            <div class="form-group">
+              <label for="title" class="form-label required">Title</label>
+              <input 
+                id="title"
+                type="text" 
+                formControlName="title"
+                class="form-input"
+                placeholder="Enter leadsheet title"
+                aria-describedby="title-error">
+              @if (isFieldInvalid('title')) {
+                <div id="title-error" class="form-error" role="alert">
+                  Title is required
+                </div>
+              }
+            </div>
 
-  <!-- Form Info -->
-  <div class="form-info">
-    <p class="info-text">
-      <strong>Note:</strong> This will create a draft leadsheet. You can add files and publish it later.
-    </p>
+            <!-- Composer -->
+            <div class="form-group">
+              <label for="composer" class="form-label required">Composer</label>
+              <input 
+                id="composer"
+                type="text" 
+                formControlName="composer"
+                class="form-input"
+                placeholder="Enter composer name"
+                aria-describedby="composer-error">
+              @if (isFieldInvalid('composer')) {
+                <div id="composer-error" class="form-error" role="alert">
+                  Composer is required
+                </div>
+              }
+            </div>
+
+            <!-- Two Column Layout -->
+            <div class="grid-2">
+              <!-- Genre -->
+              <div class="form-group">
+                <label for="genre" class="form-label required">Genre</label>
+                <select 
+                  id="genre"
+                  formControlName="genre"
+                  class="form-select"
+                  aria-describedby="genre-error">
+                  <option value="">Select a genre</option>
+                  <option value="Jazz">Jazz</option>
+                  <option value="Blues">Blues</option>
+                  <option value="Rock">Rock</option>
+                  <option value="Pop">Pop</option>
+                  <option value="Classical">Classical</option>
+                  <option value="Folk">Folk</option>
+                  <option value="Country">Country</option>
+                  <option value="Latin">Latin</option>
+                  <option value="Gospel">Gospel</option>
+                  <option value="Other">Other</option>
+                </select>
+                @if (isFieldInvalid('genre')) {
+                  <div id="genre-error" class="form-error" role="alert">
+                    Genre is required
+                  </div>
+                }
+              </div>
+
+              <!-- Difficulty -->
+              <div class="form-group">
+                <label for="difficulty" class="form-label required">Difficulty</label>
+                <select 
+                  id="difficulty"
+                  formControlName="difficulty"
+                  class="form-select"
+                  aria-describedby="difficulty-error">
+                  <option value="">Select difficulty</option>
+                  <option value="Beginner">Beginner</option>
+                  <option value="Intermediate">Intermediate</option>
+                  <option value="Advanced">Advanced</option>
+                  <option value="Expert">Expert</option>
+                </select>
+                @if (isFieldInvalid('difficulty')) {
+                  <div id="difficulty-error" class="form-error" role="alert">
+                    Difficulty is required
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Three Column Layout -->
+            <div class="grid-3">
+              <!-- Key -->
+              <div class="form-group">
+                <label for="keySignature" class="form-label required">Key</label>
+                <select 
+                  id="keySignature"
+                  formControlName="keySignature"
+                  class="form-select"
+                  aria-describedby="key-error">
+                  <option value="">Select key</option>
+                  <option value="C Major">C Major</option>
+                  <option value="G Major">G Major</option>
+                  <option value="D Major">D Major</option>
+                  <option value="A Major">A Major</option>
+                  <option value="E Major">E Major</option>
+                  <option value="B Major">B Major</option>
+                  <option value="F# Major">F# Major</option>
+                  <option value="C# Major">C# Major</option>
+                  <option value="F Major">F Major</option>
+                  <option value="Bb Major">Bb Major</option>
+                  <option value="Eb Major">Eb Major</option>
+                  <option value="Ab Major">Ab Major</option>
+                  <option value="Db Major">Db Major</option>
+                  <option value="Gb Major">Gb Major</option>
+                  <option value="Cb Major">Cb Major</option>
+                  <option value="A Minor">A Minor</option>
+                  <option value="E Minor">E Minor</option>
+                  <option value="B Minor">B Minor</option>
+                  <option value="F# Minor">F# Minor</option>
+                  <option value="C# Minor">C# Minor</option>
+                  <option value="G# Minor">G# Minor</option>
+                  <option value="D# Minor">D# Minor</option>
+                  <option value="A# Minor">A# Minor</option>
+                  <option value="D Minor">D Minor</option>
+                  <option value="G Minor">G Minor</option>
+                  <option value="C Minor">C Minor</option>
+                  <option value="F Minor">F Minor</option>
+                  <option value="Bb Minor">Bb Minor</option>
+                  <option value="Eb Minor">Eb Minor</option>
+                  <option value="Ab Minor">Ab Minor</option>
+                </select>
+                @if (isFieldInvalid('keySignature')) {
+                  <div id="key-error" class="form-error" role="alert">
+                    Key is required
+                  </div>
+                }
+              </div>
+
+              <!-- Tempo -->
+              <div class="form-group">
+                <label for="tempo" class="form-label">Tempo (BPM)</label>
+                <input 
+                  id="tempo"
+                  type="number" 
+                  formControlName="tempo"
+                  class="form-input"
+                  placeholder="120"
+                  min="40"
+                  max="300"
+                  aria-describedby="tempo-help">
+                <div id="tempo-help" class="form-help">
+                  Typical range: 60-180 BPM
+                </div>
+              </div>
+
+              <!-- Price -->
+              <div class="form-group">
+                <label for="price" class="form-label required">Price ($)</label>
+                <input 
+                  id="price"
+                  type="number" 
+                  formControlName="price"
+                  class="form-input"
+                  placeholder="4.99"
+                  min="0"
+                  step="0.01"
+                  aria-describedby="price-error">
+                @if (isFieldInvalid('price')) {
+                  <div id="price-error" class="form-error" role="alert">
+                    Price is required
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Description -->
+            <div class="form-group">
+              <label for="description" class="form-label">Description</label>
+              <textarea 
+                id="description"
+                formControlName="description"
+                class="form-textarea"
+                rows="4"
+                placeholder="Optional description of the leadsheet..."
+                aria-describedby="description-help"></textarea>
+              <div id="description-help" class="form-help">
+                Provide additional details about the arrangement, style, or performance notes
+              </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="form-actions">
+              <button 
+                type="button" 
+                class="btn btn-secondary"
+                (click)="cancel()">
+                Cancel
+              </button>
+              <button 
+                type="submit" 
+                class="btn btn-primary"
+                [disabled]="leadsheetForm.invalid || isCreating">
+                @if (isCreating) {
+                  <div class="loading-spinner"></div>
+                  Creating...
+                } @else {
+                  Continue to Upload
+                }
+              </button>
+            </div>
+          </form>
+        </div>
+      }
+      
+      <!-- Upload Step -->
+      @case ('upload') {
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Upload Files</h2>
+            <p class="card-description">Upload your PDF score and optional audio preview</p>
+          </div>
+          
+          <div class="upload-container">
+            <!-- PDF Upload -->
+            <div class="upload-section">
+              <h3 class="upload-title">PDF Score <span class="required-marker">*</span></h3>
+              <p class="upload-description">Upload the main PDF score file</p>
+              
+              @if (!uploadedFiles.pdf) {
+                <div class="upload-zone" 
+                     [class.drag-over]="isDragOver"
+                     (dragover)="onDragOver($event)"
+                     (dragleave)="onDragLeave($event)"
+                     (drop)="onDrop($event, 'pdf')"
+                     (click)="fileInputPdf.click()">
+                  
+                  <div class="upload-icon">
+                    <svg class="upload-svg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                            d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                    </svg>
+                  </div>
+                  
+                  <div class="upload-text">
+                    <p class="upload-primary">Click to upload or drag and drop</p>
+                    <p class="upload-secondary">PDF files only (max 10MB)</p>
+                  </div>
+                  
+                  <input #fileInputPdf
+                         type="file" 
+                         accept=".pdf"
+                         (change)="onFileSelected($event, 'pdf')"
+                         class="upload-input">
+                </div>
+              } @else {
+                <div class="file-preview">
+                  <div class="file-info">
+                    <div class="file-icon">
+                      <svg class="file-svg" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"></path>
+                      </svg>
+                    </div>
+                    <div class="file-details">
+                      <div class="file-name">{{ uploadedFiles.pdf!.name }}</div>
+                      <div class="file-size">{{ formatFileSize(uploadedFiles.pdf!.size) }}</div>
+                    </div>
+                    <button type="button" 
+                            class="btn-remove"
+                            (click)="removeFile('pdf')"
+                            aria-label="Remove PDF file">
+                      <svg class="remove-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                      </svg>
+                    </button>
+                  </div>
+                  
+                  @if (uploadProgress.pdf !== null) {
+                    <div class="progress-bar-container">
+                      <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" [style.width.%]="uploadProgress.pdf"></div>
+                      </div>
+                      <span class="progress-text">{{ uploadProgress.pdf }}%</span>
+                    </div>
+                  }
+                </div>
+              }
+              
+              @if (uploadErrors.pdf) {
+                <div class="upload-error" role="alert">
+                  {{ uploadErrors.pdf }}
+                </div>
+              }
+            </div>
+
+            <!-- Audio Upload -->
+            <div class="upload-section">
+              <h3 class="upload-title">Audio Preview <span class="optional-marker">(Optional)</span></h3>
+              <p class="upload-description">Upload an audio preview (MP3, WAV, or OGG)</p>
+              
+              @if (!uploadedFiles.audio) {
+                <div class="upload-zone" 
+                     [class.drag-over]="isDragOver"
+                     (dragover)="onDragOver($event)"
+                     (dragleave)="onDragLeave($event)"
+                     (drop)="onDrop($event, 'audio')"
+                     (click)="fileInputAudio.click()">
+                  
+                  <div class="upload-icon">
+                    <svg class="upload-svg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                            d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path>
+                    </svg>
+                  </div>
+                  
+                  <div class="upload-text">
+                    <p class="upload-primary">Click to upload or drag and drop</p>
+                    <p class="upload-secondary">Audio files (MP3, WAV, OGG) up to 50MB</p>
+                  </div>
+                  
+                  <input #fileInputAudio
+                         type="file" 
+                         accept=".mp3,.wav,.ogg,audio/*"
+                         (change)="onFileSelected($event, 'audio')"
+                         class="upload-input">
+                </div>
+              } @else {
+                <div class="file-preview">
+                  <div class="file-info">
+                    <div class="file-icon">
+                      <svg class="file-svg" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 3a1 1 0 00-1.447-.894L8.763 6H5a3 3 0 000 6h.28l1.771 5.316A1 1 0 008 18h1a1 1 0 001-1v-4.382l6.553 3.276A1 1 0 0018 15V3z" clip-rule="evenodd"></path>
+                      </svg>
+                    </div>
+                    <div class="file-details">
+                      <div class="file-name">{{ uploadedFiles.audio!.name }}</div>
+                      <div class="file-size">{{ formatFileSize(uploadedFiles.audio!.size) }}</div>
+                    </div>
+                    <button type="button" 
+                            class="btn-remove"
+                            (click)="removeFile('audio')"
+                            aria-label="Remove audio file">
+                      <svg class="remove-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                      </svg>
+                    </button>
+                  </div>
+                  
+                  @if (uploadProgress.audio !== null) {
+                    <div class="progress-bar-container">
+                      <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" [style.width.%]="uploadProgress.audio"></div>
+                      </div>
+                      <span class="progress-text">{{ uploadProgress.audio }}%</span>
+                    </div>
+                  }
+                </div>
+              }
+              
+              @if (uploadErrors.audio) {
+                <div class="upload-error" role="alert">
+                  {{ uploadErrors.audio }}
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Upload Actions -->
+          <div class="form-actions">
+            <button 
+              type="button" 
+              class="btn btn-secondary"
+              (click)="goBackToForm()">
+              Back
+            </button>
+            <button 
+              type="button" 
+              class="btn btn-primary"
+              (click)="uploadFiles()"
+              [disabled]="!uploadedFiles.pdf || isUploading">
+              @if (isUploading) {
+                <div class="loading-spinner"></div>
+                Uploading...
+              } @else {
+                Upload Files
+              }
+            </button>
+          </div>
+        </div>
+      }
+      
+      <!-- Complete Step -->
+      @case ('complete') {
+        <div class="card">
+          <div class="card-header text-center">
+            <div class="success-icon">
+              <svg class="success-svg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+              </svg>
+            </div>
+            <h2 class="card-title">Leadsheet Created Successfully!</h2>
+            <p class="card-description">Your leadsheet has been created and files uploaded</p>
+          </div>
+          
+          @if (createdLeadsheet) {
+            <div class="success-details">
+              <div class="detail-row">
+                <span class="detail-label">Title:</span>
+                <span class="detail-value">{{ createdLeadsheet.title }}</span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">Composer:</span>
+                <span class="detail-value">{{ createdLeadsheet.composer }}</span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">Genre:</span>
+                <span class="detail-value">{{ createdLeadsheet.genre }}</span>
+              </div>
+              @if (createdLeadsheet.price) {
+                <div class="detail-row">
+                  <span class="detail-label">Price:</span>
+                  <span class="detail-value">${{ createdLeadsheet.price }}</span>
+                </div>
+              }
+            </div>
+          }
+          
+          <div class="form-actions">
+            <button 
+              type="button" 
+              class="btn btn-secondary"
+              (click)="createAnother()">
+              Create Another
+            </button>
+            <button 
+              type="button" 
+              class="btn btn-primary"
+              (click)="viewLeadsheet()">
+              View Leadsheet
+            </button>
+          </div>
+        </div>
+      }
+    }
   </div>
 </div>

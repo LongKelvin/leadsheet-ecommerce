@@ -1,19 +1,36 @@
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
-import { Router, RouterModule } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { Subject, takeUntil, BehaviorSubject } from 'rxjs';
 
-interface CreateLeadSheetRequest {
-  title: string;
-  composer: string;
-  arranger?: string;
-  genre: string;
-  keySignature: string;
-  tempo?: number;
-  timeSignature?: string;
-  difficulty: string;
-  description?: string;
-  price: number;
+import { LeadsheetService } from '../../../../core/services/leadsheet.service';
+import { LeadsheetUploadService } from '../../../../core/services/file-upload.service';
+import { NotificationService } from '../../../../core/services/notification.service';
+import { CreateDraftLeadSheetRequest } from '../../../../core/models/leadsheet.models';
+
+// Step tracking types
+type StepType = 'form' | 'upload' | 'complete';
+
+interface SubmissionState {
+  currentStep: StepType;
+  progress: number;
+  error?: string;
+}
+
+interface UploadedFiles {
+  pdf?: File;
+  audio?: File;
+}
+
+interface UploadProgress {
+  pdf: number | null;
+  audio: number | null;
+}
+
+interface UploadErrors {
+  pdf?: string;
+  audio?: string;
 }
 
 @Component({
@@ -21,146 +38,301 @@ interface CreateLeadSheetRequest {
   standalone: true,
   templateUrl: './leadsheet-create.component.html',
   styleUrls: ['./leadsheet-create.component.css'],
-  imports: [CommonModule, RouterModule, ReactiveFormsModule]
+  imports: [
+    CommonModule,
+    ReactiveFormsModule
+  ]
 })
-export class LeadsheetCreateComponent implements OnInit {
-  createForm: FormGroup;
-  isSubmitting = false;
-  errorMessage: string | null = null;
-  successMessage: string | null = null;
+export class LeadsheetCreateComponent implements OnInit, OnDestroy {
+  private destroy$ = new Subject<void>();
+  private submissionStateSubject = new BehaviorSubject<SubmissionState>({
+    currentStep: 'form',
+    progress: 0
+  });
 
-  // Form options
-  genres = [
-    'Jazz Standard',
-    'Blues',
-    'Pop',
-    'Rock',
-    'Classical',
-    'Folk',
-    'R&B',
-    'Country',
-    'Latin',
-    'Other'
-  ];
+  // Public observables
+  submissionState$ = this.submissionStateSubject.asObservable();
 
-  difficulties = [
-    'Beginner',
-    'Intermediate',
-    'Advanced',
-    'Expert'
-  ];
-
-  keySignatures = [
-    'C Major', 'G Major', 'D Major', 'A Major', 'E Major', 'B Major', 'F# Major',
-    'C# Major', 'F Major', 'Bb Major', 'Eb Major', 'Ab Major', 'Db Major',
-    'Gb Major', 'A Minor', 'E Minor', 'B Minor', 'F# Minor', 'C# Minor',
-    'G# Minor', 'D# Minor', 'A# Minor', 'D Minor', 'G Minor', 'C Minor',
-    'F Minor', 'Bb Minor', 'Eb Minor'
-  ];
-
-  timeSignatures = [
-    '4/4', '3/4', '2/4', '6/8', '9/8', '12/8', '5/4', '7/8', '2/2'
-  ];
+  // Form setup
+  leadsheetForm: FormGroup;
+  
+  // Upload state
+  uploadedFiles: UploadedFiles = {};
+  uploadProgress: UploadProgress = { pdf: null, audio: null };
+  uploadErrors: UploadErrors = {};
+  isDragOver = false;
+  isCreating = false;
+  isUploading = false;
+  
+  // Success state
+  createdLeadsheet?: any;
 
   constructor(
     private fb: FormBuilder,
-    private router: Router
+    private router: Router,
+    private leadsheetService: LeadsheetService,
+    private uploadService: LeadsheetUploadService,
+    private notificationService: NotificationService
   ) {
-    this.createForm = this.fb.group({
-      title: ['', [Validators.required, Validators.maxLength(100)]],
-      composer: ['', [Validators.required, Validators.maxLength(100)]],
-      arranger: ['', Validators.maxLength(100)],
-      genre: ['', Validators.required],
-      keySignature: ['', Validators.required],
-      tempo: [null, [Validators.min(40), Validators.max(300)]],
-      timeSignature: ['4/4'],
-      difficulty: ['', Validators.required],
-      description: ['', Validators.maxLength(500)],
-      price: [0, [Validators.required, Validators.min(0), Validators.max(999.99)]]
-    });
+    this.leadsheetForm = this.createForm();
   }
 
   ngOnInit(): void {
     // Component initialization
   }
 
-  onSubmit(): void {
-    if (this.createForm.invalid) {
-      this.markFormGroupTouched();
-      this.errorMessage = 'Please fill out all required fields correctly.';
-      return;
-    }
-
-    this.isSubmitting = true;
-    this.errorMessage = null;
-    this.successMessage = null;
-
-    const formData = this.createForm.value as CreateLeadSheetRequest;
-    
-    // Mock API call - replace with actual service call
-    console.log('Creating leadsheet with data:', formData);
-    
-    setTimeout(() => {
-      try {
-        // Simulate successful creation
-        this.successMessage = 'LeadSheet draft created successfully! Redirecting to edit page...';
-        
-        setTimeout(() => {
-          // Simulate navigation to edit page
-          this.router.navigate(['/leadsheets'], { 
-            queryParams: { created: 'true', title: formData.title } 
-          });
-        }, 2000);
-        
-      } catch (error) {
-        this.errorMessage = 'Failed to create leadsheet. Please try again.';
-      } finally {
-        this.isSubmitting = false;
-      }
-    }, 1500);
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
-  onCancel(): void {
-    this.router.navigate(['/leadsheets']);
-  }
-
-  private markFormGroupTouched(): void {
-    Object.keys(this.createForm.controls).forEach(key => {
-      const control = this.createForm.get(key);
-      control?.markAsTouched();
+  private createForm(): FormGroup {
+    return this.fb.group({
+      title: ['', [Validators.required, Validators.minLength(1), Validators.maxLength(255)]],
+      composer: ['', [Validators.required, Validators.minLength(1), Validators.maxLength(255)]],
+      genre: ['', [Validators.required]],
+      keySignature: ['', [Validators.required]],
+      difficulty: ['', [Validators.required]],
+      tempo: [null, [Validators.min(40), Validators.max(300)]],
+      price: [null, [Validators.required, Validators.min(0), Validators.max(999.99)]],
+      description: ['', [Validators.maxLength(1000)]]
     });
   }
 
-  // Utility methods for form validation display
+  // Form validation helpers
   isFieldInvalid(fieldName: string): boolean {
-    const field = this.createForm.get(fieldName);
-    return !!(field?.invalid && field?.touched);
+    const field = this.leadsheetForm.get(fieldName);
+    return !!(field && field.invalid && (field.dirty || field.touched));
   }
 
-  getFieldError(fieldName: string): string {
-    const field = this.createForm.get(fieldName);
-    if (field?.errors && field?.touched) {
-      if (field.errors['required']) return `${this.getFieldLabel(fieldName)} is required`;
-      if (field.errors['maxlength']) return `${this.getFieldLabel(fieldName)} is too long`;
-      if (field.errors['min']) return `${this.getFieldLabel(fieldName)} must be at least ${field.errors['min'].min}`;
-      if (field.errors['max']) return `${this.getFieldLabel(fieldName)} must be at most ${field.errors['max'].max}`;
+  // Step management
+  getStepClasses(step: string): string {
+    const currentState = this.submissionStateSubject.value;
+    const stepOrder = ['form', 'upload', 'complete'];
+    const currentIndex = stepOrder.indexOf(currentState.currentStep);
+    const stepIndex = stepOrder.indexOf(step);
+    
+    if (stepIndex < currentIndex) {
+      return 'completed';
+    } else if (stepIndex === currentIndex) {
+      return 'active';
+    } else {
+      return 'inactive';
     }
-    return '';
   }
 
-  private getFieldLabel(fieldName: string): string {
-    const labels: { [key: string]: string } = {
-      title: 'Title',
-      composer: 'Composer',
-      arranger: 'Arranger',
-      genre: 'Genre',
-      keySignature: 'Key Signature',
-      tempo: 'Tempo',
-      timeSignature: 'Time Signature',
-      difficulty: 'Difficulty',
-      description: 'Description',
-      price: 'Price'
-    };
-    return labels[fieldName] || fieldName;
+  // Form submission
+  async onSubmit(): Promise<void> {
+    if (this.leadsheetForm.invalid || this.isCreating) {
+      this.leadsheetForm.markAllAsTouched();
+      return;
+    }
+
+    this.isCreating = true;
+    
+    try {
+      const formValue = this.leadsheetForm.value;
+      const createRequest: CreateDraftLeadSheetRequest = {
+        title: formValue.title,
+        composer: formValue.composer,
+        genre: formValue.genre,
+        keySignature: formValue.keySignature,
+        difficulty: formValue.difficulty,
+        tempo: formValue.tempo,
+        price: formValue.price,
+        description: formValue.description || undefined,
+        arranger: undefined,
+        timeSignature: '4/4',
+        tags: []
+      };
+
+      this.createdLeadsheet = await this.leadsheetService.createDraft(createRequest).toPromise();
+      
+      // Move to upload step
+      this.submissionStateSubject.next({
+        currentStep: 'upload',
+        progress: 33
+      });
+
+    } catch (error) {
+      console.error('Error creating leadsheet:', error);
+      this.submissionStateSubject.next({
+        currentStep: 'form',
+        progress: 0,
+        error: 'Failed to create leadsheet. Please try again.'
+      });
+    } finally {
+      this.isCreating = false;
+    }
+  }
+
+  // File handling
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver = true;
+  }
+
+  onDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver = false;
+  }
+
+  onDrop(event: DragEvent, fileType: 'pdf' | 'audio'): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver = false;
+
+    const files = event.dataTransfer?.files;
+    if (files && files.length > 0) {
+      this.handleFileSelection(files[0], fileType);
+    }
+  }
+
+  onFileSelected(event: Event, fileType: 'pdf' | 'audio'): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      this.handleFileSelection(input.files[0], fileType);
+    }
+  }
+
+  private handleFileSelection(file: File, fileType: 'pdf' | 'audio'): void {
+    // Clear previous errors
+    delete this.uploadErrors[fileType];
+
+    // Validate file
+    const validation = this.validateFile(file, fileType);
+    if (!validation.isValid) {
+      this.uploadErrors[fileType] = validation.error;
+      return;
+    }
+
+    // Store file
+    this.uploadedFiles[fileType] = file;
+  }
+
+  private validateFile(file: File, fileType: 'pdf' | 'audio'): { isValid: boolean; error?: string } {
+    if (fileType === 'pdf') {
+      if (!file.type.includes('pdf')) {
+        return { isValid: false, error: 'Please select a PDF file.' };
+      }
+      if (file.size > 10 * 1024 * 1024) { // 10MB
+        return { isValid: false, error: 'PDF file must be smaller than 10MB.' };
+      }
+    } else if (fileType === 'audio') {
+      if (!file.type.includes('audio')) {
+        return { isValid: false, error: 'Please select an audio file.' };
+      }
+      if (file.size > 50 * 1024 * 1024) { // 50MB
+        return { isValid: false, error: 'Audio file must be smaller than 50MB.' };
+      }
+    }
+
+    return { isValid: true };
+  }
+
+  removeFile(fileType: 'pdf' | 'audio'): void {
+    delete this.uploadedFiles[fileType];
+    delete this.uploadErrors[fileType];
+    this.uploadProgress[fileType] = null;
+  }
+
+  // File upload
+  async uploadFiles(): Promise<void> {
+    if (!this.uploadedFiles.pdf || !this.createdLeadsheet || this.isUploading) {
+      return;
+    }
+
+    this.isUploading = true;
+
+    try {
+      // Upload PDF file
+      if (this.uploadedFiles.pdf) {
+        await this.uploadFile(this.uploadedFiles.pdf, 'pdf', 'main');
+      }
+
+      // Upload audio file if present
+      if (this.uploadedFiles.audio) {
+        await this.uploadFile(this.uploadedFiles.audio, 'audio', 'audio');
+      }
+
+      // Move to complete step
+      this.submissionStateSubject.next({
+        currentStep: 'complete',
+        progress: 100
+      });
+
+    } catch (error) {
+      console.error('Error uploading files:', error);
+      this.submissionStateSubject.next({
+        currentStep: 'upload',
+        progress: 33,
+        error: 'Failed to upload files. Please try again.'
+      });
+    } finally {
+      this.isUploading = false;
+    }
+  }
+
+  private async uploadFile(file: File, fileType: 'pdf' | 'audio', purpose: 'main' | 'audio'): Promise<void> {
+    if (!this.createdLeadsheet) {
+      throw new Error('No leadsheet created');
+    }
+
+    // Reset progress
+    this.uploadProgress[fileType] = 0;
+
+    try {
+      await this.uploadService.uploadLeadsheetFile(this.createdLeadsheet.id, file, purpose);
+
+      // Complete progress
+      this.uploadProgress[fileType] = 100;
+
+    } catch (error) {
+      this.uploadErrors[fileType] = `Failed to upload ${fileType} file`;
+      throw error;
+    }
+  }
+
+  // Navigation
+  goBackToForm(): void {
+    this.submissionStateSubject.next({
+      currentStep: 'form',
+      progress: 0
+    });
+  }
+
+  cancel(): void {
+    this.router.navigate(['/leadsheets']);
+  }
+
+  createAnother(): void {
+    // Reset component state
+    this.leadsheetForm.reset();
+    this.uploadedFiles = {};
+    this.uploadProgress = { pdf: null, audio: null };
+    this.uploadErrors = {};
+    this.createdLeadsheet = undefined;
+    
+    this.submissionStateSubject.next({
+      currentStep: 'form',
+      progress: 0
+    });
+  }
+
+  viewLeadsheet(): void {
+    if (this.createdLeadsheet) {
+      this.router.navigate(['/leadsheets', this.createdLeadsheet.id]);
+    }
+  }
+
+  // Utility methods
+  formatFileSize(bytes: number): string {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   }
 }

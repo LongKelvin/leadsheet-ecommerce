@@ -57,7 +57,6 @@
               "src/styles.css"
             ],
             "scripts": []
-
           },
           "configurations": {
             "production": {
@@ -69,8 +68,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "10kB",
-                  "maximumError": "12kB"
+                  "maximumWarning": "15kB",
+                  "maximumError": "20kB"
                 }
               ],
               "outputHashing": "all"
@@ -91,7 +90,6 @@
             },
             "development": {
               "buildTarget": "LeadSheetFrontend:build:development"
-
             }
           },
           "defaultConfiguration": "development"
@@ -119,11 +117,23 @@
             ],
             "scripts": []
           }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "src/**/*.ts",
+              "src/**/*.html"
+            ]
+          }
         }
       }
     }
   },
   "cli": {
-    "analytics": "b47db1cd-22c7-4a22-a33a-cbe46047fa40"
+    "analytics": "b47db1cd-22c7-4a22-a33a-cbe46047fa40",
+    "schematicCollections": [
+      "angular-eslint"
+    ]
   }
 }

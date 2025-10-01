@@ -3,8 +3,7 @@
 /* --- Global Font Import --- */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&family=Noto+Sans:wght@400;500;700;900&display=swap');
 
-
-/* --- CSS Variables for Theme Colors (Default: Dark Mode) --- */
+/* Modern CSS Variables for Better UI */
 :root {
   /* Backgrounds */
   --theme-bg-primary: #121023; /* Main page background */
@@ -202,6 +201,31 @@ app-root {
   justify-content: center; /* Center horizontally */
   align-items: center; /* Center vertically */
   padding: 20px; /* Some padding around the content area */
+}
+
+/* ========== MATERIAL SNACKBAR STYLES ========== */
+.success-snackbar {
+  --mdc-snackbar-container-color: #10b981;
+  --mdc-snackbar-supporting-text-color: #ffffff;
+}
+
+.error-snackbar {
+  --mdc-snackbar-container-color: #ef4444;
+  --mdc-snackbar-supporting-text-color: #ffffff;
+}
+
+/* Material Design theme integration */
+::ng-deep .mat-mdc-snack-bar-container .mdc-snackbar__surface {
+  border-radius: 8px;
+  box-shadow: var(--theme-shadow-lg);
+}
+
+::ng-deep .success-snackbar .mat-mdc-snack-bar-container .mdc-snackbar__surface {
+  background-color: #10b981;
+}
+
+::ng-deep .error-snackbar .mat-mdc-snack-bar-container .mdc-snackbar__surface {
+  background-color: #ef4444;
 }
 
 

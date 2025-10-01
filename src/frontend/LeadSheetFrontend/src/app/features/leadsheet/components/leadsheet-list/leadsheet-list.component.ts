@@ -1,35 +1,60 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
-import { Router, RouterModule } from '@angular/router';
+import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Router } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
+import { MatTableModule } from '@angular/material/table';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { Subject, takeUntil, debounceTime, distinctUntilChanged } from 'rxjs';
 
-interface LeadSheet {
-  id: string;
-  title: string;
-  composer: string;
-  genre: string;
-  status: 'Draft' | 'Ready' | 'Published';
-  hasConfirmedFiles: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-}
+import { LeadsheetService } from '../../../../core/services/leadsheet.service';
+import { LeadSheetDto } from '../../../../core/models/leadsheet.models';
+import { LeadSheetStatus, Genre } from '../../../../core/enums/leadsheet.enums';
 
 @Component({
   selector: 'app-leadsheet-list',
   standalone: true,
   templateUrl: './leadsheet-list.component.html',
   styleUrls: ['./leadsheet-list.component.css'],
-  imports: [CommonModule, RouterModule, ReactiveFormsModule]
+  imports: [
+    CommonModule, 
+    ReactiveFormsModule,
+    MatTableModule,
+    MatButtonModule,
+    MatIconModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatChipsModule,
+    MatProgressSpinnerModule,
+    MatMenuModule,
+    MatTooltipModule
+  ]
 })
-export class LeadsheetListComponent implements OnInit {
-  leadsheets: LeadSheet[] = [];
-  filteredLeadsheets: LeadSheet[] = [];
+export class LeadsheetListComponent implements OnInit, OnDestroy {
+  leadsheets: LeadSheetDto[] = [];
+  filteredLeadsheets: LeadSheetDto[] = [];
   isLoading = false;
   searchForm: FormGroup;
+  displayedColumns: string[] = ['title', 'composer', 'genre', 'status', 'price', 'actions'];
+  
+  // Enums for template
+  LeadSheetStatus = LeadSheetStatus;
+  Genre = Genre;
+  
+  private destroy$ = new Subject<void>();
 
   constructor(
     private router: Router,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private leadsheetService: LeadsheetService
   ) {
     this.searchForm = this.fb.group({
       search: [''],
@@ -52,21 +77,50 @@ export class LeadsheetListComponent implements OnInit {
           id: '1',
           title: 'Autumn Leaves',
           composer: 'Joseph Kosma',
-          genre: 'Jazz Standard',
-          status: 'Published',
+          arranger: undefined,
+          genre: Genre.Jazz,
+          keySignature: 'Bb Major',
+          tempo: 120,
+          timeSignature: '4/4',
+          difficulty: 'Intermediate',
+          description: 'Classic jazz standard',
+          price: 4.99,
+          tags: ['jazz', 'standard'],
+          status: LeadSheetStatus.Published,
           hasConfirmedFiles: true,
-          createdAt: new Date('2024-01-15'),
-          updatedAt: new Date('2024-01-20')
+          createdAt: new Date('2024-01-15T10:30:00Z'),
+          updatedAt: new Date('2024-01-20T15:45:00Z'),
+          createdBy: 'user1',
+          version: 1,
+          isPublished: true,
+          publishedAt: new Date('2024-01-20T15:45:00Z'),
+          downloadCount: 42,
+          ratingAverage: 4.8,
+          ratingCount: 15
         },
         {
           id: '2',
           title: 'Blue Moon',
           composer: 'Richard Rodgers',
-          genre: 'Jazz Standard',
-          status: 'Draft',
+          arranger: undefined,
+          genre: Genre.Jazz,
+          keySignature: 'C Major',
+          tempo: 100,
+          timeSignature: '4/4',
+          difficulty: 'Beginner',
+          description: 'Beautiful ballad',
+          price: 3.99,
+          tags: ['jazz', 'ballad'],
+          status: LeadSheetStatus.Draft,
           hasConfirmedFiles: false,
-          createdAt: new Date('2024-02-01'),
-          updatedAt: new Date('2024-02-01')
+          createdAt: new Date('2024-02-01T09:15:00Z'),
+          updatedAt: new Date('2024-02-01T09:15:00Z'),
+          createdBy: 'user1',
+          version: 1,
+          isPublished: false,
+          downloadCount: 0,
+          ratingAverage: 0,
+          ratingCount: 0
         }
       ];
       
@@ -116,18 +170,23 @@ export class LeadsheetListComponent implements OnInit {
     this.router.navigate(['/leadsheets/create']);
   }
 
-  onEdit(leadsheet: LeadSheet): void {
+  onEdit(leadsheet: LeadSheetDto): void {
     // TODO: Navigate to edit component
     console.log('Edit leadsheet:', leadsheet);
   }
 
-  onPublish(leadsheet: LeadSheet): void {
+  onPublish(leadsheet: LeadSheetDto): void {
     // TODO: Implement publish functionality
     console.log('Publish leadsheet:', leadsheet);
   }
 
-  onDelete(leadsheet: LeadSheet): void {
+  onDelete(leadsheet: LeadSheetDto): void {
     // TODO: Implement delete functionality with confirmation
     console.log('Delete leadsheet:', leadsheet);
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 }
