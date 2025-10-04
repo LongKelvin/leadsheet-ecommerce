@@ -1,6 +1,8 @@
 // LeadSheet Models and DTOs following backend architecture
 
 import { LeadSheetStatus } from '../enums/leadsheet.enums';
+// Import enums from the API client to ensure consistency
+export { Genre, Category, DifficultyLevel, LicenseType } from '../../api/leadsheet-client';
 
 export interface LeadSheetDto {
   id: string;
@@ -45,11 +47,11 @@ export interface CreateDraftLeadSheetRequest {
   title: string;
   composer: string;
   arranger?: string;
-  genre: string;
+  genre: string; // Will be mapped to Genre enum in service
   keySignature: string;
   tempo?: number;
   timeSignature?: string;
-  difficulty: string;
+  difficulty: string; // Will be mapped to DifficultyLevel enum in service
   description?: string;
   price: number;
   tags?: string[];

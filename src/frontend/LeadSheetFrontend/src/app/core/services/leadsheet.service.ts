@@ -1,30 +1,72 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { catchError, map, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import {
-  LeadSheetDto,
-  CreateDraftLeadSheetRequest,
+import { 
+  LeadsheetApiClient, 
+  CreateDraftLeadSheetDto, 
   CreateDraftLeadSheetResponse,
+  LeadSheetDto,
+  UpdateLeadSheetDto,
+  Genre,
+  Category,
+  DifficultyLevel,
+  LicenseType,
+  LeadSheetStatus
+} from '../../api/leadsheet-client';
+import {
+  CreateDraftLeadSheetRequest,
   UpdateLeadSheetRequest,
   LeadSheetFilesStatusDto,
   CreateLeadSheetWithUploadRequest
 } from '../models/leadsheet.models';
-import { LeadSheetStatus } from '../enums/leadsheet.enums';
 
 @Injectable({
   providedIn: 'root'
 })
 export class LeadsheetService {
   private readonly baseUrl = `${environment.apiUrl}/api/leadsheets`;
-
-  constructor(private http: HttpClient) {}
+  
+  constructor(
+    private leadsheetApiClient: LeadsheetApiClient,
+    private http: HttpClient
+  ) {}
 
   // CRUD Operations
   createDraft(request: CreateDraftLeadSheetRequest): Observable<CreateDraftLeadSheetResponse> {
-    return this.http.post<CreateDraftLeadSheetResponse>(`${this.baseUrl}/draft`, request)
-      .pipe(catchError(this.handleError));
+    // Convert frontend request to backend DTO
+    const dto = new CreateDraftLeadSheetDto({
+      title: request.title,
+      composer: request.composer,
+      arranger: request.arranger,
+      lyricist: undefined, // Not in frontend model yet
+      genre: this.mapGenre(request.genre),
+      category: Category.Jazz, // Default for now, will add to frontend model
+      keySignature: request.keySignature,
+      difficulty: this.mapDifficulty(request.difficulty),
+      tempo: request.tempo,
+      timeSignature: request.timeSignature || '4/4',
+      durationSeconds: undefined, // Not in frontend model yet
+      description: request.description,
+      chordProgression: undefined, // Not in frontend model yet
+      form: undefined, // Not in frontend model yet
+      price: request.price,
+      currency: 'USD', // Default
+      licenseType: LicenseType.Personal, // Default
+      copyright: undefined, // Not in frontend model yet
+      publisher: undefined // Not in frontend model yet
+    });
+
+    return this.leadsheetApiClient.createDraftLeadSheet(dto).pipe(
+      tap((response) => {
+        console.log('Draft leadsheet created:', response);
+      }),
+      catchError((error) => {
+        console.error('Error creating draft leadsheet:', error);
+        return throwError(() => new Error('Failed to create draft leadsheet. Please try again.'));
+      })
+    );
   }
 
   createWithUpload(request: CreateLeadSheetWithUploadRequest): Observable<any> {
@@ -33,20 +75,27 @@ export class LeadsheetService {
   }
 
   getLeadsheet(id: string): Observable<LeadSheetDto> {
-    return this.http.get<LeadSheetDto>(`${this.baseUrl}/${id}`)
-      .pipe(catchError(this.handleError));
+    return this.leadsheetApiClient.getLeadSheet(id).pipe(
+      tap((response) => {
+        console.log('Leadsheet response:', response);
+      }),
+      catchError((error) => {
+        console.error('Error fetching leadsheet:', error);
+        return throwError(() => new Error('Failed to fetch leadsheet. Please try again.'));
+      })
+    );
   }
 
   getMyLeadsheets(): Observable<LeadSheetDto[]> {
-    return this.http.get<LeadSheetDto[]>(`${this.baseUrl}/my`)
-      .pipe(
-        map(response => {
-          // Handle both direct array and wrapped response
-          const data = (response as any)?.data || response;
-          return Array.isArray(data) ? data : [];
-        }),
-        catchError(this.handleError)
-      );
+    return this.leadsheetApiClient.getMyLeadSheets().pipe(
+      tap((response) => {
+        console.log('My leadsheets response:', response);
+      }),
+      catchError((error) => {
+        console.error('Error fetching my leadsheets:', error);
+        return throwError(() => new Error('Failed to fetch leadsheets. Please try again.'));
+      })
+    );
   }
 
   getAllLeadsheets(page = 1, pageSize = 20, search?: string): Observable<any> {
@@ -111,6 +160,42 @@ export class LeadsheetService {
       case LeadSheetStatus.Published: return 'primary';
       case LeadSheetStatus.Archived: return '';
       default: return '';
+    }
+  }
+
+  // Mapping methods for enum conversion
+  private mapGenre(frontendGenre: string): Genre {
+    // Map string to enum value
+    switch (frontendGenre.toLowerCase()) {
+      case 'jazz': return Genre.Jazz;
+      case 'classical': return Genre.Classical;
+      case 'pop': return Genre.Pop;
+      case 'rock': return Genre.Rock;
+      case 'blues': return Genre.Blues;
+      case 'country': return Genre.Country;
+      case 'folk': return Genre.Folk;
+      case 'rnb': return Genre.RnB;
+      case 'gospel': return Genre.Gospel;
+      case 'latin': return Genre.Latin;
+      case 'funk': return Genre.Funk;
+      case 'fusion': return Genre.Fusion;
+      case 'swing': return Genre.Swing;
+      case 'bebop': return Genre.Bebop;
+      case 'bigband': return Genre.BigBand;
+      case 'contemporary': return Genre.Contemporary;
+      case 'traditional': return Genre.Traditional;
+      default: return Genre.Other;
+    }
+  }
+
+  private mapDifficulty(frontendDifficulty: string): DifficultyLevel {
+    // Map string to enum value
+    switch (frontendDifficulty.toLowerCase()) {
+      case 'beginner': return DifficultyLevel.Beginner;
+      case 'intermediate': return DifficultyLevel.Intermediate;
+      case 'advanced': return DifficultyLevel.Advanced;
+      case 'professional': return DifficultyLevel.Professional;
+      default: return DifficultyLevel.Beginner;
     }
   }
 

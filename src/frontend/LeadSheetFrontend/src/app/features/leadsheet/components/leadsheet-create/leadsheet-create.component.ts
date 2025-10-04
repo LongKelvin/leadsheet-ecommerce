@@ -7,7 +7,7 @@ import { Subject, takeUntil, BehaviorSubject } from 'rxjs';
 import { LeadsheetService } from '../../../../core/services/leadsheet.service';
 import { LeadsheetUploadService } from '../../../../core/services/file-upload.service';
 import { NotificationService } from '../../../../core/services/notification.service';
-import { CreateDraftLeadSheetRequest } from '../../../../core/models/leadsheet.models';
+import { CreateDraftLeadSheetRequest, Genre, DifficultyLevel } from '../../../../core/models/leadsheet.models';
 
 // Step tracking types
 type StepType = 'form' | 'upload' | 'complete';
@@ -66,6 +66,43 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
   
   // Success state
   createdLeadsheet?: any;
+
+  // Enum options for dropdowns
+  genreOptions = [
+    { value: 'jazz', label: 'Jazz' },
+    { value: 'classical', label: 'Classical' },
+    { value: 'pop', label: 'Pop' },
+    { value: 'rock', label: 'Rock' },
+    { value: 'blues', label: 'Blues' },
+    { value: 'country', label: 'Country' },
+    { value: 'folk', label: 'Folk' },
+    { value: 'rnb', label: 'R&B' },
+    { value: 'gospel', label: 'Gospel' },
+    { value: 'latin', label: 'Latin' },
+    { value: 'funk', label: 'Funk' },
+    { value: 'fusion', label: 'Fusion' },
+    { value: 'swing', label: 'Swing' },
+    { value: 'bebop', label: 'Bebop' },
+    { value: 'bigband', label: 'Big Band' },
+    { value: 'contemporary', label: 'Contemporary' },
+    { value: 'traditional', label: 'Traditional' },
+    { value: 'other', label: 'Other' }
+  ];
+
+  difficultyOptions = [
+    { value: 'beginner', label: 'Beginner' },
+    { value: 'intermediate', label: 'Intermediate' },
+    { value: 'advanced', label: 'Advanced' },
+    { value: 'professional', label: 'Professional' }
+  ];
+
+  keySignatureOptions = [
+    'C Major', 'G Major', 'D Major', 'A Major', 'E Major', 'B Major', 'F# Major',
+    'C# Major', 'F Major', 'Bb Major', 'Eb Major', 'Ab Major', 'Db Major', 'Gb Major',
+    'Cb Major', 'A Minor', 'E Minor', 'B Minor', 'F# Minor', 'C# Minor', 'G# Minor',
+    'D# Minor', 'A# Minor', 'D Minor', 'G Minor', 'C Minor', 'F Minor', 'Bb Minor',
+    'Eb Minor', 'Ab Minor'
+  ];
 
   constructor(
     private fb: FormBuilder,
