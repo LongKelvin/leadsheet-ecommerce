@@ -16,7 +16,7 @@ export const routes: Routes = [
   },
   {
     path: 'leadsheets',
-    loadChildren: () => import('./features/leadsheet/leadsheet-routing.module').then(m => m.LeadsheetRoutingModule)
+    loadChildren: () => import('./features/leadsheet/leadsheet.module').then(m => m.LeadsheetModule)
   }
   // Add other routes (e.g., products, cart) as needed
 ];
