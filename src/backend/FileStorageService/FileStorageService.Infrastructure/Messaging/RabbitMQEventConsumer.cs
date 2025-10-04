@@ -1,10 +1,7 @@
 using System.Text;
 using System.Text.Json;
-
 using FileStorageService.Domain.Interfaces;
-
 using Microsoft.Extensions.Logging;
-
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 
@@ -18,21 +15,22 @@ public class RabbitMQEventConsumer : IEventConsumer, IDisposable
     private readonly string _exchangeName;
     private bool _disposed = false;
 
-    public RabbitMQEventConsumer(RabbitMQOptions options, ILogger<RabbitMQEventConsumer> logger)
+    // FIXED: Use IConnection from DI instead of creating new one
+    public RabbitMQEventConsumer(
+        IConnection connection,
+        RabbitMQOptions options,
+        ILogger<RabbitMQEventConsumer> logger)
     {
         _logger = logger;
-        var factory = new ConnectionFactory
-        {
-            HostName = options.HostName,
-            UserName = options.UserName,
-            Password = options.Password,
-            Port = options.Port,
-            AutomaticRecoveryEnabled = true,
-            NetworkRecoveryInterval = TimeSpan.FromSeconds(10)
-        };
 
-        _connection = factory.CreateConnectionAsync().GetAwaiter().GetResult();
-        _channel = _connection.CreateChannelAsync().GetAwaiter().GetResult();
+        // Log the options to verify they're correct
+        _logger.LogInformation(
+            "[CONSUMER INIT] RabbitMQ Options - Host: {Host}, Port: {Port}, User: {User}, Exchange: {Exchange}",
+            options.HostName, options.Port, options.UserName, options.ExchangeName);
+
+        // Use the injected connection instead of creating new one
+        _connection = connection;
+        _channel = connection.CreateChannelAsync().GetAwaiter().GetResult();
         _exchangeName = options.ExchangeName;
 
         // Declare exchange
@@ -101,7 +99,8 @@ public class RabbitMQEventConsumer : IEventConsumer, IDisposable
             {
                 // Dispose managed resources
                 _channel?.Dispose();
-                _connection?.Dispose();
+                // DON'T dispose connection - it's a singleton from DI
+                // _connection?.Dispose();  // REMOVED
             }
 
             _disposed = true;
