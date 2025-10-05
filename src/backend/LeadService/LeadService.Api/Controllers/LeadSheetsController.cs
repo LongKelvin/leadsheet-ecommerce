@@ -7,6 +7,7 @@ using LeadService.Application.Features.LeadSheets.Commands.UpdateLeadSheet;
 using LeadService.Application.Features.LeadSheets.Commands.DeleteLeadSheet;
 using LeadService.Application.Features.LeadSheets.Queries.GetLeadSheet;
 using LeadService.Application.Features.LeadSheets.Queries.GetLeadSheetsPaginated;
+using LeadService.Application.Features.LeadSheets.Queries.GetMyLeadSheets;
 using LeadService.Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -469,9 +470,9 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
     /// <param name="pageSize">Page size</param>
     /// <returns>User's leadsheets</returns>
     [HttpGet("my")]
-    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(IEnumerable<LeadSheetDto>))]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(PaginatedResult<LeadSheetDto>))]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<IEnumerable<LeadSheetDto>>> GetMyLeadSheets(
+    public async Task<ActionResult<PaginatedResult<LeadSheetDto>>> GetMyLeadSheets(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20)
     {
@@ -488,10 +489,10 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
             if (pageSize < 1) pageSize = 20;
             if (pageSize > 100) pageSize = 100;
 
-            var query = new GetLeadSheetsPaginatedQuery(
+            var query = new GetMyLeadSheetsQuery(
+                userId,
                 page,
-                pageSize,
-                false); // Show all leadsheets for the user (published and unpublished)
+                pageSize);
 
             var result = await _mediator.Send(query);
             return Ok(result);

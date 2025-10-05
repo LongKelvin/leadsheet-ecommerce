@@ -1,5 +1,6 @@
 using LeadService.Domain.Entities;
 using LeadService.Domain.Interfaces;
+using LeadService.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace LeadService.Infrastructure.Persistence.Repositories;
@@ -148,5 +149,69 @@ public class LeadSheetRepository : ILeadSheetRepository
     public async Task<int> CountPublishedAsync(CancellationToken cancellationToken = default)
     {
         return await _context.LeadSheets.CountAsync(x => x.IsPublished, cancellationToken);
+    }
+
+    // Enhanced pagination methods
+    public async Task<IEnumerable<LeadSheet>> GetAllPaginatedAsync(int pageNumber = 1, int pageSize = 10, CancellationToken cancellationToken = default)
+    {
+        return await _context.LeadSheets
+            .Include(x => x.People).ThenInclude(p => p.Person)
+            .Include(x => x.Genres).ThenInclude(g => g.Genre)  
+            .Include(x => x.Tags).ThenInclude(t => t.Tag)
+            .Include(x => x.Files)
+            .Include(x => x.MusicalKey)
+            .Include(x => x.Pricing)
+            .Include(x => x.Statistics)
+            .Include(x => x.Copyright)
+            .OrderByDescending(x => x.CreatedAt)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IEnumerable<LeadSheet>> GetByCreatedByPaginatedAsync(Guid createdBy, int pageNumber = 1, int pageSize = 10, CancellationToken cancellationToken = default)
+    {
+        return await _context.LeadSheets
+            .Include(x => x.People).ThenInclude(p => p.Person)
+            .Include(x => x.Genres).ThenInclude(g => g.Genre)  
+            .Include(x => x.Tags).ThenInclude(t => t.Tag)
+            .Include(x => x.Files)
+            .Include(x => x.MusicalKey)
+            .Include(x => x.Pricing)
+            .Include(x => x.Statistics)
+            .Include(x => x.Copyright)
+            .Where(x => x.CreatedBy == createdBy)
+            .OrderByDescending(x => x.CreatedAt)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IEnumerable<LeadSheet>> GetByStatusAsync(LeadSheetStatus status, int pageNumber = 1, int pageSize = 10, CancellationToken cancellationToken = default)
+    {
+        return await _context.LeadSheets
+            .Include(x => x.People).ThenInclude(p => p.Person)
+            .Include(x => x.Genres).ThenInclude(g => g.Genre)  
+            .Include(x => x.Tags).ThenInclude(t => t.Tag)
+            .Include(x => x.Files)
+            .Include(x => x.MusicalKey)
+            .Include(x => x.Pricing)
+            .Include(x => x.Statistics)
+            .Include(x => x.Copyright)
+            .Where(x => x.Status == status)
+            .OrderByDescending(x => x.CreatedAt)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<int> CountByCreatedByAsync(Guid createdBy, CancellationToken cancellationToken = default)
+    {
+        return await _context.LeadSheets.CountAsync(x => x.CreatedBy == createdBy, cancellationToken);
+    }
+
+    public async Task<int> CountByStatusAsync(LeadSheetStatus status, CancellationToken cancellationToken = default)
+    {
+        return await _context.LeadSheets.CountAsync(x => x.Status == status, cancellationToken);
     }
 }

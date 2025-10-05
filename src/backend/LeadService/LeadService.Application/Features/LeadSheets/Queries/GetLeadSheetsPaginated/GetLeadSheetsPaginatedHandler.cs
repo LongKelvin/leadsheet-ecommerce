@@ -18,7 +18,7 @@ public class GetLeadSheetsPaginatedHandler : IRequestHandler<GetLeadSheetsPagina
     {
         var leadSheets = request.PublishedOnly 
             ? await _repository.GetPublishedAsync(request.PageNumber, request.PageSize, cancellationToken)
-            : throw new NotImplementedException("Getting all leadsheets (including unpublished) is not yet implemented");
+            : await _repository.GetAllPaginatedAsync(request.PageNumber, request.PageSize, cancellationToken);
 
         return leadSheets.Select(LeadSheetMapper.ToDto);
     }

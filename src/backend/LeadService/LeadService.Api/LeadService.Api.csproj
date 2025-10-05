@@ -18,6 +18,10 @@
 
     <!-- Authentication -->
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.6" />
+    <PackageReference Include="NSwag.MSBuild" Version="14.6.1">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
 
     <!-- OpenAPI/Swagger -->
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.8.0" />
