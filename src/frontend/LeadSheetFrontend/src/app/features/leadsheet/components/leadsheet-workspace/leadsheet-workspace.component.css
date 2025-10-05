@@ -347,6 +347,18 @@
   transform: translateY(-1px);
 }
 
+.btn-outline {
+  background-color: transparent;
+  color: var(--theme-accent-primary);
+  border: 1px solid var(--theme-accent-primary);
+}
+
+.btn-outline:hover {
+  background-color: var(--theme-accent-primary);
+  color: white;
+  transform: translateY(-1px);
+}
+
 /* ========== DROPDOWN ========== */
 .dropdown {
   position: relative;

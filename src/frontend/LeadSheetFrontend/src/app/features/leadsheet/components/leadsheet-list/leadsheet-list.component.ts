@@ -12,9 +12,13 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
+import { MatCardModule } from '@angular/material/card';
+import { MatBadgeModule } from '@angular/material/badge';
 import { Subject, takeUntil, debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { LeadsheetService } from '../../../../core/services/leadsheet.service';
+import { FileViewerService } from '../../../../core/services/file-viewer.service';
 import { LeadSheetDto } from '../../../../core/models/leadsheet.models';
 import { LeadSheetStatus, Genre } from '../../../../core/enums/leadsheet.enums';
 
@@ -35,7 +39,10 @@ import { LeadSheetStatus, Genre } from '../../../../core/enums/leadsheet.enums';
     MatChipsModule,
     MatProgressSpinnerModule,
     MatMenuModule,
-    MatTooltipModule
+    MatTooltipModule,
+    MatSnackBarModule,
+    MatCardModule,
+    MatBadgeModule
   ]
 })
 export class LeadsheetListComponent implements OnInit, OnDestroy {
@@ -43,7 +50,10 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
   filteredLeadsheets: LeadSheetDto[] = [];
   isLoading = false;
   searchForm: FormGroup;
-  displayedColumns: string[] = ['title', 'composer', 'genre', 'status', 'price', 'actions'];
+  displayedColumns: string[] = ['title', 'composer', 'genre', 'status', 'price', 'files', 'actions'];
+  
+  // PDF viewing state
+  viewingFileIds = new Set<string>();
   
   // Enums for template
   LeadSheetStatus = LeadSheetStatus;
@@ -54,11 +64,15 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
   constructor(
     private router: Router,
     private fb: FormBuilder,
-    private leadsheetService: LeadsheetService
+    private leadsheetService: LeadsheetService,
+    private fileViewerService: FileViewerService,
+    private snackBar: MatSnackBar
   ) {
     this.searchForm = this.fb.group({
       search: [''],
-      status: ['all']
+      status: ['all'],
+      genre: ['all'],
+      hasFiles: ['all']
     });
   }
 
@@ -70,63 +84,27 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
   private loadLeadsheets(): void {
     this.isLoading = true;
     
-    // Mock data for now - replace with actual API call
-    setTimeout(() => {
-      this.leadsheets = [
-        {
-          id: '1',
-          title: 'Autumn Leaves',
-          composer: 'Joseph Kosma',
-          arranger: undefined,
-          genre: Genre.Jazz,
-          keySignature: 'Bb Major',
-          tempo: 120,
-          timeSignature: '4/4',
-          difficulty: 'Intermediate',
-          description: 'Classic jazz standard',
-          price: 4.99,
-          tags: ['jazz', 'standard'],
-          status: LeadSheetStatus.Published,
-          hasConfirmedFiles: true,
-          createdAt: new Date('2024-01-15T10:30:00Z'),
-          updatedAt: new Date('2024-01-20T15:45:00Z'),
-          createdBy: 'user1',
-          version: 1,
-          isPublished: true,
-          publishedAt: new Date('2024-01-20T15:45:00Z'),
-          downloadCount: 42,
-          ratingAverage: 4.8,
-          ratingCount: 15
+    this.leadsheetService.getMyLeadsheets()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (leadsheets) => {
+          this.leadsheets = leadsheets.map(ls => ({
+            ...ls,
+            // Ensure all required properties are present
+            tags: ls.tags || [],
+            mainFileId: ls.hasConfirmedFiles ? `file-${ls.id}` : undefined
+          }));
+          this.filteredLeadsheets = [...this.leadsheets];
+          this.isLoading = false;
         },
-        {
-          id: '2',
-          title: 'Blue Moon',
-          composer: 'Richard Rodgers',
-          arranger: undefined,
-          genre: Genre.Jazz,
-          keySignature: 'C Major',
-          tempo: 100,
-          timeSignature: '4/4',
-          difficulty: 'Beginner',
-          description: 'Beautiful ballad',
-          price: 3.99,
-          tags: ['jazz', 'ballad'],
-          status: LeadSheetStatus.Draft,
-          hasConfirmedFiles: false,
-          createdAt: new Date('2024-02-01T09:15:00Z'),
-          updatedAt: new Date('2024-02-01T09:15:00Z'),
-          createdBy: 'user1',
-          version: 1,
-          isPublished: false,
-          downloadCount: 0,
-          ratingAverage: 0,
-          ratingCount: 0
+        error: (error) => {
+          console.error('Error loading leadsheets:', error);
+          this.snackBar.open('Failed to load leadsheets. Please try again.', 'Close', {
+            duration: 5000
+          });
+          this.isLoading = false;
         }
-      ];
-      
-      this.filteredLeadsheets = [...this.leadsheets];
-      this.isLoading = false;
-    }, 1000);
+      });
   }
 
   private setupSearch(): void {
@@ -138,31 +116,169 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
   private applyFilters(): void {
     const searchTerm = this.searchForm.get('search')?.value.toLowerCase() || '';
     const statusFilter = this.searchForm.get('status')?.value || 'all';
+    const genreFilter = this.searchForm.get('genre')?.value || 'all';
+    const hasFilesFilter = this.searchForm.get('hasFiles')?.value || 'all';
 
     this.filteredLeadsheets = this.leadsheets.filter(leadsheet => {
       const matchesSearch = leadsheet.title.toLowerCase().includes(searchTerm) ||
-                           leadsheet.composer.toLowerCase().includes(searchTerm);
-      const matchesStatus = statusFilter === 'all' || leadsheet.status === statusFilter;
+                           leadsheet.composer.toLowerCase().includes(searchTerm) ||
+                           leadsheet.description?.toLowerCase().includes(searchTerm) ||
+                           leadsheet.tags.some(tag => tag.toLowerCase().includes(searchTerm));
       
-      return matchesSearch && matchesStatus;
+      const matchesStatus = statusFilter === 'all' || leadsheet.status === statusFilter;
+      const matchesGenre = genreFilter === 'all' || leadsheet.genre === genreFilter;
+      const matchesFiles = hasFilesFilter === 'all' || 
+                          (hasFilesFilter === 'hasFiles' && leadsheet.hasConfirmedFiles) ||
+                          (hasFilesFilter === 'noFiles' && !leadsheet.hasConfirmedFiles);
+      
+      return matchesSearch && matchesStatus && matchesGenre && matchesFiles;
     });
   }
 
-  getStatusClass(status: string): string {
+  // PDF Viewing Methods
+  async onViewSheetMusic(leadsheet: LeadSheetDto): Promise<void> {
+    if (!leadsheet.mainFileId) {
+      this.snackBar.open('No sheet music file available', 'Close', {
+        duration: 3000
+      });
+      return;
+    }
+
+    try {
+      this.viewingFileIds.add(leadsheet.mainFileId);
+      
+      // Open PDF in a new window/tab for better viewing experience
+      await this.fileViewerService.viewPdf(
+        leadsheet.mainFileId, 
+        `${leadsheet.title} - ${leadsheet.composer} (Sheet Music)`,
+        { 
+          windowFeatures: 'width=1200,height=800,scrollbars=yes,resizable=yes,toolbar=yes,menubar=yes,location=yes',
+          fallbackToDownload: true
+        }
+      );
+      
+      this.snackBar.open('Sheet music opened in new window', 'Close', {
+        duration: 2000
+      });
+    } catch (error) {
+      console.error('Error viewing sheet music:', error);
+      this.snackBar.open(
+        error instanceof Error ? error.message : 'Failed to open sheet music. Please try again.',
+        'Close',
+        { duration: 5000 }
+      );
+    } finally {
+      this.viewingFileIds.delete(leadsheet.mainFileId!);
+    }
+  }
+
+  async onViewPdf(leadsheet: LeadSheetDto): Promise<void> {
+    if (!leadsheet.mainFileId) {
+      this.snackBar.open('No PDF file available for this leadsheet', 'Close', {
+        duration: 3000
+      });
+      return;
+    }
+
+    try {
+      this.viewingFileIds.add(leadsheet.mainFileId);
+      await this.fileViewerService.viewPdf(
+        leadsheet.mainFileId, 
+        `${leadsheet.title} - ${leadsheet.composer}.pdf`,
+        { fallbackToDownload: true }
+      );
+    } catch (error) {
+      console.error('Error viewing PDF:', error);
+      this.snackBar.open(
+        error instanceof Error ? error.message : 'Failed to open PDF. Please try again.',
+        'Close',
+        { duration: 5000 }
+      );
+    } finally {
+      this.viewingFileIds.delete(leadsheet.mainFileId!);
+    }
+  }
+
+  async onDownloadPdf(leadsheet: LeadSheetDto): Promise<void> {
+    if (!leadsheet.mainFileId) {
+      this.snackBar.open('No PDF file available for download', 'Close', {
+        duration: 3000
+      });
+      return;
+    }
+
+    try {
+      await this.fileViewerService.downloadFile(
+        leadsheet.mainFileId,
+        `${leadsheet.title} - ${leadsheet.composer}.pdf`
+      );
+      this.snackBar.open('Download started', 'Close', {
+        duration: 2000
+      });
+    } catch (error) {
+      console.error('Error downloading PDF:', error);
+      this.snackBar.open(
+        error instanceof Error ? error.message : 'Failed to download PDF. Please try again.',
+        'Close',
+        { duration: 5000 }
+      );
+    }
+  }
+
+  isViewingPdf(fileId?: string): boolean {
+    return fileId ? this.viewingFileIds.has(fileId) : false;
+  }
+
+  // File Status Methods
+  getFileStatusIcon(leadsheet: LeadSheetDto): string {
+    if (leadsheet.hasConfirmedFiles && leadsheet.mainFileId) {
+      return 'picture_as_pdf';
+    } else if (leadsheet.hasConfirmedFiles) {
+      return 'attach_file';
+    } else {
+      return 'hourglass_empty';
+    }
+  }
+
+  getFileStatusColor(leadsheet: LeadSheetDto): 'primary' | 'accent' | 'warn' | '' {
+    if (leadsheet.hasConfirmedFiles && leadsheet.mainFileId) {
+      return 'primary';
+    } else if (leadsheet.hasConfirmedFiles) {
+      return 'accent';
+    } else {
+      return 'warn';
+    }
+  }
+
+  getFileStatusText(leadsheet: LeadSheetDto): string {
+    if (leadsheet.hasConfirmedFiles && leadsheet.mainFileId) {
+      return 'PDF Available';
+    } else if (leadsheet.hasConfirmedFiles) {
+      return 'Files Uploaded';
+    } else {
+      return 'No Files';
+    }
+  }
+
+  canViewPdf(leadsheet: LeadSheetDto): boolean {
+    return leadsheet.hasConfirmedFiles && !!leadsheet.mainFileId;
+  }
+
+  getStatusClass(status: LeadSheetStatus): string {
     switch (status) {
-      case 'Draft': return 'status-draft';
-      case 'Ready': return 'status-ready';
-      case 'Published': return 'status-published';
+      case LeadSheetStatus.Draft: return 'status-draft';
+      case LeadSheetStatus.Ready: return 'status-ready';
+      case LeadSheetStatus.Published: return 'status-published';
       default: return '';
     }
   }
 
-  getStatusIcon(status: string): string {
+  getStatusIcon(status: LeadSheetStatus): string {
     switch (status) {
-      case 'Draft': return '📝';
-      case 'Ready': return '✅';
-      case 'Published': return '🌐';
-      default: return '❓';
+      case LeadSheetStatus.Draft: return 'edit';
+      case LeadSheetStatus.Ready: return 'check_circle';
+      case LeadSheetStatus.Published: return 'public';
+      default: return 'help';
     }
   }
 
@@ -170,19 +286,53 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
     this.router.navigate(['/leadsheets/create']);
   }
 
+  onViewDetail(leadsheet: LeadSheetDto): void {
+    this.router.navigate(['/leadsheets', leadsheet.id]);
+  }
+
   onEdit(leadsheet: LeadSheetDto): void {
-    // TODO: Navigate to edit component
-    console.log('Edit leadsheet:', leadsheet);
+    this.router.navigate(['/leadsheets', leadsheet.id, 'edit']);
   }
 
   onPublish(leadsheet: LeadSheetDto): void {
     // TODO: Implement publish functionality
-    console.log('Publish leadsheet:', leadsheet);
+    this.leadsheetService.publishLeadsheet(leadsheet.id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.snackBar.open('Leadsheet published successfully', 'Close', {
+            duration: 3000
+          });
+          this.loadLeadsheets(); // Reload to get updated status
+        },
+        error: (error) => {
+          console.error('Error publishing leadsheet:', error);
+          this.snackBar.open('Failed to publish leadsheet', 'Close', {
+            duration: 5000
+          });
+        }
+      });
   }
 
   onDelete(leadsheet: LeadSheetDto): void {
-    // TODO: Implement delete functionality with confirmation
-    console.log('Delete leadsheet:', leadsheet);
+    if (confirm(`Are you sure you want to delete "${leadsheet.title}"? This action cannot be undone.`)) {
+      this.leadsheetService.deleteLeadsheet(leadsheet.id)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: () => {
+            this.snackBar.open('Leadsheet deleted successfully', 'Close', {
+              duration: 3000
+            });
+            this.loadLeadsheets(); // Reload list
+          },
+          error: (error) => {
+            console.error('Error deleting leadsheet:', error);
+            this.snackBar.open('Failed to delete leadsheet', 'Close', {
+              duration: 5000
+            });
+          }
+        });
+    }
   }
 
   ngOnDestroy(): void {

@@ -6,8 +6,10 @@ import { Subject, takeUntil, BehaviorSubject } from 'rxjs';
 
 import { LeadsheetService } from '../../../../core/services/leadsheet.service';
 import { LeadsheetUploadService } from '../../../../core/services/file-upload.service';
+import { FileViewerService } from '../../../../core/services/file-viewer.service';
 import { NotificationService } from '../../../../core/services/notification.service';
-import { CreateDraftLeadSheetRequest, Genre, DifficultyLevel } from '../../../../core/models/leadsheet.models';
+import { CreateDraftLeadSheetRequest } from '../../../../core/models/leadsheet.models';
+import { Genre, DifficultyLevel } from '../../../../core/enums/leadsheet.enums';
 
 // Step tracking types
 type StepType = 'form' | 'upload' | 'complete';
@@ -109,6 +111,7 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
     private router: Router,
     private leadsheetService: LeadsheetService,
     private uploadService: LeadsheetUploadService,
+    private fileViewerService: FileViewerService,
     private notificationService: NotificationService
   ) {
     this.leadsheetForm = this.createForm();
@@ -294,6 +297,9 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
         await this.uploadFile(this.uploadedFiles.audio, 'audio', 'audio');
       }
 
+      // Refresh leadsheet data to get file IDs
+      await this.refreshLeadsheetData();
+
       // Move to complete step
       this.submissionStateSubject.next({
         currentStep: 'complete',
@@ -332,6 +338,52 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Refresh leadsheet data after upload to get file IDs
+   */
+  private async refreshLeadsheetData(): Promise<void> {
+    if (!this.createdLeadsheet?.id) {
+      console.log('No leadsheet ID available for refresh');
+      return;
+    }
+
+    console.log('Refreshing leadsheet data for ID:', this.createdLeadsheet.id);
+
+    try {
+      const updatedLeadsheet = await this.leadsheetService.getLeadsheet(this.createdLeadsheet.id).toPromise();
+      
+      console.log('Retrieved updated leadsheet:', {
+        id: updatedLeadsheet?.id,
+        mainFileId: updatedLeadsheet?.mainFileId,
+        audioPreviewFileId: updatedLeadsheet?.audioPreviewFileId,
+        hasConfirmedFiles: updatedLeadsheet?.hasConfirmedFiles,
+        status: updatedLeadsheet?.status
+      });
+      
+      if (updatedLeadsheet) {
+        // Update the created leadsheet with the latest data including file IDs
+        this.createdLeadsheet = {
+          ...this.createdLeadsheet,
+          mainFileId: updatedLeadsheet.mainFileId,
+          audioPreviewFileId: updatedLeadsheet.audioPreviewFileId,
+          hasConfirmedFiles: updatedLeadsheet.hasConfirmedFiles,
+          status: updatedLeadsheet.status
+        };
+        
+        console.log('Updated createdLeadsheet with:', {
+          mainFileId: this.createdLeadsheet.mainFileId,
+          hasConfirmedFiles: this.createdLeadsheet.hasConfirmedFiles,
+          status: this.createdLeadsheet.status
+        });
+      } else {
+        console.log('No updated leadsheet data received');
+      }
+    } catch (error) {
+      console.error('Error refreshing leadsheet data:', error);
+      // Don't throw error here as the upload was successful
+    }
+  }
+
   // Navigation
   goBackToForm(): void {
     this.submissionStateSubject.next({
@@ -358,11 +410,106 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
     });
   }
 
-  viewLeadsheet(): void {
-    if (this.createdLeadsheet) {
+  async viewLeadsheet(): Promise<void> {
+    if (!this.createdLeadsheet?.id) {
+      this.notificationService.showError('No leadsheet available to view');
+      return;
+    }
+
+    console.log('viewLeadsheet called with:', {
+      leadsheetId: this.createdLeadsheet.id,
+      mainFileId: this.createdLeadsheet.mainFileId,
+      hasConfirmedFiles: this.createdLeadsheet.hasConfirmedFiles,
+      status: this.createdLeadsheet.status
+    });
+
+    try {
+      // Always refresh data first to ensure we have latest file info
+      await this.refreshLeadsheetData();
+      
+      console.log('After refresh:', {
+        mainFileId: this.createdLeadsheet.mainFileId,
+        hasConfirmedFiles: this.createdLeadsheet.hasConfirmedFiles,
+        status: this.createdLeadsheet.status
+      });
+      
+      // Check if we have a main PDF file to view
+      if (this.createdLeadsheet.mainFileId) {
+        console.log('Attempting to view PDF file:', this.createdLeadsheet.mainFileId);
+        await this.viewMainFile();
+      } else {
+        console.log('No mainFileId found, navigating to detail page instead');
+        // If no main file, navigate to the leadsheet detail page
+        this.router.navigate(['/leadsheets', this.createdLeadsheet.id]);
+      }
+    } catch (error) {
+      console.error('Error viewing leadsheet:', error);
+      this.notificationService.showError('Failed to open leadsheet viewer. Navigating to detail page instead.');
+      
+      // Fallback to navigation
       this.router.navigate(['/leadsheets', this.createdLeadsheet.id]);
     }
   }
+
+  /**
+   * View the main PDF file in a new window
+   */
+  private async viewMainFile(): Promise<void> {
+    if (!this.createdLeadsheet?.mainFileId) {
+      throw new Error('No main file available');
+    }
+
+    console.log('Opening PDF viewer for file:', this.createdLeadsheet.mainFileId);
+
+    try {
+      const fileName = `${this.createdLeadsheet.title} - ${this.createdLeadsheet.composer}.pdf`;
+      
+      const newWindow = await this.fileViewerService.viewPdf(
+        this.createdLeadsheet.mainFileId,
+        fileName,
+        {
+          windowName: `leadsheet_${this.createdLeadsheet.id}`,
+          fallbackToDownload: true
+        }
+      );
+      
+      if (newWindow) {
+        console.log('PDF viewer window opened successfully');
+        this.notificationService.showSuccess('Opening PDF viewer in a new window');
+      } else {
+        console.log('PDF viewer window was blocked or failed to open, but download might have started');
+        this.notificationService.showSuccess('PDF download started (popup may have been blocked)');
+      }
+    } catch (error) {
+      console.error('Error opening PDF viewer:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Download the main PDF file
+   */
+  async downloadLeadsheet(): Promise<void> {
+    if (!this.createdLeadsheet?.mainFileId) {
+      this.notificationService.showError('No main file available for download');
+      return;
+    }
+
+    try {
+      const fileName = `${this.createdLeadsheet.title} - ${this.createdLeadsheet.composer}.pdf`;
+      
+      await this.fileViewerService.downloadFile(
+        this.createdLeadsheet.mainFileId,
+        fileName
+      );
+      
+      this.notificationService.showSuccess('Download started');
+    } catch (error) {
+      console.error('Error downloading file:', error);
+      this.notificationService.showError('Failed to download file. Please try again.');
+    }
+  }
+
 
   // Utility methods
   formatFileSize(bytes: number): string {
