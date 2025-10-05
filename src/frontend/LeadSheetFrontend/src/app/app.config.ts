@@ -5,7 +5,7 @@ import { routes } from './app.routes';
 import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 import { AuthApiClient, API_BASE_URL as AUTH_API_BASE_URL } from './api/auth-client';
 import { UserApiClient, API_BASE_URL as USER_API_BASE_URL } from './api/user-client';
-import { LeadsheetApiClient, API_BASE_URL as LEADSHEET_API_BASE_URL } from './api/leadsheet-client';
+import { LeadSheetsApiClient, API_BASE_URL as LEADSHEET_API_BASE_URL } from './api/leadsheet-client';
 
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -27,7 +27,7 @@ export const appConfig: ApplicationConfig = {
     UserApiClient,
     { provide: USER_API_BASE_URL, useValue: environment.apiUrl },
 
-    LeadsheetApiClient,
+    LeadSheetsApiClient,
     { provide: LEADSHEET_API_BASE_URL, useValue: environment.apiUrl },
   ]
 };

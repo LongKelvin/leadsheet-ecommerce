@@ -4,23 +4,27 @@ import { Observable, throwError } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { 
-  LeadsheetApiClient, 
+  LeadSheetsApiClient, 
+  PaginatedResultOfLeadSheetDto,
   CreateDraftLeadSheetDto, 
   CreateDraftLeadSheetResponse,
-  LeadSheetDto,
+  LeadSheetDto as ApiLeadSheetDto,
   UpdateLeadSheetDto,
-  Genre,
+  Genre as ApiGenre,
   Category,
-  DifficultyLevel,
+  DifficultyLevel as ApiDifficultyLevel,
   LicenseType,
-  LeadSheetStatus
+  LeadSheetStatus as ApiLeadSheetStatus
 } from '../../api/leadsheet-client';
 import {
+  LeadSheetDto,
+  LeadSheetMapper,
   CreateDraftLeadSheetRequest,
   UpdateLeadSheetRequest,
   LeadSheetFilesStatusDto,
   CreateLeadSheetWithUploadRequest
 } from '../models/leadsheet.models';
+import { LeadSheetStatus } from '../enums/leadsheet.enums';
 
 @Injectable({
   providedIn: 'root'
@@ -29,7 +33,7 @@ export class LeadsheetService {
   private readonly baseUrl = `${environment.apiUrl}/api/leadsheets`;
   
   constructor(
-    private leadsheetApiClient: LeadsheetApiClient,
+    private leadsheetApiClient: LeadSheetsApiClient,
     private http: HttpClient
   ) {}
 
@@ -76,8 +80,9 @@ export class LeadsheetService {
 
   getLeadsheet(id: string): Observable<LeadSheetDto> {
     return this.leadsheetApiClient.getLeadSheet(id).pipe(
+      map(apiDto => LeadSheetMapper.mapFromApi(apiDto)),
       tap((response) => {
-        console.log('Leadsheet response:', response);
+        console.log('Mapped leadsheet response:', response);
       }),
       catchError((error) => {
         console.error('Error fetching leadsheet:', error);
@@ -88,12 +93,36 @@ export class LeadsheetService {
 
   getMyLeadsheets(): Observable<LeadSheetDto[]> {
     return this.leadsheetApiClient.getMyLeadSheets().pipe(
+      map((paginatedResult: PaginatedResultOfLeadSheetDto) => {
+        console.log('Raw backend paginated response:', paginatedResult);
+        // Extract items from PaginatedResult structure
+        const items = paginatedResult.items || [];
+        return items.map((dto: ApiLeadSheetDto) => LeadSheetMapper.mapFromApi(dto));
+      }),
       tap((response) => {
-        console.log('My leadsheets response:', response);
+        console.log('Successfully mapped my leadsheets response:', response);
       }),
       catchError((error) => {
-        console.error('Error fetching my leadsheets:', error);
-        return throwError(() => new Error('Failed to fetch leadsheets. Please try again.'));
+        console.error('Error fetching my leadsheets - Full error object:', error);
+        console.error('Error status:', error.status);
+        console.error('Error message:', error.message);
+        console.error('Error response:', error.error);
+        
+        // Provide more specific error messages based on status
+        let errorMessage = 'Failed to fetch leadsheets. ';
+        if (error.status === 401) {
+          errorMessage += 'Please login to view your leadsheets.';
+        } else if (error.status === 403) {
+          errorMessage += 'You do not have permission to view leadsheets.';
+        } else if (error.status === 404) {
+          errorMessage += 'Leadsheets endpoint not found.';
+        } else if (error.status === 0) {
+          errorMessage += 'Cannot connect to the server. Please check if the backend services are running.';
+        } else {
+          errorMessage += `Server error (${error.status}). Please try again.`;
+        }
+        
+        return throwError(() => new Error(errorMessage));
       })
     );
   }
@@ -164,38 +193,38 @@ export class LeadsheetService {
   }
 
   // Mapping methods for enum conversion
-  private mapGenre(frontendGenre: string): Genre {
+  private mapGenre(frontendGenre: string): ApiGenre {
     // Map string to enum value
     switch (frontendGenre.toLowerCase()) {
-      case 'jazz': return Genre.Jazz;
-      case 'classical': return Genre.Classical;
-      case 'pop': return Genre.Pop;
-      case 'rock': return Genre.Rock;
-      case 'blues': return Genre.Blues;
-      case 'country': return Genre.Country;
-      case 'folk': return Genre.Folk;
-      case 'rnb': return Genre.RnB;
-      case 'gospel': return Genre.Gospel;
-      case 'latin': return Genre.Latin;
-      case 'funk': return Genre.Funk;
-      case 'fusion': return Genre.Fusion;
-      case 'swing': return Genre.Swing;
-      case 'bebop': return Genre.Bebop;
-      case 'bigband': return Genre.BigBand;
-      case 'contemporary': return Genre.Contemporary;
-      case 'traditional': return Genre.Traditional;
-      default: return Genre.Other;
+      case 'jazz': return ApiGenre.Jazz;
+      case 'classical': return ApiGenre.Classical;
+      case 'pop': return ApiGenre.Pop;
+      case 'rock': return ApiGenre.Rock;
+      case 'blues': return ApiGenre.Blues;
+      case 'country': return ApiGenre.Country;
+      case 'folk': return ApiGenre.Folk;
+      case 'rnb': return ApiGenre.RnB;
+      case 'gospel': return ApiGenre.Gospel;
+      case 'latin': return ApiGenre.Latin;
+      case 'funk': return ApiGenre.Funk;
+      case 'fusion': return ApiGenre.Fusion;
+      case 'swing': return ApiGenre.Swing;
+      case 'bebop': return ApiGenre.Bebop;
+      case 'bigband': return ApiGenre.BigBand;
+      case 'contemporary': return ApiGenre.Contemporary;
+      case 'traditional': return ApiGenre.Traditional;
+      default: return ApiGenre.Other;
     }
   }
 
-  private mapDifficulty(frontendDifficulty: string): DifficultyLevel {
+  private mapDifficulty(frontendDifficulty: string): ApiDifficultyLevel {
     // Map string to enum value
     switch (frontendDifficulty.toLowerCase()) {
-      case 'beginner': return DifficultyLevel.Beginner;
-      case 'intermediate': return DifficultyLevel.Intermediate;
-      case 'advanced': return DifficultyLevel.Advanced;
-      case 'professional': return DifficultyLevel.Professional;
-      default: return DifficultyLevel.Beginner;
+      case 'beginner': return ApiDifficultyLevel.Beginner;
+      case 'intermediate': return ApiDifficultyLevel.Intermediate;
+      case 'advanced': return ApiDifficultyLevel.Advanced;
+      case 'professional': return ApiDifficultyLevel.Professional;
+      default: return ApiDifficultyLevel.Beginner;
     }
   }
 
