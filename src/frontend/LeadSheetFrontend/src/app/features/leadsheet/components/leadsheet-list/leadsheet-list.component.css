@@ -150,6 +150,14 @@
 
 .status-icon {
   font-size: 0.875rem;
+  display: flex;
+  align-items: center;
+}
+
+.status-svg-icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
 }
 
 /* Card Content */

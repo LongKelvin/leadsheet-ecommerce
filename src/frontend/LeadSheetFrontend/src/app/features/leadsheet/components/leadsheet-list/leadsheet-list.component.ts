@@ -227,8 +227,6 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
   }
 
   isViewingPdf(fileId?: string): boolean {
-    console.info('Checking viewing status for fileId:', fileId);
-    console.info('Viewing file IDs:', Array.from(this.viewingFileIds));
     return fileId ? this.viewingFileIds.has(fileId) : false;
   }
 
@@ -276,14 +274,7 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
     }
   }
 
-  getStatusIcon(status: LeadSheetStatus): string {
-    switch (status) {
-      case LeadSheetStatus.Draft: return 'edit';
-      case LeadSheetStatus.Ready: return 'check_circle';
-      case LeadSheetStatus.Published: return 'public';
-      default: return 'help';
-    }
-  }
+  // Note: getStatusIcon method removed - now using inline SVG icons in template
 
   onCreateNew(): void {
     this.router.navigate(['/leadsheets/create']);
