@@ -32,20 +32,35 @@ export class FileViewerService {
   }
 
   /**
+   * Get file as blob via authenticated request
+   */
+  private getFileBlob(fileId: string): Promise<Blob> {
+    return this.http.get(`${this.fileStorageUrl}/${fileId}`, {
+      responseType: 'blob'
+    }).toPromise() as Promise<Blob>;
+  }
+
+  /**
    * Open PDF file in a new window for viewing
    */
   async viewPdf(fileId: string, fileName?: string, options?: FileViewerOptions): Promise<Window | null> {
     try {
-      const response = await this.getSecureUrl(fileId).toPromise();
-      if (!response?.url) {
-        throw new Error('Failed to get secure URL for file');
-      }
+      // Get the file data via authenticated HTTP request
+      const fileBlob = await this.getFileBlob(fileId);
 
-      return this.openFileInNewWindow(
-        response.url, 
+      // Create a blob URL for viewing
+      const blobUrl = URL.createObjectURL(fileBlob);
+
+      const result = this.openFileInNewWindow(
+        blobUrl,
         fileName || 'PDF Viewer',
         options
       );
+
+      // Clean up the blob URL after a delay to prevent memory leaks
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+
+      return result;
     } catch (error) {
       console.error('Error viewing PDF:', error);
       throw error;
@@ -57,18 +72,20 @@ export class FileViewerService {
    */
   async downloadFile(fileId: string, fileName?: string): Promise<void> {
     try {
-      const response = await this.getSecureUrl(fileId).toPromise();
-      if (!response?.url) {
-        throw new Error('Failed to get secure URL for file');
-      }
+      // Get the file data via authenticated HTTP request
+      const fileBlob = await this.getFileBlob(fileId);
 
       // Create a temporary anchor element to trigger download
       const link = document.createElement('a');
-      link.href = response.url;
+      const blobUrl = URL.createObjectURL(fileBlob);
+      link.href = blobUrl;
       link.download = fileName || 'download';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+
+      // Clean up the blob URL
+      URL.revokeObjectURL(blobUrl);
     } catch (error) {
       console.error('Error downloading file:', error);
       throw error;
@@ -79,8 +96,8 @@ export class FileViewerService {
    * Open file in new window with proper configuration
    */
   private openFileInNewWindow(
-    url: string, 
-    title: string, 
+    url: string,
+    title: string,
     options?: FileViewerOptions
   ): Window | null {
     const windowName = options?.windowName || '_blank';
@@ -88,7 +105,7 @@ export class FileViewerService {
 
     try {
       const newWindow = window.open(url, windowName, windowFeatures);
-      
+
       if (!newWindow) {
         if (options?.fallbackToDownload) {
           // Fallback to download if popup was blocked
@@ -101,7 +118,7 @@ export class FileViewerService {
         newWindow.document.title = title;
         newWindow.focus();
       }
-      
+
       return newWindow;
     } catch (error) {
       if (options?.fallbackToDownload) {
@@ -118,11 +135,11 @@ export class FileViewerService {
   private getDefaultWindowFeatures(): string {
     const screenWidth = window.screen.width;
     const screenHeight = window.screen.height;
-    
+
     // Calculate window size (80% of screen)
     const width = Math.floor(screenWidth * 0.8);
     const height = Math.floor(screenHeight * 0.8);
-    
+
     // Center the window
     const left = Math.floor((screenWidth - width) / 2);
     const top = Math.floor((screenHeight - height) / 2);
@@ -148,7 +165,7 @@ export class FileViewerService {
     // Most modern browsers support PDF viewing
     // This is a basic check, can be enhanced based on requirements
     const userAgent = navigator.userAgent.toLowerCase();
-    
+
     // Check for known browsers that support PDF viewing
     return (
       userAgent.includes('chrome') ||
@@ -188,13 +205,13 @@ export class FileViewerService {
       'audio/mp4',
       'text/plain'
     ];
-    
+
     return viewableTypes.includes(contentType);
   }
 
   private handleError(error: HttpErrorResponse): Observable<never> {
     let errorMessage = 'An unexpected error occurred';
-    
+
     if (error.error instanceof ErrorEvent) {
       errorMessage = `Network error: ${error.error.message}`;
     } else {
@@ -221,7 +238,7 @@ export class FileViewerService {
           errorMessage = `Error ${error.status}: Unable to access file`;
       }
     }
-    
+
     return throwError(() => new Error(errorMessage));
   }
 }
