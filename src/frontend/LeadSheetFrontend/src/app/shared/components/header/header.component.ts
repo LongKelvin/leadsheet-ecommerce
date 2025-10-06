@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { isPlatformBrowser } from '@angular/common';
 import { PLATFORM_ID } from '@angular/core';
 import { AuthService } from '../../../core/services/auth.service';
+import { UserService } from '../../../core/services/user.service';
 import { AuthUser } from '../../../core/models/auth.models';
 import { generateUserAvatarTextByUserName } from '../../utils/user.utils';
 
@@ -36,7 +37,8 @@ export class HeaderComponent implements OnInit {
     @Inject(DOCUMENT) private document: Document,
     private router: Router,
     @Inject(PLATFORM_ID) private platformId: Object,
-    private authService: AuthService
+    private authService: AuthService,
+    private userService: UserService
   ) {
     this.user = this.authService.currentUser;
 
@@ -135,6 +137,12 @@ export class HeaderComponent implements OnInit {
 
    navigateToProfile() {
     this.navigate("user/profile")
+    this.closeContextMenu();
+  }
+
+  navigateToLeadsheetWorkspace(): void {
+    this.navigate("/leadsheets");
+    this.closeContextMenu();
   }
 
   logout(): void {

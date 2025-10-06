@@ -8,7 +8,7 @@ public static class FileConstants
 {
     public static class EntityTypes
     {
-        public const string LeadSheet = "leadsheet";
+        public const string LeadSheet = "leadsheets";
     }
 
     public static class LeadSheetFilePurposes
@@ -17,7 +17,7 @@ public static class FileConstants
         public const string AudioPreview = "audio";
         public const string Thumbnail = "thumbnail";
         public const string PdfPreview = "preview";
-        
+
         public static readonly HashSet<string> AllLeadSheetPurposes = new(StringComparer.OrdinalIgnoreCase)
         {
             Main, AudioPreview, Thumbnail, PdfPreview
@@ -28,7 +28,7 @@ public static class FileConstants
     {
         public static bool ShouldProcessInLeadService(string? entityType, string? purpose)
         {
-            return !string.IsNullOrEmpty(entityType) && 
+            return !string.IsNullOrEmpty(entityType) &&
                    !string.IsNullOrEmpty(purpose) &&
                    string.Equals(entityType, EntityTypes.LeadSheet, StringComparison.OrdinalIgnoreCase) &&
                    LeadSheetFilePurposes.AllLeadSheetPurposes.Contains(purpose);

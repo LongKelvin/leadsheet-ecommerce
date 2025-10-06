@@ -53,22 +53,27 @@ builder.Configuration.AddJsonFile(tempConfigPath, optional: false, reloadOnChang
 // Configure Serilog for logging from appsettings.json
 builder.Host.UseSerilog((ctx, lc) => lc.ReadFrom.Configuration(ctx.Configuration));
 
-// Configure JWT Authentication for the Gateway - Simple pass-through configuration
+// Configure JWT Authentication for the Gateway - Proper validation for claim extraction
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
     {
-        // Configure for development - pass-through tokens to downstream services
-        options.RequireHttpsMetadata = false;
+        // Configure for proper JWT validation so we can extract claims
+        // UserService issues tokens with issuer as its HTTPS endpoint
+        var userServiceHttpsPort = Environment.GetEnvironmentVariable("USER_SERVICE_PORT") ?? "5001";
+        var userServiceHost = Environment.GetEnvironmentVariable("USER_SERVICE_HOST") ?? "localhost";
+        var authority = $"https://{userServiceHost}:{userServiceHttpsPort}";
+        
+        options.Authority = authority;
+        options.RequireHttpsMetadata = false; // Only for development - UserService uses self-signed cert
         options.SaveToken = true;
         
         options.TokenValidationParameters = new TokenValidationParameters
         {
-            ValidateIssuerSigningKey = false, // Let downstream services validate
-            ValidateIssuer = false,           // Let downstream services validate
-            ValidateAudience = false,         // Let downstream services validate
-            ValidateLifetime = false,         // Let downstream services validate
-            RequireExpirationTime = false,
-            RequireSignedTokens = false,      // Allow pass-through
+            ValidateIssuerSigningKey = true,  // Validate signature
+            ValidateIssuer = true,            // Validate issuer
+            ValidateAudience = false,         // Disable audience validation - OpenIddict doesn't include aud claim by default
+            ValidateLifetime = true,          // Validate expiration
+            ValidIssuer = authority,          // Must match UserService issuer
             ClockSkew = TimeSpan.FromMinutes(5)
         };
         
@@ -221,27 +226,11 @@ static string ResolveEnvironmentVariables(string configContent, IConfiguration c
                 "ORDER_SERVICE_PORT" => "5094",
                 "PAYMENT_SERVICE_HOST" => "localhost",
                 "PAYMENT_SERVICE_PORT" => "5141",
-                _ => match.Value // Keep original if no fallback
-            };
-        }
-        
+        _ => match.Value // Keep original if no fallback
+    };
+}
+
         Log.Information("Resolved {VarName} = {Value}", varName, value);
         return value;
     });
-}
-
-static string DetermineUserServiceUrl()
-{
-    // Check if running in Docker container
-    var isDockerEnvironment = Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true" ||
-                              Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Docker";
-    
-    if (isDockerEnvironment)
-    {
-        // Running in Docker - use Docker service name
-        return "http://userservice:80";
-    }
-    
-    // Local or hybrid development - use localhost with correct HTTPS port
-    return "https://localhost:5001"; // UserService HTTPS port for OpenIddict authority
 }

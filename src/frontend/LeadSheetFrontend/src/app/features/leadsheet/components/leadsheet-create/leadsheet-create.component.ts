@@ -1,0 +1,522 @@
+import { Component, OnInit, OnDestroy } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { Subject, takeUntil, BehaviorSubject } from 'rxjs';
+
+import { LeadsheetService } from '../../../../core/services/leadsheet.service';
+import { LeadsheetUploadService } from '../../../../core/services/file-upload.service';
+import { FileViewerService } from '../../../../core/services/file-viewer.service';
+import { NotificationService } from '../../../../core/services/notification.service';
+import { CreateDraftLeadSheetRequest } from '../../../../core/models/leadsheet.models';
+import { Genre, DifficultyLevel } from '../../../../core/enums/leadsheet.enums';
+
+// Step tracking types
+type StepType = 'form' | 'upload' | 'complete';
+
+interface SubmissionState {
+  currentStep: StepType;
+  progress: number;
+  error?: string;
+}
+
+interface UploadedFiles {
+  pdf?: File;
+  audio?: File;
+}
+
+interface UploadProgress {
+  pdf: number | null;
+  audio: number | null;
+}
+
+interface UploadErrors {
+  pdf?: string;
+  audio?: string;
+}
+
+@Component({
+  selector: 'app-leadsheet-create',
+  standalone: true,
+  templateUrl: './leadsheet-create.component.html',
+  styleUrls: ['./leadsheet-create.component.css'],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule
+  ]
+})
+export class LeadsheetCreateComponent implements OnInit, OnDestroy {
+  private destroy$ = new Subject<void>();
+  private submissionStateSubject = new BehaviorSubject<SubmissionState>({
+    currentStep: 'form',
+    progress: 0
+  });
+
+  // Public observables
+  submissionState$ = this.submissionStateSubject.asObservable();
+
+  // Form setup
+  leadsheetForm: FormGroup;
+  
+  // Upload state
+  uploadedFiles: UploadedFiles = {};
+  uploadProgress: UploadProgress = { pdf: null, audio: null };
+  uploadErrors: UploadErrors = {};
+  isDragOver = false;
+  isCreating = false;
+  isUploading = false;
+  
+  // Success state
+  createdLeadsheet?: any;
+
+  // Enum options for dropdowns
+  genreOptions = [
+    { value: 'jazz', label: 'Jazz' },
+    { value: 'classical', label: 'Classical' },
+    { value: 'pop', label: 'Pop' },
+    { value: 'rock', label: 'Rock' },
+    { value: 'blues', label: 'Blues' },
+    { value: 'country', label: 'Country' },
+    { value: 'folk', label: 'Folk' },
+    { value: 'rnb', label: 'R&B' },
+    { value: 'gospel', label: 'Gospel' },
+    { value: 'latin', label: 'Latin' },
+    { value: 'funk', label: 'Funk' },
+    { value: 'fusion', label: 'Fusion' },
+    { value: 'swing', label: 'Swing' },
+    { value: 'bebop', label: 'Bebop' },
+    { value: 'bigband', label: 'Big Band' },
+    { value: 'contemporary', label: 'Contemporary' },
+    { value: 'traditional', label: 'Traditional' },
+    { value: 'other', label: 'Other' }
+  ];
+
+  difficultyOptions = [
+    { value: 'beginner', label: 'Beginner' },
+    { value: 'intermediate', label: 'Intermediate' },
+    { value: 'advanced', label: 'Advanced' },
+    { value: 'professional', label: 'Professional' }
+  ];
+
+  keySignatureOptions = [
+    'C Major', 'G Major', 'D Major', 'A Major', 'E Major', 'B Major', 'F# Major',
+    'C# Major', 'F Major', 'Bb Major', 'Eb Major', 'Ab Major', 'Db Major', 'Gb Major',
+    'Cb Major', 'A Minor', 'E Minor', 'B Minor', 'F# Minor', 'C# Minor', 'G# Minor',
+    'D# Minor', 'A# Minor', 'D Minor', 'G Minor', 'C Minor', 'F Minor', 'Bb Minor',
+    'Eb Minor', 'Ab Minor'
+  ];
+
+  constructor(
+    private fb: FormBuilder,
+    private router: Router,
+    private leadsheetService: LeadsheetService,
+    private uploadService: LeadsheetUploadService,
+    private fileViewerService: FileViewerService,
+    private notificationService: NotificationService
+  ) {
+    this.leadsheetForm = this.createForm();
+  }
+
+  ngOnInit(): void {
+    // Component initialization
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  private createForm(): FormGroup {
+    return this.fb.group({
+      title: ['', [Validators.required, Validators.minLength(1), Validators.maxLength(255)]],
+      composer: ['', [Validators.required, Validators.minLength(1), Validators.maxLength(255)]],
+      genre: ['', [Validators.required]],
+      keySignature: ['', [Validators.required]],
+      difficulty: ['', [Validators.required]],
+      tempo: [null, [Validators.min(40), Validators.max(300)]],
+      price: [null, [Validators.required, Validators.min(0), Validators.max(999.99)]],
+      description: ['', [Validators.maxLength(1000)]]
+    });
+  }
+
+  // Form validation helpers
+  isFieldInvalid(fieldName: string): boolean {
+    const field = this.leadsheetForm.get(fieldName);
+    return !!(field && field.invalid && (field.dirty || field.touched));
+  }
+
+  // Step management
+  getStepClasses(step: string): string {
+    const currentState = this.submissionStateSubject.value;
+    const stepOrder = ['form', 'upload', 'complete'];
+    const currentIndex = stepOrder.indexOf(currentState.currentStep);
+    const stepIndex = stepOrder.indexOf(step);
+    
+    if (stepIndex < currentIndex) {
+      return 'completed';
+    } else if (stepIndex === currentIndex) {
+      return 'active';
+    } else {
+      return 'inactive';
+    }
+  }
+
+  // Form submission
+  async onSubmit(): Promise<void> {
+    if (this.leadsheetForm.invalid || this.isCreating) {
+      this.leadsheetForm.markAllAsTouched();
+      return;
+    }
+
+    this.isCreating = true;
+    
+    try {
+      const formValue = this.leadsheetForm.value;
+      const createRequest: CreateDraftLeadSheetRequest = {
+        title: formValue.title,
+        composer: formValue.composer,
+        genre: formValue.genre,
+        keySignature: formValue.keySignature,
+        difficulty: formValue.difficulty,
+        tempo: formValue.tempo,
+        price: formValue.price,
+        description: formValue.description || undefined,
+        arranger: undefined,
+        timeSignature: '4/4',
+        tags: []
+      };
+
+      this.createdLeadsheet = await this.leadsheetService.createDraft(createRequest).toPromise();
+      
+      // Move to upload step
+      this.submissionStateSubject.next({
+        currentStep: 'upload',
+        progress: 33
+      });
+
+    } catch (error) {
+      console.error('Error creating leadsheet:', error);
+      this.submissionStateSubject.next({
+        currentStep: 'form',
+        progress: 0,
+        error: 'Failed to create leadsheet. Please try again.'
+      });
+    } finally {
+      this.isCreating = false;
+    }
+  }
+
+  // File handling
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver = true;
+  }
+
+  onDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver = false;
+  }
+
+  onDrop(event: DragEvent, fileType: 'pdf' | 'audio'): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver = false;
+
+    const files = event.dataTransfer?.files;
+    if (files && files.length > 0) {
+      this.handleFileSelection(files[0], fileType);
+    }
+  }
+
+  onFileSelected(event: Event, fileType: 'pdf' | 'audio'): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      this.handleFileSelection(input.files[0], fileType);
+    }
+  }
+
+  private handleFileSelection(file: File, fileType: 'pdf' | 'audio'): void {
+    // Clear previous errors
+    delete this.uploadErrors[fileType];
+
+    // Validate file
+    const validation = this.validateFile(file, fileType);
+    if (!validation.isValid) {
+      this.uploadErrors[fileType] = validation.error;
+      return;
+    }
+
+    // Store file
+    this.uploadedFiles[fileType] = file;
+  }
+
+  private validateFile(file: File, fileType: 'pdf' | 'audio'): { isValid: boolean; error?: string } {
+    if (fileType === 'pdf') {
+      if (!file.type.includes('pdf')) {
+        return { isValid: false, error: 'Please select a PDF file.' };
+      }
+      if (file.size > 10 * 1024 * 1024) { // 10MB
+        return { isValid: false, error: 'PDF file must be smaller than 10MB.' };
+      }
+    } else if (fileType === 'audio') {
+      if (!file.type.includes('audio')) {
+        return { isValid: false, error: 'Please select an audio file.' };
+      }
+      if (file.size > 50 * 1024 * 1024) { // 50MB
+        return { isValid: false, error: 'Audio file must be smaller than 50MB.' };
+      }
+    }
+
+    return { isValid: true };
+  }
+
+  removeFile(fileType: 'pdf' | 'audio'): void {
+    delete this.uploadedFiles[fileType];
+    delete this.uploadErrors[fileType];
+    this.uploadProgress[fileType] = null;
+  }
+
+  // File upload
+  async uploadFiles(): Promise<void> {
+    if (!this.uploadedFiles.pdf || !this.createdLeadsheet || this.isUploading) {
+      return;
+    }
+
+    this.isUploading = true;
+
+    try {
+      // Upload PDF file
+      if (this.uploadedFiles.pdf) {
+        await this.uploadFile(this.uploadedFiles.pdf, 'pdf', 'main');
+      }
+
+      // Upload audio file if present
+      if (this.uploadedFiles.audio) {
+        await this.uploadFile(this.uploadedFiles.audio, 'audio', 'audio');
+      }
+
+      // Refresh leadsheet data to get file IDs
+      await this.refreshLeadsheetData();
+
+      // Move to complete step
+      this.submissionStateSubject.next({
+        currentStep: 'complete',
+        progress: 100
+      });
+
+    } catch (error) {
+      console.error('Error uploading files:', error);
+      this.submissionStateSubject.next({
+        currentStep: 'upload',
+        progress: 33,
+        error: 'Failed to upload files. Please try again.'
+      });
+    } finally {
+      this.isUploading = false;
+    }
+  }
+
+  private async uploadFile(file: File, fileType: 'pdf' | 'audio', purpose: 'main' | 'audio'): Promise<void> {
+    if (!this.createdLeadsheet) {
+      throw new Error('No leadsheet created');
+    }
+
+    // Reset progress
+    this.uploadProgress[fileType] = 0;
+
+    try {
+      await this.uploadService.uploadLeadsheetFile(this.createdLeadsheet.id, file, purpose);
+
+      // Complete progress
+      this.uploadProgress[fileType] = 100;
+
+    } catch (error) {
+      this.uploadErrors[fileType] = `Failed to upload ${fileType} file`;
+      throw error;
+    }
+  }
+
+  /**
+   * Refresh leadsheet data after upload to get file IDs
+   */
+  private async refreshLeadsheetData(): Promise<void> {
+    if (!this.createdLeadsheet?.id) {
+      console.log('No leadsheet ID available for refresh');
+      return;
+    }
+
+    console.log('Refreshing leadsheet data for ID:', this.createdLeadsheet.id);
+
+    try {
+      const updatedLeadsheet = await this.leadsheetService.getLeadsheet(this.createdLeadsheet.id).toPromise();
+      
+      console.log('Retrieved updated leadsheet:', {
+        id: updatedLeadsheet?.id,
+        mainFileId: updatedLeadsheet?.mainFileId,
+        audioPreviewFileId: updatedLeadsheet?.audioPreviewFileId,
+        hasConfirmedFiles: updatedLeadsheet?.hasConfirmedFiles,
+        status: updatedLeadsheet?.status
+      });
+      
+      if (updatedLeadsheet) {
+        // Update the created leadsheet with the latest data including file IDs
+        this.createdLeadsheet = {
+          ...this.createdLeadsheet,
+          mainFileId: updatedLeadsheet.mainFileId,
+          audioPreviewFileId: updatedLeadsheet.audioPreviewFileId,
+          hasConfirmedFiles: updatedLeadsheet.hasConfirmedFiles,
+          status: updatedLeadsheet.status
+        };
+        
+        console.log('Updated createdLeadsheet with:', {
+          mainFileId: this.createdLeadsheet.mainFileId,
+          hasConfirmedFiles: this.createdLeadsheet.hasConfirmedFiles,
+          status: this.createdLeadsheet.status
+        });
+      } else {
+        console.log('No updated leadsheet data received');
+      }
+    } catch (error) {
+      console.error('Error refreshing leadsheet data:', error);
+      // Don't throw error here as the upload was successful
+    }
+  }
+
+  // Navigation
+  goBackToForm(): void {
+    this.submissionStateSubject.next({
+      currentStep: 'form',
+      progress: 0
+    });
+  }
+
+  cancel(): void {
+    this.router.navigate(['/leadsheets']);
+  }
+
+  createAnother(): void {
+    // Reset component state
+    this.leadsheetForm.reset();
+    this.uploadedFiles = {};
+    this.uploadProgress = { pdf: null, audio: null };
+    this.uploadErrors = {};
+    this.createdLeadsheet = undefined;
+    
+    this.submissionStateSubject.next({
+      currentStep: 'form',
+      progress: 0
+    });
+  }
+
+  async viewLeadsheet(): Promise<void> {
+    if (!this.createdLeadsheet?.id) {
+      this.notificationService.showError('No leadsheet available to view');
+      return;
+    }
+
+    console.log('viewLeadsheet called with:', {
+      leadsheetId: this.createdLeadsheet.id,
+      mainFileId: this.createdLeadsheet.mainFileId,
+      hasConfirmedFiles: this.createdLeadsheet.hasConfirmedFiles,
+      status: this.createdLeadsheet.status
+    });
+
+    try {
+      // Always refresh data first to ensure we have latest file info
+      await this.refreshLeadsheetData();
+      
+      console.log('After refresh:', {
+        mainFileId: this.createdLeadsheet.mainFileId,
+        hasConfirmedFiles: this.createdLeadsheet.hasConfirmedFiles,
+        status: this.createdLeadsheet.status
+      });
+      
+      // Check if we have a main PDF file to view
+      if (this.createdLeadsheet.mainFileId) {
+        console.log('Attempting to view PDF file:', this.createdLeadsheet.mainFileId);
+        await this.viewMainFile();
+      } else {
+        console.log('No mainFileId found, navigating to detail page instead');
+        // If no main file, navigate to the leadsheet detail page
+        this.router.navigate(['/leadsheets', this.createdLeadsheet.id]);
+      }
+    } catch (error) {
+      console.error('Error viewing leadsheet:', error);
+      this.notificationService.showError('Failed to open leadsheet viewer. Navigating to detail page instead.');
+      
+      // Fallback to navigation
+      this.router.navigate(['/leadsheets', this.createdLeadsheet.id]);
+    }
+  }
+
+  /**
+   * View the main PDF file in a new window
+   */
+  private async viewMainFile(): Promise<void> {
+    if (!this.createdLeadsheet?.mainFileId) {
+      throw new Error('No main file available');
+    }
+
+    console.log('Opening PDF viewer for file:', this.createdLeadsheet.mainFileId);
+
+    try {
+      const fileName = `${this.createdLeadsheet.title} - ${this.createdLeadsheet.composer}.pdf`;
+      
+      const newWindow = await this.fileViewerService.viewPdf(
+        this.createdLeadsheet.mainFileId,
+        fileName,
+        {
+          windowName: `leadsheet_${this.createdLeadsheet.id}`,
+          fallbackToDownload: true
+        }
+      );
+      
+      if (newWindow) {
+        console.log('PDF viewer window opened successfully');
+        this.notificationService.showSuccess('Opening PDF viewer in a new window');
+      } else {
+        console.log('PDF viewer window was blocked or failed to open, but download might have started');
+        this.notificationService.showSuccess('PDF download started (popup may have been blocked)');
+      }
+    } catch (error) {
+      console.error('Error opening PDF viewer:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Download the main PDF file
+   */
+  async downloadLeadsheet(): Promise<void> {
+    if (!this.createdLeadsheet?.mainFileId) {
+      this.notificationService.showError('No main file available for download');
+      return;
+    }
+
+    try {
+      const fileName = `${this.createdLeadsheet.title} - ${this.createdLeadsheet.composer}.pdf`;
+      
+      await this.fileViewerService.downloadFile(
+        this.createdLeadsheet.mainFileId,
+        fileName
+      );
+      
+      this.notificationService.showSuccess('Download started');
+    } catch (error) {
+      console.error('Error downloading file:', error);
+      this.notificationService.showError('Failed to download file. Please try again.');
+    }
+  }
+
+
+  // Utility methods
+  formatFileSize(bytes: number): string {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  }
+}

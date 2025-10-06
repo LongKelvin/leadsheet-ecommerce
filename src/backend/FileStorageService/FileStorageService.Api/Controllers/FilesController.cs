@@ -6,7 +6,6 @@ using FileStorageService.Application.Features.Files.Download;
 using FileStorageService.Application.Features.Files.GenerateUploadUrl;
 using FileStorageService.Application.Features.Files.Share;
 using FileStorageService.Application.Features.Files.Upload;
-using FileStorageService.Application.Interfaces;
 using FileStorageService.Domain.Interfaces;
 using FileStorageService.Domain.ValueObjects;
 
@@ -19,7 +18,7 @@ namespace FileStorageService.Api.Controllers
     [ApiController]
     [Route("api/files")]
     public class FilesController(
-        IMediator mediator, 
+        IMediator mediator,
         Services.IUserContextService userContextService,
         IMetadataRepository metadataRepository,
         IFileStorageService fileStorageService) : ControllerBase
@@ -31,8 +30,7 @@ namespace FileStorageService.Api.Controllers
 
         private Guid GetUserIdFromClaims()
         {
-            return new Guid("01982c52-1b5b-7640-b2a3-bc85df45e9ff");
-            //return _userContextService.GetUserId();
+            return _userContextService.GetUserId();
         }
 
         private string GetAuthTokenFromHeader()
@@ -44,7 +42,7 @@ namespace FileStorageService.Api.Controllers
         /// <summary>Download a file directly (streams file content) - requires authentication</summary>
         [HttpGet("{id}")]
         [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
-        public async Task<IActionResult> Download(Guid id, [FromHeader(Name = "Authorization")] string authorization)
+        public async Task<IActionResult> Download(Guid id, [FromHeader(Name = "Authorization")] string? authorization = null)
         {
             var query = new DownloadFileStreamQuery
             {
@@ -78,7 +76,7 @@ namespace FileStorageService.Api.Controllers
 
             // Get file stream from storage without authentication
             var stream = await _fileStorageService.DownloadFileAsync(objectKey, CancellationToken.None);
-            
+
             return File(stream, metadataEntity.ContentType, metadataEntity.Name);
         }
 
@@ -119,13 +117,13 @@ namespace FileStorageService.Api.Controllers
         {
             if (string.IsNullOrEmpty(request.FileName))
                 return BadRequest("FileName is required.");
-                
+
             if (string.IsNullOrEmpty(request.ContentType))
                 return BadRequest("ContentType is required.");
-                
+
             if (string.IsNullOrEmpty(request.EntityType))
                 return BadRequest("EntityType is required.");
-                
+
             if (request.EntityId == Guid.Empty)
                 return BadRequest("EntityId is required.");
 
@@ -155,7 +153,7 @@ namespace FileStorageService.Api.Controllers
         {
             if (request.LeadSheetId == Guid.Empty)
                 return BadRequest("LeadSheetId is required.");
-                
+
             if (string.IsNullOrEmpty(request.FileType))
                 return BadRequest("FileType is required.");
 
@@ -165,7 +163,7 @@ namespace FileStorageService.Api.Controllers
 
             // Set defaults based on file type
             var (defaultFileName, defaultContentType, maxFileSize) = GetLeadSheetFileDefaults(request.FileType);
-            
+
             var fileName = request.FileName ?? defaultFileName;
             var contentType = request.ContentType ?? defaultContentType;
 
@@ -183,7 +181,7 @@ namespace FileStorageService.Api.Controllers
             };
 
             var result = await _mediator.Send(command);
-            
+
             // Return LeadSheet-specific response with enhanced guidance
             var response = new LeadSheetPresignResponse
             {
@@ -197,7 +195,7 @@ namespace FileStorageService.Api.Controllers
                 Instructions = "1. PUT file to uploadUrl, 2. Call /api/files/confirm-upload with fileId, 3. LeadSheet will auto-transition from Draft to Ready status",
                 ConfirmUploadUrl = "/api/files/confirm-upload"
             };
-            
+
             return Ok(response);
         }
 
@@ -299,7 +297,7 @@ namespace FileStorageService.Api.Controllers
         /// <summary>Get a secure download URL for a file</summary>
         [HttpGet("{id}/url")]
         [ProducesResponseType(typeof(SecureUrlResponse), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetSecureUrl(Guid id, [FromHeader(Name = "Authorization")] string authorization)
+        public async Task<IActionResult> GetSecureUrl(Guid id, [FromHeader(Name = "Authorization")] string? authorization = null)
         {
             var query = new DownloadFileQuery
             {

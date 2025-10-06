@@ -44,9 +44,9 @@ public static class StorageServiceExtensions
         }
 
         // Get actual values from environment variables
-        //var endpoint = Environment.GetEnvironmentVariable(endpointKey);
+        var endpoint = Environment.GetEnvironmentVariable(endpointKey);
 
-        var endpoint = endpointKey; // Directly use the value from config for endpoint
+       
 
         var accessKey = Environment.GetEnvironmentVariable(accessKeyEnvKey);
         var secretKey = Environment.GetEnvironmentVariable(secretKeyEnvKey);
@@ -71,11 +71,27 @@ public static class StorageServiceExtensions
 
     private static IMinioClient CreateMinioClient(IConfiguration config, StorageConfiguration storageConfig)
     {
-        var minioUri = new Uri(storageConfig.Endpoint);
         var isHttps = storageConfig.Endpoint.StartsWith("https", StringComparison.OrdinalIgnoreCase);
 
+        // Parse the endpoint
+        var minioUri = new Uri(
+            isHttps ? storageConfig.Endpoint :
+            storageConfig.Endpoint.StartsWith("http://") ? storageConfig.Endpoint :
+            $"http://{storageConfig.Endpoint}"
+        );
+
+        // Get port: use explicit port from URI, or default based on protocol
+        var port = minioUri.Port > 0 ? minioUri.Port : (isHttps ? 443 : 9000);
+
+        // Debug logging
+        Console.WriteLine($"[MINIO CONFIG] Endpoint: {storageConfig.Endpoint}");
+        Console.WriteLine($"[MINIO CONFIG] Host: {minioUri.Host}");
+        Console.WriteLine($"[MINIO CONFIG] Port: {port}");
+        Console.WriteLine($"[MINIO CONFIG] SSL: {isHttps}");
+        Console.WriteLine($"[MINIO CONFIG] AccessKey: {storageConfig.AccessKey}");
+
         return new MinioClient()
-            .WithEndpoint(minioUri.Host, minioUri.Port)
+            .WithEndpoint(minioUri.Host, port)
             .WithCredentials(storageConfig.AccessKey, storageConfig.SecretKey)
             .WithSSL(isHttps)
             .Build();

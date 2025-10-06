@@ -1,0 +1,358 @@
+.leadsheet-list-container {
+  padding: 2rem 0;
+}
+
+/* Header Section */
+.list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 2rem;
+  gap: 1rem;
+}
+
+.search-filters {
+  flex: 1;
+  max-width: 500px;
+}
+
+.search-form {
+  display: flex;
+  gap: 1rem;
+}
+
+.search-field,
+.filter-field {
+  flex: 1;
+}
+
+.search-input,
+.status-filter {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--theme-border-color-input);
+  border-radius: 8px;
+  background-color: var(--theme-bg-input);
+  color: var(--theme-text-primary);
+  font-size: 0.875rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.search-input:focus,
+.status-filter:focus {
+  outline: none;
+  border-color: var(--theme-accent-primary);
+  box-shadow: 0 0 0 3px rgba(var(--theme-accent-primary-rgb), 0.1);
+}
+
+.create-btn {
+  background-color: var(--theme-accent-primary);
+  white-space: nowrap;
+  padding: 0.75rem 1.5rem;
+}
+
+.create-btn:hover {
+  background-color: var(--theme-accent-hover);
+}
+
+/* Loading State */
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+}
+
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--theme-border-color);
+  border-top: 3px solid var(--theme-accent-primary);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 1rem;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.loading-text {
+  color: var(--theme-text-secondary);
+  font-size: 1rem;
+}
+
+/* LeadSheets Grid */
+.leadsheets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 1.5rem;
+}
+
+.leadsheet-card {
+  background-color: var(--theme-bg-card);
+  border: 1px solid var(--theme-border-color);
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: var(--theme-shadow-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.leadsheet-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--theme-shadow-lg);
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+
+.leadsheet-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--theme-text-primary);
+  margin: 0;
+  flex: 1;
+  margin-right: 1rem;
+}
+
+/* Status Badge */
+.status-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-draft {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.status-ready {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.status-published {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+}
+
+.status-icon {
+  font-size: 0.875rem;
+  display: flex;
+  align-items: center;
+}
+
+.status-svg-icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+}
+
+/* Card Content */
+.card-content {
+  margin-bottom: 1.5rem;
+}
+
+.card-content p {
+  margin: 0.5rem 0;
+  font-size: 0.875rem;
+  color: var(--theme-text-secondary);
+}
+
+.text-success {
+  color: var(--theme-accent-success);
+  font-weight: 600;
+}
+
+.text-warning {
+  color: #f59e0b;
+  font-weight: 600;
+}
+
+.dates {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--theme-border-color);
+}
+
+/* Card Actions */
+.card-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.card-actions .btn {
+  flex: 1;
+  min-width: 60px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.btn-secondary {
+  background-color: var(--theme-bg-secondary);
+  color: var(--theme-text-primary);
+  border: 1px solid var(--theme-border-color);
+}
+
+.btn-secondary:hover {
+  background-color: var(--theme-bg-tertiary);
+  border-color: var(--theme-accent-primary);
+}
+
+.btn-icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+  flex-shrink: 0;
+}
+
+.btn-primary {
+  background-color: var(--theme-accent-primary);
+  color: white;
+  border: 1px solid var(--theme-accent-primary);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--theme-accent-hover);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+
+.view-pdf-btn {
+  position: relative;
+  min-width: 100px;
+  max-width: 120px;
+}
+
+.view-pdf-btn mat-icon {
+  font-size: 1rem;
+  height: 1rem;
+  width: 1rem;
+}
+
+.inline-spinner {
+  display: inline-block;
+}
+
+.inline-spinner ::ng-deep circle {
+  stroke: currentColor;
+}
+
+.btn-success {
+  background-color: var(--theme-accent-success);
+  color: white;
+}
+
+.btn-success:hover {
+  background-color: #16a34a;
+}
+
+.btn-danger {
+  background-color: var(--theme-accent-danger);
+  color: white;
+}
+
+.btn-danger:hover {
+  background-color: var(--theme-accent-danger-hover);
+}
+
+/* Empty State */
+.empty-state {
+  text-align: center;
+  padding: 4rem 2rem;
+}
+
+.empty-icon {
+  font-size: 4rem;
+  margin-bottom: 1rem;
+}
+
+.empty-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--theme-text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.empty-message {
+  font-size: 1rem;
+  color: var(--theme-text-secondary);
+  margin-bottom: 2rem;
+  max-width: 400px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .leadsheet-list-container {
+    padding: 1rem 0;
+  }
+  
+  .list-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+  
+  .search-form {
+    flex-direction: column;
+  }
+  
+  .leadsheets-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  
+  .leadsheet-card {
+    padding: 1rem;
+  }
+  
+  .card-header {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  
+  .leadsheet-title {
+    margin-right: 0;
+  }
+  
+  .card-actions {
+    justify-content: center;
+  }
+  
+  .card-actions .btn {
+    flex: 0 1 auto;
+    min-width: 100px;
+  }
+}

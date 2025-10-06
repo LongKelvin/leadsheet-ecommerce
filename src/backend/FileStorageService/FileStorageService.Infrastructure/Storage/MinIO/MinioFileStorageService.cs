@@ -21,20 +21,20 @@ public class MinioFileStorageService : IFileStorageService
     {
         _minioClient = minioClient;
         _logger = logger;
-        
+
         // Use the double-indirection pattern: get env key from config, then get actual value from environment
         var bucketEnvKey = config["Storage:Bucket"];
         if (string.IsNullOrEmpty(bucketEnvKey))
         {
             throw new InvalidOperationException("Storage:Bucket configuration key is missing in appsettings.json");
         }
-        
+
         _bucketName = Environment.GetEnvironmentVariable(bucketEnvKey)!;
         if (string.IsNullOrEmpty(_bucketName))
         {
             throw new InvalidOperationException($"Environment variable '{bucketEnvKey}' is not set or is empty. Please ensure the {bucketEnvKey} environment variable contains the bucket name.");
         }
-        
+
         _logger.LogInformation("MinIO bucket name resolved: {BucketName} from environment variable {EnvKey}", _bucketName, bucketEnvKey);
 
         EnsureBucketExistsAsync().GetAwaiter().GetResult(); // or move to startup
@@ -148,14 +148,26 @@ public class MinioFileStorageService : IFileStorageService
 
     private async Task EnsureBucketExistsAsync()
     {
-        bool found = await _minioClient.BucketExistsAsync(
-            new BucketExistsArgs().WithBucket(_bucketName));
-
-        if (!found)
+        try
         {
-            await _minioClient.MakeBucketAsync(
-                new MakeBucketArgs().WithBucket(_bucketName));
+            bool found = await _minioClient.BucketExistsAsync(
+           new BucketExistsArgs().WithBucket(_bucketName));
+
+            if (!found)
+            {
+                await _minioClient.MakeBucketAsync(
+                    new MakeBucketArgs().WithBucket(_bucketName));
+            }
         }
+
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, ex.Message);
+            await _minioClient.MakeBucketAsync(
+                    new MakeBucketArgs().WithBucket(_bucketName));
+        }
+
+
     }
 
     public async Task<bool> FileExistsAsync(ObjectKey objectKey, CancellationToken cancellationToken = default)

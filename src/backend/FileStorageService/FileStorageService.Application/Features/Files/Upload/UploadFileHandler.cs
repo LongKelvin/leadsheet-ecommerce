@@ -56,13 +56,14 @@ public class UploadFileHandler(
         // Publish domain event with business context
         await _eventPublisher.PublishAsync(
             new FileUploadedEvent(
-                fileId, 
-                objectKey.Value, 
-                request.UserId, 
+                fileId,
+                objectKey.Value,
+                request.UserId,
                 DateTime.UtcNow,
                 request.Purpose ?? "general",
                 entityType,
-                entityId),
+                entityId,
+                request.File.Size),
             cancellationToken);
 
         // Return response with new properties
@@ -76,7 +77,8 @@ public class UploadFileHandler(
             Size = request.File.Size,
             CreatedAt = DateTime.UtcNow,
             Purpose = request.Purpose ?? "general",
-            IsPublic = DetermineIfPublic(request.Purpose)
+            IsPublic = DetermineIfPublic(request.Purpose),
+            Url = GenerateAccessUrl(fileId, request.Purpose)
         };
     }
 
@@ -151,8 +153,22 @@ public class UploadFileHandler(
             "demo-audio" => true,
             "preview-image" => true,
             "preview-pdf" => true,
+            "avatar" => true,  // Add avatar as public
             _ => false
         };
+    }
+
+    private static string? GenerateAccessUrl(Guid fileId, string? purpose)
+    {
+        // For avatar files, generate public URL. For other files, return null (secure URL should be requested separately)
+        if (purpose?.ToLowerInvariant() == "avatar")
+        {
+            // Use environment variable for API Gateway URL, fallback to localhost for development
+            var baseUrl = Environment.GetEnvironmentVariable("APIGATEWAY_SERVICE_URL") ?? "http://localhost:5041";
+            return $"{baseUrl}/api/files/public/{fileId}";
+        }
+        
+        return null;
     }
 
     private static Domain.Entities.FileMetadata CreateFileMetadata(UploadFileCommand request, Guid fileId, string objectKey)

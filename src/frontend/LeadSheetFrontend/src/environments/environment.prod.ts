@@ -16,6 +16,6 @@ export const environment = {
   oauth: {
     clientId: 'lead-sheet-client',
     redirectUri: 'https://app.leadsheet.com/auth/callback',
-    scope: 'openid profile userservice_api',
+    scope: 'openid profile userservice_api files_api',
   },
 };

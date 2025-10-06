@@ -1,6 +1,7 @@
 using LeadService.Application.DTOs;
 using LeadService.Application.Interfaces;
 using LeadService.Domain.Entities;
+using LeadService.Domain.Exceptions;
 using LeadService.Domain.Interfaces;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -43,7 +44,7 @@ public class CreateDraftLeadSheetHandler : IRequestHandler<CreateDraftLeadSheetC
                 musicalKey = await _musicalKeyService.GetByKeySignatureAsync("C Major", cancellationToken);
             }
 
-            var musicalKeyId = musicalKey?.Id ?? Guid.NewGuid(); // Fallback if still null
+            var musicalKeyId = musicalKey?.Id ?? throw new DomainException("Unable to resolve musical key. Please ensure musical keys are properly seeded in the database.");
             
             // Create LeadSheet entity in Draft status
             // No file operations - eliminates concurrency issues
@@ -64,7 +65,7 @@ public class CreateDraftLeadSheetHandler : IRequestHandler<CreateDraftLeadSheetC
                 !string.IsNullOrWhiteSpace(request.Form))
             {
                 leadSheet.UpdateMusicalProperties(
-                    musicalKeyId: Guid.Empty, // Will be resolved later if needed
+                    musicalKeyId: musicalKeyId, // Use the resolved key ID
                     difficulty: request.Difficulty,
                     tempo: request.Tempo,
                     timeSignature: request.TimeSignature,

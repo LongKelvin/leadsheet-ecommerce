@@ -5,7 +5,9 @@ using FileStorageService.Domain.Events;
 using FileStorageService.Domain.Exceptions;
 using FileStorageService.Domain.Interfaces;
 using FileStorageService.Domain.ValueObjects;
+
 using MediatR;
+
 using Microsoft.Extensions.Logging;
 
 namespace FileStorageService.Application.Features.Files.ConfirmUpload;
@@ -61,13 +63,14 @@ public class ConfirmUploadHandler(
 
         // Create domain event for internal processing
         var domainEvent = new FileUploadedEvent(
-            metadata.FileId, 
-            metadata.Path, 
-            metadata.OwnerId, 
+            metadata.FileId,
+            metadata.Path,
+            metadata.OwnerId,
             DateTime.UtcNow,
             purpose,
             entityType,
-            entityId);
+            entityId,
+            metadata.Size);
 
         // Publish domain event (for internal domain handlers)
         await _eventPublisher.PublishAsync(domainEvent, cancellationToken);
@@ -82,14 +85,14 @@ public class ConfirmUploadHandler(
         try
         {
             await _eventPublisher.PublishAsync(integrationEvent, cancellationToken);
-            
+
             _logger.LogInformation(
                 "Published FileUploadedIntegrationEvent to RabbitMQ: FileId={FileId}, EntityType={EntityType}, EntityId={EntityId}, Purpose={Purpose}",
                 integrationEvent.FileId, integrationEvent.EntityType, integrationEvent.EntityId, integrationEvent.Purpose);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, 
+            _logger.LogError(ex,
                 "Failed to publish FileUploadedIntegrationEvent to RabbitMQ for FileId={FileId}. Domain processing continues.",
                 metadata.FileId);
             // Don't throw - domain operation succeeded, messaging is supplementary
@@ -139,8 +142,8 @@ public class ConfirmUploadHandler(
 
     private static bool DetermineIfPublic(string objectKeyPath)
     {
-        return objectKeyPath.Contains("/avatar/") || 
-               objectKeyPath.Contains("/image/") || 
+        return objectKeyPath.Contains("/avatar/") ||
+               objectKeyPath.Contains("/image/") ||
                objectKeyPath.Contains("/demo-audio/") ||
                objectKeyPath.Contains("/preview-");
     }
