@@ -19,4 +19,5 @@ public class GenerateUploadUrlCommand : IRequest<GenerateUploadUrlResponseDto>
     public string? Metadata { get; set; }
     public string AuthToken { get; set; } = string.Empty;
     public List<string>? UserRoles { get; set; } = new();
+    public string? ReplaceFileId { get; set; } // ID of file to replace
 }

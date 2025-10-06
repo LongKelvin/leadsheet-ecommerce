@@ -55,5 +55,11 @@ namespace FileStorageService.Api.Models
         /// </summary>
         [JsonPropertyName("metadata")]
         public string? Metadata { get; set; }
+
+        /// <summary>
+        /// Optional ID of an existing file to replace. When provided, the old file will be deleted after successful upload.
+        /// </summary>
+        [JsonPropertyName("replaceFileId")]
+        public string? ReplaceFileId { get; set; }
     }
 }

@@ -1,9 +1,11 @@
 using FileStorageService.Api.Models;
 using FileStorageService.Application.DTOs;
 using FileStorageService.Application.Features.Files.ConfirmUpload;
+using FileStorageService.Application.Features.Files.ConfirmReplacement;
 using FileStorageService.Application.Features.Files.Delete;
 using FileStorageService.Application.Features.Files.Download;
 using FileStorageService.Application.Features.Files.GenerateUploadUrl;
+using FileStorageService.Application.Features.Files.ReplaceFile;
 using FileStorageService.Application.Features.Files.Share;
 using FileStorageService.Application.Features.Files.Upload;
 using FileStorageService.Domain.Interfaces;
@@ -137,6 +139,7 @@ namespace FileStorageService.Api.Controllers
                 UserId = GetUserIdFromClaims(),
                 FileSize = request.FileSize,
                 Metadata = request.Metadata,
+                ReplaceFileId = request.ReplaceFileId,
                 AuthToken = string.IsNullOrEmpty(authorization) ? GetAuthTokenFromHeader() : authorization.Replace("Bearer ", "")
             };
 
@@ -294,7 +297,7 @@ namespace FileStorageService.Api.Controllers
             return Ok(result);
         }
 
-        /// <summary>Get a secure download URL for a file</summary>
+        /// <summary>Get secure download URL for a file</summary>
         [HttpGet("{id}/url")]
         [ProducesResponseType(typeof(SecureUrlResponse), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetSecureUrl(Guid id, [FromHeader(Name = "Authorization")] string? authorization = null)
@@ -313,6 +316,93 @@ namespace FileStorageService.Api.Controllers
                 Url = result.Url,
                 ExpiresAt = DateTime.UtcNow.AddMinutes(10)
             });
+        }
+
+        /// <summary>Replace an existing file with a new one - generates presigned URL for new file upload</summary>
+        [HttpPost("replace")]
+        [ProducesResponseType(typeof(ReplaceFileResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> ReplaceFile([FromBody] ReplaceFileRequest request, [FromHeader(Name = "Authorization")] string authorization)
+        {
+            if (string.IsNullOrEmpty(request.ExistingFileId))
+                return BadRequest("ExistingFileId is required.");
+
+            if (string.IsNullOrEmpty(request.NewFileName))
+                return BadRequest("NewFileName is required.");
+
+            if (string.IsNullOrEmpty(request.ContentType))
+                return BadRequest("ContentType is required.");
+
+            if (request.FileSize <= 0)
+                return BadRequest("FileSize must be greater than 0.");
+
+            var command = new ReplaceFileCommand
+            {
+                ExistingFileId = request.ExistingFileId,
+                NewFileName = request.NewFileName,
+                ContentType = request.ContentType,
+                FileSize = request.FileSize,
+                UserId = GetUserIdFromClaims(),
+                Metadata = request.Metadata,
+                AuthToken = string.IsNullOrEmpty(authorization) ? GetAuthTokenFromHeader() : authorization.Replace("Bearer ", "")
+            };
+
+            try
+            {
+                var result = await _mediator.Send(command);
+                return Ok(ReplaceFileResponse.FromDto(result));
+            }
+            catch (FileNotFoundException)
+            {
+                return NotFound("The specified file was not found.");
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Forbid("You don't have permission to replace this file.");
+            }
+        }
+
+        /// <summary>Confirm file replacement after upload completion</summary>
+        [HttpPost("replace/confirm")]
+        [ProducesResponseType(typeof(ConfirmReplacementResponseDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> ConfirmFileReplacement([FromBody] ConfirmReplacementRequest request)
+        {
+            if (string.IsNullOrEmpty(request.NewFileId))
+                return BadRequest("NewFileId is required.");
+
+            if (!Guid.TryParse(request.NewFileId, out var newFileId))
+                return BadRequest("Invalid NewFileId format.");
+
+            var command = new ConfirmReplacementCommand
+            {
+                NewFileId = newFileId,
+                UserId = GetUserIdFromClaims(),
+                AuthToken = GetAuthTokenFromHeader(),
+                Metadata = request.Metadata
+            };
+
+            try
+            {
+                var result = await _mediator.Send(command);
+                return Ok(result);
+            }
+            catch (FileNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Forbid(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
     }
 }
