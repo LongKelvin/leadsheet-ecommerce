@@ -3,6 +3,7 @@ import { RouterModule, Routes } from '@angular/router';
 import { LeadsheetWorkspaceComponent } from './components/leadsheet-workspace/leadsheet-workspace.component';
 import { LeadsheetListComponent } from './components/leadsheet-list/leadsheet-list.component';
 import { LeadsheetCreateComponent } from './components/leadsheet-create/leadsheet-create.component';
+import { LeadsheetEditComponent } from './components/leadsheet-edit/leadsheet-edit.component';
 import { LeadsheetDetailComponent } from './components/leadsheet-detail/leadsheet-detail.component';
 
 const routes: Routes = [
@@ -12,6 +13,7 @@ const routes: Routes = [
     children: [
       { path: '', component: LeadsheetListComponent },
       { path: 'create', component: LeadsheetCreateComponent },
+      { path: 'edit/:id', component: LeadsheetEditComponent },
       { path: 'list', redirectTo: '', pathMatch: 'full' },
       { path: ':id', component: LeadsheetDetailComponent } // Add route for individual leadsheet viewing
     ]

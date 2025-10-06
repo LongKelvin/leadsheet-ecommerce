@@ -285,7 +285,7 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
   }
 
   onEdit(leadsheet: LeadSheetDto): void {
-    this.router.navigate(['/leadsheets', leadsheet.id, 'edit']);
+    this.router.navigate(['/leadsheets/edit', leadsheet.id]);
   }
 
   onPublish(leadsheet: LeadSheetDto): void {

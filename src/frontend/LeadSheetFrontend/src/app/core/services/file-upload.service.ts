@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, throwError, BehaviorSubject, of } from 'rxjs';
-import { catchError, map, finalize } from 'rxjs/operators';
+import { catchError, map, finalize, switchMap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { FileUploadResult, PresignedUploadResponse } from '../models/leadsheet.models';
 import { Genre } from '../enums/leadsheet.enums';
@@ -326,7 +326,73 @@ export class LeadsheetUploadService {
   }
 
   /**
-   * Get maximum file size for file type
+   * Replace an existing leadsheet file with a new one
+   * This will upload the new file and update the leadsheet reference
+   */
+  replaceLeadsheetFile(leadsheetId: string, file: File, existingFileId: string): Observable<FileUploadResult> {
+    console.log('Starting file replacement for leadsheet:', leadsheetId, 'existing file:', existingFileId);
+    
+    // Step 1: Generate presigned URL for file replacement using dedicated endpoint
+    const replaceRequest = {
+      existingFileId: existingFileId,
+      newFileName: file.name,
+      contentType: file.type,
+      fileSize: file.size,
+      metadata: {
+        leadsheetId: leadsheetId,
+        purpose: 'main'
+      }
+    };
+
+    return this.http.post<PresignedUploadResponse>(`${this.fileStorageUrl}/replace`, replaceRequest)
+      .pipe(
+        switchMap((response: PresignedUploadResponse) => {
+          console.log('Got presigned URL for file replacement:', response);
+          
+          // Step 2: Upload the new file to the presigned URL
+          return this.uploadToPresignedUrl(response.uploadUrl, file).pipe(
+            switchMap(() => {
+              // Step 3: Confirm the replacement to complete the workflow
+              const confirmRequest = {
+                newFileId: response.fileId,
+                metadata: {
+                  leadsheetId: leadsheetId,
+                  confirmedAt: new Date().toISOString()
+                }
+              };
+              
+              return this.http.post(`${this.fileStorageUrl}/replace/confirm`, confirmRequest).pipe(
+                map(() => ({
+                  fileId: response.fileId,
+                  objectKey: response.objectKey,
+                  fileName: file.name,
+                  contentType: file.type,
+                  size: file.size,
+                  downloadUrl: `/api/files/${response.fileId}`, // Construct download URL
+                  uploadedAt: new Date()
+                }))
+              );
+            })
+          );
+        }),
+        catchError(this.handleError)
+      );
+  }
+
+  /**
+   * Upload file to a presigned URL
+   */
+  private uploadToPresignedUrl(presignedUrl: string, file: File): Observable<any> {
+    // Create a simple PUT request to upload to the presigned URL
+    return this.http.put(presignedUrl, file, {
+      headers: {
+        'Content-Type': file.type
+      }
+    });
+  }
+
+  /**
+   * Get max file size for file type
    */
   getMaxFileSize(fileType: 'main' | 'audio' | 'thumbnail'): number {
     return this.fileConfigs[fileType]?.maxFileSize || 0;

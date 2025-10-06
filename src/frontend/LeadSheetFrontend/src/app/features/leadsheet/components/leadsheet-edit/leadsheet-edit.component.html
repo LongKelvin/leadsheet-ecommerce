@@ -1,0 +1,544 @@
+<div class="container">
+  <!-- Loading State -->
+  @if (isLoading) {
+    <div class="loading-container">
+      <div class="loading-spinner"></div>
+      <p class="loading-text">Loading leadsheet...</p>
+    </div>
+  } @else {
+    <!-- Progress Indicator -->
+    <div class="progress-container">
+      <div class="progress-bar" 
+           aria-label="Edit Progress" 
+           role="progressbar" 
+           [attr.aria-valuenow]="(submissionState$ | async)?.progress || 0" 
+           aria-valuemin="0" 
+           aria-valuemax="100">
+        
+        <div class="step-container">
+          <!-- Step 1: Form -->
+          <div class="step" [ngClass]="getStepClasses('form')">
+            <div class="step-indicator">
+              <div class="step-number">1</div>
+            </div>
+            <div class="step-label">Edit Details</div>
+          </div>
+          
+          <!-- Connector 1 -->
+          <div class="step-connector"></div>
+          
+          <!-- Step 2: Upload -->
+          <div class="step" [ngClass]="getStepClasses('upload')">
+            <div class="step-indicator">
+              <div class="step-number">2</div>
+            </div>
+            <div class="step-label">Update Files</div>
+          </div>
+          
+          <!-- Connector 2 -->
+          <div class="step-connector"></div>
+          
+          <!-- Step 3: Complete -->
+          <div class="step" [ngClass]="getStepClasses('complete')">
+            <div class="step-indicator">
+              <div class="step-number">3</div>
+            </div>
+            <div class="step-label">Complete</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error State -->
+    @if ((submissionState$ | async)?.error) {
+      <div class="error-container" role="alert">
+        <div class="error-icon">
+          <svg class="error-svg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                  d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"></path>
+          </svg>
+        </div>
+        <div class="error-content">
+          <h3 class="error-title">Error</h3>
+          <p class="error-message">{{ (submissionState$ | async)?.error }}</p>
+        </div>
+      </div>
+    }
+
+    <!-- Main Content -->
+    <div class="content">
+      @switch ((submissionState$ | async)?.currentStep) {
+        
+        <!-- Form Step -->
+        @case ('form') {
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Edit Leadsheet</h2>
+              <p class="card-description">Modify the details for "{{ originalLeadsheet?.title }}"</p>
+            </div>
+            
+            <form [formGroup]="leadsheetForm" (ngSubmit)="onSubmit()" class="form">
+              <!-- Title -->
+              <div class="form-group">
+                <label for="title" class="form-label required">Title</label>
+                <input 
+                  id="title"
+                  type="text" 
+                  formControlName="title"
+                  class="form-input"
+                  placeholder="Enter leadsheet title"
+                  aria-describedby="title-error">
+                @if (isFieldInvalid('title')) {
+                  <div id="title-error" class="form-error" role="alert">
+                    Title is required
+                  </div>
+                }
+              </div>
+
+              <!-- Composer -->
+              <div class="form-group">
+                <label for="composer" class="form-label required">Composer</label>
+                <input 
+                  id="composer"
+                  type="text" 
+                  formControlName="composer"
+                  class="form-input"
+                  placeholder="Enter composer name"
+                  aria-describedby="composer-error">
+                @if (isFieldInvalid('composer')) {
+                  <div id="composer-error" class="form-error" role="alert">
+                    Composer is required
+                  </div>
+                }
+              </div>
+
+              <!-- Two Column Layout -->
+              <div class="grid-2">
+                <!-- Genre -->
+                <div class="form-group">
+                  <label for="genre" class="form-label required">Genre</label>
+                  <select 
+                    id="genre"
+                    formControlName="genre"
+                    class="form-select"
+                    aria-describedby="genre-error">
+                    <option value="">Select a genre</option>
+                    <option value="Jazz">Jazz</option>
+                    <option value="Blues">Blues</option>
+                    <option value="Rock">Rock</option>
+                    <option value="Pop">Pop</option>
+                    <option value="Classical">Classical</option>
+                    <option value="Folk">Folk</option>
+                    <option value="Country">Country</option>
+                    <option value="Latin">Latin</option>
+                    <option value="Gospel">Gospel</option>
+                    <option value="Other">Other</option>
+                  </select>
+                  @if (isFieldInvalid('genre')) {
+                    <div id="genre-error" class="form-error" role="alert">
+                      Genre is required
+                    </div>
+                  }
+                </div>
+
+                <!-- Difficulty -->
+                <div class="form-group">
+                  <label for="difficulty" class="form-label required">Difficulty</label>
+                  <select 
+                    id="difficulty"
+                    formControlName="difficulty"
+                    class="form-select"
+                    aria-describedby="difficulty-error">
+                    <option value="">Select difficulty</option>
+                    <option value="Beginner">Beginner</option>
+                    <option value="Intermediate">Intermediate</option>
+                    <option value="Advanced">Advanced</option>
+                    <option value="Expert">Expert</option>
+                  </select>
+                  @if (isFieldInvalid('difficulty')) {
+                    <div id="difficulty-error" class="form-error" role="alert">
+                      Difficulty is required
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <!-- Three Column Layout -->
+              <div class="grid-3">
+                <!-- Key -->
+                <div class="form-group">
+                  <label for="keySignature" class="form-label required">Key</label>
+                  <select 
+                    id="keySignature"
+                    formControlName="keySignature"
+                    class="form-select"
+                    aria-describedby="key-error">
+                    <option value="">Select key</option>
+                    <option value="C Major">C Major</option>
+                    <option value="G Major">G Major</option>
+                    <option value="D Major">D Major</option>
+                    <option value="A Major">A Major</option>
+                    <option value="E Major">E Major</option>
+                    <option value="B Major">B Major</option>
+                    <option value="F# Major">F# Major</option>
+                    <option value="C# Major">C# Major</option>
+                    <option value="F Major">F Major</option>
+                    <option value="Bb Major">Bb Major</option>
+                    <option value="Eb Major">Eb Major</option>
+                    <option value="Ab Major">Ab Major</option>
+                    <option value="Db Major">Db Major</option>
+                    <option value="Gb Major">Gb Major</option>
+                    <option value="Cb Major">Cb Major</option>
+                    <option value="A Minor">A Minor</option>
+                    <option value="E Minor">E Minor</option>
+                    <option value="B Minor">B Minor</option>
+                    <option value="F# Minor">F# Minor</option>
+                    <option value="C# Minor">C# Minor</option>
+                    <option value="G# Minor">G# Minor</option>
+                    <option value="D# Minor">D# Minor</option>
+                    <option value="A# Minor">A# Minor</option>
+                    <option value="D Minor">D Minor</option>
+                    <option value="G Minor">G Minor</option>
+                    <option value="C Minor">C Minor</option>
+                    <option value="F Minor">F Minor</option>
+                    <option value="Bb Minor">Bb Minor</option>
+                    <option value="Eb Minor">Eb Minor</option>
+                    <option value="Ab Minor">Ab Minor</option>
+                  </select>
+                  @if (isFieldInvalid('keySignature')) {
+                    <div id="key-error" class="form-error" role="alert">
+                      Key is required
+                    </div>
+                  }
+                </div>
+
+                <!-- Tempo -->
+                <div class="form-group">
+                  <label for="tempo" class="form-label">Tempo (BPM)</label>
+                  <input 
+                    id="tempo"
+                    type="number" 
+                    formControlName="tempo"
+                    class="form-input"
+                    placeholder="120"
+                    min="40"
+                    max="300"
+                    aria-describedby="tempo-help">
+                  <div id="tempo-help" class="form-help">
+                    Typical range: 60-180 BPM
+                  </div>
+                </div>
+
+                <!-- Price -->
+                <div class="form-group">
+                  <label for="price" class="form-label required">Price ($)</label>
+                  <input 
+                    id="price"
+                    type="number" 
+                    formControlName="price"
+                    class="form-input"
+                    placeholder="4.99"
+                    min="0"
+                    step="0.01"
+                    aria-describedby="price-error">
+                  @if (isFieldInvalid('price')) {
+                    <div id="price-error" class="form-error" role="alert">
+                      Price is required
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <!-- Description -->
+              <div class="form-group">
+                <label for="description" class="form-label">Description</label>
+                <textarea 
+                  id="description"
+                  formControlName="description"
+                  class="form-textarea"
+                  rows="4"
+                  placeholder="Optional description of the leadsheet..."
+                  aria-describedby="description-help"></textarea>
+                <div id="description-help" class="form-help">
+                  Provide additional details about the arrangement, style, or performance notes
+                </div>
+              </div>
+
+              <!-- Current PDF File Info -->
+              @if (currentPdfFile) {
+                <div class="current-file-section">
+                  <h3 class="section-title">Current PDF File</h3>
+                  <div class="current-file-info">
+                    <div class="file-preview">
+                      <div class="file-info">
+                        <div class="file-icon">
+                          <svg class="file-svg" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"></path>
+                          </svg>
+                        </div>
+                        <div class="file-details">
+                          <div class="file-name">{{ currentPdfFile.fileName }}</div>
+                          <div class="file-info-text">Current PDF file</div>
+                        </div>
+                        <button type="button" 
+                                class="btn btn-outline btn-small"
+                                (click)="downloadCurrentPdf()"
+                                title="Download current PDF">
+                          <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                          </svg>
+                          Download
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              }
+
+              <!-- Form Actions -->
+              <div class="form-actions">
+                <button 
+                  type="button" 
+                  class="btn btn-secondary"
+                  (click)="cancel()">
+                  Cancel
+                </button>
+                <button 
+                  type="submit" 
+                  class="btn btn-primary"
+                  [disabled]="leadsheetForm.invalid || isUpdating">
+                  @if (isUpdating) {
+                    <div class="loading-spinner"></div>
+                    Updating...
+                  } @else {
+                    Continue to Files
+                  }
+                </button>
+              </div>
+            </form>
+          </div>
+        }
+        
+        <!-- Upload Step -->
+        @case ('upload') {
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Update Files</h2>
+              <p class="card-description">Replace the PDF file or keep the current one</p>
+            </div>
+            
+            <div class="upload-container">
+              <!-- Current PDF Info -->
+              @if (currentPdfFile) {
+                <div class="current-file-section">
+                  <h3 class="upload-title">Current PDF File</h3>
+                  <div class="current-file-preview">
+                    <div class="file-info">
+                      <div class="file-icon">
+                        <svg class="file-svg" fill="currentColor" viewBox="0 0 20 20">
+                          <path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"></path>
+                        </svg>
+                      </div>
+                      <div class="file-details">
+                        <div class="file-name">{{ currentPdfFile.fileName }}</div>
+                        <div class="file-info-text">Current file - will be kept if no new file is uploaded</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              }
+
+              <!-- PDF Upload -->
+              <div class="upload-section">
+                <h3 class="upload-title">Replace PDF File <span class="optional-marker">(Optional)</span></h3>
+                <p class="upload-description">Upload a new PDF to replace the current file. The old file will be deleted.</p>
+                
+                @if (!uploadedFiles.pdf) {
+                  <div class="upload-zone" 
+                       [class.drag-over]="isDragOver"
+                       (dragover)="onDragOver($event)"
+                       (dragleave)="onDragLeave($event)"
+                       (drop)="onDrop($event, 'pdf')"
+                       (click)="fileInputPdf.click()">
+                    
+                    <div class="upload-icon">
+                      <svg class="upload-svg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                      </svg>
+                    </div>
+                    
+                    <div class="upload-text">
+                      <p class="upload-primary">Click to upload or drag and drop</p>
+                      <p class="upload-secondary">PDF files only (max 10MB)</p>
+                      <p class="upload-warning">This will replace the current PDF file</p>
+                    </div>
+                    
+                    <input #fileInputPdf
+                           type="file" 
+                           accept=".pdf"
+                           (change)="onFileSelected($event, 'pdf')"
+                           class="upload-input">
+                  </div>
+                } @else {
+                  <div class="file-preview">
+                    <div class="file-info">
+                      <div class="file-icon new-file">
+                        <svg class="file-svg" fill="currentColor" viewBox="0 0 20 20">
+                          <path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"></path>
+                        </svg>
+                      </div>
+                      <div class="file-details">
+                        <div class="file-name">{{ uploadedFiles.pdf!.name }}</div>
+                        <div class="file-size">{{ formatFileSize(uploadedFiles.pdf!.size) }}</div>
+                        <div class="file-status">New file - will replace current PDF</div>
+                      </div>
+                      <button type="button" 
+                              class="btn-remove"
+                              (click)="removeFile('pdf')"
+                              aria-label="Remove new PDF file">
+                        <svg class="remove-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                      </button>
+                    </div>
+                    
+                    @if (uploadProgress.pdf !== null) {
+                      <div class="progress-bar-container">
+                        <div class="progress-bar-bg">
+                          <div class="progress-bar-fill" [style.width.%]="uploadProgress.pdf"></div>
+                        </div>
+                        <span class="progress-text">{{ uploadProgress.pdf }}%</span>
+                      </div>
+                    }
+                  </div>
+                }
+                
+                @if (uploadErrors.pdf) {
+                  <div class="upload-error" role="alert">
+                    {{ uploadErrors.pdf }}
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Upload Actions -->
+            <div class="form-actions">
+              <button 
+                type="button" 
+                class="btn btn-secondary"
+                (click)="goBackToForm()">
+                Back
+              </button>
+              <button 
+                type="button" 
+                class="btn btn-primary"
+                (click)="uploadFiles()"
+                [disabled]="isUploading">
+                @if (isUploading) {
+                  <div class="loading-spinner"></div>
+                  @if (uploadedFiles.pdf) {
+                    Updating...
+                  } @else {
+                    Saving Changes...
+                  }
+                } @else {
+                  @if (uploadedFiles.pdf) {
+                    Update Leadsheet
+                  } @else {
+                    Save Changes
+                  }
+                }
+              </button>
+            </div>
+          </div>
+        }
+        
+        <!-- Complete Step -->
+        @case ('complete') {
+          <div class="card">
+            <div class="card-header text-center">
+              <div class="success-icon">
+                <svg class="success-svg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+              </div>
+              <h2 class="card-title">Leadsheet Updated Successfully!</h2>
+              <p class="card-description">Your changes have been saved</p>
+            </div>
+            
+            @if (originalLeadsheet) {
+              <div class="success-details">
+                <div class="detail-row">
+                  <span class="detail-label">Title:</span>
+                  <span class="detail-value">{{ originalLeadsheet.title }}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-label">Composer:</span>
+                  <span class="detail-value">{{ originalLeadsheet.composer }}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-label">Genre:</span>
+                  <span class="detail-value">{{ originalLeadsheet.genre }}</span>
+                </div>
+                @if (originalLeadsheet.price) {
+                  <div class="detail-row">
+                    <span class="detail-label">Price:</span>
+                    <span class="detail-value">${{ originalLeadsheet.price }}</span>
+                  </div>
+                }
+                @if (uploadedFiles.pdf) {
+                  <div class="detail-row">
+                    <span class="detail-label">PDF:</span>
+                    <span class="detail-value">Updated with new file</span>
+                  </div>
+                }
+              </div>
+            }
+            
+            <div class="form-actions">
+              <button 
+                type="button" 
+                class="btn btn-secondary"
+                (click)="editAnother()">
+                Back to List
+              </button>
+              
+              <!-- File actions -->
+              @if (originalLeadsheet?.mainFileId) {
+                <button 
+                  type="button" 
+                  class="btn btn-outline"
+                  (click)="downloadLeadsheet()"
+                  title="Download PDF file">
+                  <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                          d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                    </path>
+                  </svg>
+                  Download PDF
+                </button>
+              }
+              
+              <button 
+                type="button" 
+                class="btn btn-primary"
+                (click)="viewLeadsheet()"
+                title="View leadsheet details">
+                <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z">
+                  </path>
+                </svg>
+                View Details
+              </button>
+            </div>
+          </div>
+        }
+      }
+    </div>
+  }
+</div>
