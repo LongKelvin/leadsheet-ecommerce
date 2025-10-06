@@ -17,7 +17,7 @@ public class UserContextService(
     {
         var httpContext = _httpContextAccessor.HttpContext ?? throw new UnauthorizedAccessException("No HTTP context available");
 
-        // Try to get user ID from gateway header first
+        // Try to get user ID from gateway header first (when going through API Gateway)
         if (httpContext.Request.Headers.TryGetValue("X-User-Id", out var userIdHeader))
         {
             if (Guid.TryParse(userIdHeader.ToString(), out var userId))
@@ -28,14 +28,33 @@ public class UserContextService(
             _logger.LogWarning("Invalid user ID format in gateway header: {UserIdHeader}", userIdHeader!);
         }
 
-        throw new UnauthorizedAccessException("User ID not found in request headers");
+        // Fallback: Try to get user ID from JWT claims (direct service calls)
+        if (httpContext.User?.Identity?.IsAuthenticated == true)
+        {
+            var subClaim = httpContext.User.FindFirst("sub")?.Value;
+            if (!string.IsNullOrEmpty(subClaim) && Guid.TryParse(subClaim, out var userIdFromClaims))
+            {
+                _logger.LogDebug("Retrieved user ID from JWT claims: {UserId}", userIdFromClaims);
+                return userIdFromClaims;
+            }
+
+            // Also try the standard NameIdentifier claim
+            var nameIdClaim = httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (!string.IsNullOrEmpty(nameIdClaim) && Guid.TryParse(nameIdClaim, out var userIdFromNameId))
+            {
+                _logger.LogDebug("Retrieved user ID from NameIdentifier claim: {UserId}", userIdFromNameId);
+                return userIdFromNameId;
+            }
+        }
+
+        throw new UnauthorizedAccessException("User ID not found in request headers or JWT claims");
     }
 
     public string GetUserEmail()
     {
         var httpContext = _httpContextAccessor.HttpContext ?? throw new UnauthorizedAccessException("No HTTP context available");
 
-        // Try to get user email from gateway header first
+        // Try to get user email from gateway header first (when going through API Gateway)
         if (httpContext.Request.Headers.TryGetValue("X-User-Email", out var emailHeader))
         {
             var email = emailHeader.ToString();
@@ -46,7 +65,19 @@ public class UserContextService(
             }
         }
 
-        throw new UnauthorizedAccessException("User email not found in request headers");
+        // Fallback: Try to get user email from JWT claims (direct service calls)
+        if (httpContext.User?.Identity?.IsAuthenticated == true)
+        {
+            var emailClaim = httpContext.User.FindFirst("email")?.Value ??
+                           httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+            if (!string.IsNullOrWhiteSpace(emailClaim))
+            {
+                _logger.LogDebug("Retrieved user email from JWT claims: {Email}", emailClaim);
+                return emailClaim;
+            }
+        }
+
+        throw new UnauthorizedAccessException("User email not found in request headers or JWT claims");
     }
 
     public string[] GetUserRoles()
@@ -57,7 +88,7 @@ public class UserContextService(
             return [];
         }
 
-        // Try to get user roles from gateway header first
+        // Try to get user roles from gateway header first (when going through API Gateway)
         if (httpContext.Request.Headers.TryGetValue("X-User-Roles", out var rolesHeader))
         {
             var rolesString = rolesHeader.ToString();
@@ -71,7 +102,20 @@ public class UserContextService(
             }
         }
 
-        _logger.LogDebug("No user roles found in gateway headers");
+        // Fallback: Try to get user roles from JWT claims (direct service calls)
+        if (httpContext.User?.Identity?.IsAuthenticated == true)
+        {
+            var roleClaims = httpContext.User.FindAll(System.Security.Claims.ClaimTypes.Role)
+                                           .Select(c => c.Value)
+                                           .ToArray();
+            if (roleClaims.Length > 0)
+            {
+                _logger.LogDebug("Retrieved user roles from JWT claims: {Roles}", string.Join(", ", roleClaims));
+                return roleClaims;
+            }
+        }
+
+        _logger.LogDebug("No user roles found in gateway headers or JWT claims");
         return [];
     }
 

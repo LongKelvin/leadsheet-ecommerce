@@ -80,7 +80,15 @@
         "X-Forwarded-Proto": "Claims[scheme]"
       },
       "AddHeadersToDownstream": {
-        "Authorization": "Claims[Authorization]"
+        "Authorization": "Claims[Authorization]",
+        "X-User-Id": "Claims[sub]",
+        "X-User-Email": "Claims[email]",
+        "X-User-Name": "Claims[name]",
+        "X-User-Roles": "Claims[role]"
+      },
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": []
       },
       "RateLimitOptions": {
         "ClientWhitelist": [],

@@ -30,8 +30,7 @@ namespace FileStorageService.Api.Controllers
 
         private Guid GetUserIdFromClaims()
         {
-            return new Guid("01982c52-1b5b-7640-b2a3-bc85df45e9ff");
-            //return _userContextService.GetUserId();
+            return _userContextService.GetUserId();
         }
 
         private string GetAuthTokenFromHeader()

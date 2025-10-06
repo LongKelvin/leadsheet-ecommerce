@@ -38,11 +38,24 @@ builder.Services.AddEndpointsApiExplorer();
 // Use the same OpenAPI configuration as UserService
 builder.Services.AddOpenApiConfigure();
 
-// Configure Gateway-Based Authentication
-// FileStorageService trusts the API Gateway to validate tokens
+// Configure Gateway-Based Authentication with JWT fallback
+// FileStorageService trusts the API Gateway to validate tokens, but also supports direct JWT for development
 builder.Services.AddAuthentication("Gateway")
     .AddScheme<GatewayAuthenticationSchemeOptions, GatewayAuthenticationHandler>(
-        "Gateway", options => { });
+        "Gateway", options => { })
+    .AddJwtBearer("JWT", options =>
+    {
+        options.Authority = Environment.GetEnvironmentVariable("OIDC_AUTHORITY") ?? "http://localhost:5134";
+        options.RequireHttpsMetadata = false; // Only for development
+        options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
+        {
+            ValidateAudience = false,
+            ValidateIssuer = true,
+            ValidIssuer = Environment.GetEnvironmentVariable("OIDC_AUTHORITY") ?? "http://localhost:5134",
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero
+        };
+    });
 
 builder.Services.AddAuthorization(options =>
 {
