@@ -28,7 +28,7 @@ import { LeadSheetStatus, Genre } from '../../../../core/enums/leadsheet.enums';
   templateUrl: './leadsheet-list.component.html',
   styleUrls: ['./leadsheet-list.component.css'],
   imports: [
-    CommonModule, 
+    CommonModule,
     ReactiveFormsModule,
     MatTableModule,
     MatButtonModule,
@@ -51,14 +51,14 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
   isLoading = false;
   searchForm: FormGroup;
   displayedColumns: string[] = ['title', 'composer', 'genre', 'status', 'price', 'files', 'actions'];
-  
+
   // PDF viewing state
   viewingFileIds = new Set<string>();
-  
+
   // Enums for template
   LeadSheetStatus = LeadSheetStatus;
   Genre = Genre;
-  
+
   private destroy$ = new Subject<void>();
 
   constructor(
@@ -83,7 +83,7 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
 
   private loadLeadsheets(): void {
     this.isLoading = true;
-    
+
     this.leadsheetService.getMyLeadsheets()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
@@ -91,8 +91,9 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
           this.leadsheets = leadsheets.map(ls => ({
             ...ls,
             // Ensure all required properties are present
-            tags: ls.tags || [],
-            mainFileId: ls.hasConfirmedFiles ? `file-${ls.id}` : undefined
+            tags: ls.tags || []
+            // mainFileId already comes from the API via LeadSheetMapper.mapFromApi()
+            // Don't override it with fake file IDs!
           }));
           this.filteredLeadsheets = [...this.leadsheets];
           this.isLoading = false;
@@ -124,13 +125,13 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
                            leadsheet.composer.toLowerCase().includes(searchTerm) ||
                            leadsheet.description?.toLowerCase().includes(searchTerm) ||
                            leadsheet.tags.some(tag => tag.toLowerCase().includes(searchTerm));
-      
+
       const matchesStatus = statusFilter === 'all' || leadsheet.status === statusFilter;
       const matchesGenre = genreFilter === 'all' || leadsheet.genre === genreFilter;
-      const matchesFiles = hasFilesFilter === 'all' || 
+      const matchesFiles = hasFilesFilter === 'all' ||
                           (hasFilesFilter === 'hasFiles' && leadsheet.hasConfirmedFiles) ||
                           (hasFilesFilter === 'noFiles' && !leadsheet.hasConfirmedFiles);
-      
+
       return matchesSearch && matchesStatus && matchesGenre && matchesFiles;
     });
   }
@@ -146,17 +147,17 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
 
     try {
       this.viewingFileIds.add(leadsheet.mainFileId);
-      
+
       // Open PDF in a new window/tab for better viewing experience
       await this.fileViewerService.viewPdf(
-        leadsheet.mainFileId, 
+        leadsheet.mainFileId,
         `${leadsheet.title} - ${leadsheet.composer} (Sheet Music)`,
-        { 
+        {
           windowFeatures: 'width=1200,height=800,scrollbars=yes,resizable=yes,toolbar=yes,menubar=yes,location=yes',
           fallbackToDownload: true
         }
       );
-      
+
       this.snackBar.open('Sheet music opened in new window', 'Close', {
         duration: 2000
       });
@@ -183,7 +184,7 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
     try {
       this.viewingFileIds.add(leadsheet.mainFileId);
       await this.fileViewerService.viewPdf(
-        leadsheet.mainFileId, 
+        leadsheet.mainFileId,
         `${leadsheet.title} - ${leadsheet.composer}.pdf`,
         { fallbackToDownload: true }
       );
@@ -226,6 +227,8 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
   }
 
   isViewingPdf(fileId?: string): boolean {
+    console.info('Checking viewing status for fileId:', fileId);
+    console.info('Viewing file IDs:', Array.from(this.viewingFileIds));
     return fileId ? this.viewingFileIds.has(fileId) : false;
   }
 
