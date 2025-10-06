@@ -53,6 +53,9 @@
         "X-Forwarded-Host": "Claims[host]",
         "X-Forwarded-Proto": "Claims[scheme]"
       },
+      "AddHeadersToDownstream": {
+        "Authorization": "Claims[Authorization]"
+      },
       "RateLimitOptions": {
         "ClientWhitelist": [],
         "EnableRateLimiting": true,
@@ -76,6 +79,9 @@
         "X-Forwarded-Host": "Claims[host]",
         "X-Forwarded-Proto": "Claims[scheme]"
       },
+      "AddHeadersToDownstream": {
+        "Authorization": "Claims[Authorization]"
+      },
       "RateLimitOptions": {
         "ClientWhitelist": [],
         "EnableRateLimiting": true,
@@ -98,6 +104,9 @@
       "AddHeadersToRequest": {
         "X-Forwarded-Host": "Claims[host]",
         "X-Forwarded-Proto": "Claims[scheme]"
+      },
+      "AddHeadersToDownstream": {
+        "Authorization": "Claims[Authorization]"
       },
       "RateLimitOptions": {
         "ClientWhitelist": [],

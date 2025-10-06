@@ -98,7 +98,8 @@ public class LeadSheetConfiguration : IEntityTypeConfiguration<LeadSheet>
         builder.Property(x => x.Version)
             .IsRequired()
             .HasDefaultValue(1)
-            .HasColumnName("version");
+            .HasColumnName("version")
+            .IsConcurrencyToken();
 
         // Relationships to normalized entities
         builder.HasOne(x => x.MusicalKey)

@@ -44,7 +44,7 @@ namespace FileStorageService.Api.Controllers
         /// <summary>Download a file directly (streams file content) - requires authentication</summary>
         [HttpGet("{id}")]
         [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
-        public async Task<IActionResult> Download(Guid id, [FromHeader(Name = "Authorization")] string authorization)
+        public async Task<IActionResult> Download(Guid id, [FromHeader(Name = "Authorization")] string? authorization = null)
         {
             var query = new DownloadFileStreamQuery
             {
@@ -299,7 +299,7 @@ namespace FileStorageService.Api.Controllers
         /// <summary>Get a secure download URL for a file</summary>
         [HttpGet("{id}/url")]
         [ProducesResponseType(typeof(SecureUrlResponse), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetSecureUrl(Guid id, [FromHeader(Name = "Authorization")] string authorization)
+        public async Task<IActionResult> GetSecureUrl(Guid id, [FromHeader(Name = "Authorization")] string? authorization = null)
         {
             var query = new DownloadFileQuery
             {

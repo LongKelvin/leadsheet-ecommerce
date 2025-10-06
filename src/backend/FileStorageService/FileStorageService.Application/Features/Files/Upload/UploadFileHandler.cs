@@ -56,13 +56,14 @@ public class UploadFileHandler(
         // Publish domain event with business context
         await _eventPublisher.PublishAsync(
             new FileUploadedEvent(
-                fileId, 
-                objectKey.Value, 
-                request.UserId, 
+                fileId,
+                objectKey.Value,
+                request.UserId,
                 DateTime.UtcNow,
                 request.Purpose ?? "general",
                 entityType,
-                entityId),
+                entityId,
+                request.File.Size),
             cancellationToken);
 
         // Return response with new properties

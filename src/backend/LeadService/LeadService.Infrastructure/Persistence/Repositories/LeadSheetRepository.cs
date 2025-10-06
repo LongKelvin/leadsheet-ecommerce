@@ -101,23 +101,49 @@ public class LeadSheetRepository : ILeadSheetRepository
 
     public async Task<LeadSheet> UpdateAsync(LeadSheet leadSheet, CancellationToken cancellationToken = default)
     {
-        // Check if the entity is already being tracked by EF
-        var trackedEntity = _context.Entry(leadSheet);
-        
-        if (trackedEntity.State == EntityState.Detached)
-        {
-            // Entity is not tracked, use Update() to mark all properties as modified
-            _context.LeadSheets.Update(leadSheet);
-        }
-        else
-        {
-            // Entity is already tracked, EF will automatically detect changes
-            // No need to call Update() as it would cause concurrency issues
-            trackedEntity.State = EntityState.Modified;
-        }
-        
+        // Simple approach: Just use Update() which handles all entity states properly
+        _context.LeadSheets.Update(leadSheet);
         await _context.SaveChangesAsync(cancellationToken);
         return leadSheet;
+    }
+
+    public async Task<LeadSheetFile> AddFileAsync(Guid leadSheetId, FileType fileType, Guid fileId, string objectKey, 
+        string? originalFileName, long? fileSizeBytes, string? mimeType, CancellationToken cancellationToken = default)
+    {
+        // Verify the leadsheet exists
+        var exists = await _context.LeadSheets.AnyAsync(x => x.Id == leadSheetId, cancellationToken);
+        if (!exists)
+            throw new InvalidOperationException($"LeadSheet with ID {leadSheetId} not found");
+
+        // Check if a file with this FileId already exists
+        var existingFile = await _context.LeadSheetFiles.FirstOrDefaultAsync(f => f.FileId == fileId, cancellationToken);
+        if (existingFile != null)
+        {
+            // File already exists, just mark it as upload completed if not already done
+            if (!existingFile.IsConfirmed)
+            {
+                existingFile.MarkUploadCompleted();
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            return existingFile;
+        }
+
+        // Create the file using the domain factory method
+        var file = LeadSheetFile.Create(
+            leadSheetId, 
+            fileType, 
+            fileId, 
+            objectKey, 
+            originalFileName, 
+            fileSizeBytes, 
+            mimeType);
+
+        // Mark the file as upload completed since this is called after FileStorageService confirms upload
+        file.MarkUploadCompleted();
+
+        _context.LeadSheetFiles.Add(file);
+        await _context.SaveChangesAsync(cancellationToken);
+        return file;
     }
 
     public async Task<bool> SaveChangesAsync(CancellationToken cancellationToken = default)

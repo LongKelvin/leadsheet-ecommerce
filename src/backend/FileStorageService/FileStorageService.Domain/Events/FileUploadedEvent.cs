@@ -10,7 +10,8 @@ public sealed class FileUploadedEvent(
     DateTime uploadedAt,
     string purpose,
     string entityType,
-    Guid entityId)
+    Guid entityId,
+    long fileSize)
 {
     public Guid FileId { get; } = fileId;
     public string ObjectKey { get; } = objectKey;
@@ -19,4 +20,5 @@ public sealed class FileUploadedEvent(
     public string Purpose { get; } = purpose;
     public string EntityType { get; } = entityType;
     public Guid EntityId { get; } = entityId;
+    public long FileSize { get; } = fileSize;
 }
