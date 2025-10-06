@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using System.IO;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using UserService.Application.Interfaces;
@@ -52,10 +53,10 @@ namespace UserService.Application.Services
             _logger = logger;
         }
 
-        public async Task<string?> ResolveFileUrlAsync(Guid? fileId, CancellationToken cancellationToken = default)
+        public Task<string?> ResolveFileUrlAsync(Guid? fileId, CancellationToken cancellationToken = default)
         {
             if (!fileId.HasValue)
-                return null;
+                return Task.FromResult<string?>(null);
 
             try
             {
@@ -68,51 +69,54 @@ namespace UserService.Application.Services
                 // Always try public URL first for avatars - the endpoint will validate if the file
                 // is actually an avatar and return 404 if not
                 _logger.LogDebug("Returning public URL for file: {FileId}", fileId);
-                return publicUrl;
+                return Task.FromResult<string?>(publicUrl);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error resolving file URL from FileStorageService for FileId: {FileId}", fileId);
-                return null;
+                return Task.FromResult<string?>(null);
             }
         }
 
-        public async Task<string?> ResolveObjectKeyToUrlAsync(string? objectKey, CancellationToken cancellationToken = default)
+        public Task<string?> ResolveObjectKeyToUrlAsync(string? objectKey, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(objectKey))
-                return null;
+                return Task.FromResult<string?>(null);
 
             try
             {
                 var fileStorageClient = _httpClientFactory.CreateClient("FileStorageService");
                 
-                // Call FileStorageService to resolve object key to URL
-                var response = await fileStorageClient.GetAsync($"/api/files/by-key/{Uri.EscapeDataString(objectKey)}/url", cancellationToken);
+                // For avatar/profile pictures, we can construct the public URL directly
+                // since we know avatars are stored with pattern "users/{userId}/avatar/{fileId}"
+                if (objectKey.Contains("/avatar/"))
+                {
+                    // Extract the file ID from the object key pattern: users/{userId}/avatar/{fileId}.{ext}
+                    var parts = objectKey.Split('/');
+                    if (parts.Length >= 3)
+                    {
+                        var fileName = parts[^1]; // Last part is the filename
+                        var fileIdPart = Path.GetFileNameWithoutExtension(fileName);
+                        
+                        if (Guid.TryParse(fileIdPart, out var fileId))
+                        {
+                            // Use the public endpoint for avatars
+                            var publicUrl = $"{fileStorageClient.BaseAddress}api/files/public/{fileId}";
+                            _logger.LogDebug("Resolved avatar object key to public URL: {ObjectKey} -> {Url}", objectKey, publicUrl);
+                            return Task.FromResult<string?>(publicUrl);
+                        }
+                    }
+                }
                 
-                if (response.IsSuccessStatusCode)
-                {
-                    var content = await response.Content.ReadAsStringAsync(cancellationToken);
-                    var fileUrlResponse = System.Text.Json.JsonSerializer.Deserialize<FileUrlResponse>(content);
-                    
-                    _logger.LogDebug("Successfully resolved object key to URL: {ObjectKey} -> {Url}", objectKey, fileUrlResponse?.Url);
-                    return fileUrlResponse?.Url;
-                }
-                else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
-                {
-                    _logger.LogDebug("File not found for object key: {ObjectKey}", objectKey);
-                    return null;
-                }
-                else
-                {
-                    _logger.LogError("Failed to resolve object key to URL from FileStorageService. ObjectKey: {ObjectKey}, StatusCode: {StatusCode}", 
-                        objectKey, response.StatusCode);
-                    return null;
-                }
+                // For other file types, try to get the file metadata first
+                // This is a fallback - ideally we should store the file ID along with object key
+                _logger.LogWarning("Unable to resolve object key to URL - file ID extraction failed: {ObjectKey}", objectKey);
+                return Task.FromResult<string?>(null);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error resolving object key to URL from FileStorageService for ObjectKey: {ObjectKey}", objectKey);
-                return null;
+                return Task.FromResult<string?>(null);
             }
         }
 

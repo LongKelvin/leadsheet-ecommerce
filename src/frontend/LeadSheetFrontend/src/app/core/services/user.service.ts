@@ -24,23 +24,44 @@ export class UserService {
    * @returns Observable<UserProfileDto> with the user's profile data.
    */
   getUserProfile(): Observable<UserProfileDto> {
-      const user = this.authService.currentUser();
-      if (!user?.id) {
-        return throwError(() => new Error('No authenticated user found.'));
-      }
+      const user = this.authService.currentUser();
+      if (!user?.id) {
+        return throwError(() => new Error('No authenticated user found.'));
+      }
 
-      return this.userApiClient.getUserProfile(user.id).pipe(
-        tap((response) => {
-          console.log('User profile response:', response);
-        }),
-        catchError((error) => {
-          console.error('Error fetching user profile:', error);
-          return throwError(() => new Error('Failed to fetch user profile. Please try again.'));
-        })
-      );
+      return this.userApiClient.getUserProfile(user.id).pipe(
+        tap((response) => {
+          console.log('User profile response:', response);
+          // Update the auth service with the resolved profile picture URL
+          if (response.profilePictureUrl) {
+            this.updateAuthUser({ profilePictureUrl: response.profilePictureUrl });
+          }
+        }),
+        catchError((error) => {
+          console.error('Error fetching user profile:', error);
+          return throwError(() => new Error('Failed to fetch user profile. Please try again.'));
+        })
+      );
   }
 
-
+  /**
+   * Loads and updates the current auth user with the latest profile data including resolved avatar URL.
+   * This is useful to call after login to ensure the auth user has the complete profile information.
+   * @returns Observable<void> indicating completion.
+   */
+  refreshAuthUserProfile(): Observable<void> {
+    return this.getUserProfile().pipe(
+      map((profile) => {
+        // The getUserProfile() method already updates the auth user via tap()
+        console.log('Auth user profile refreshed with avatar URL:', profile.profilePictureUrl);
+      }),
+      catchError((error) => {
+        console.warn('Failed to refresh auth user profile:', error);
+        // Don't fail completely, just log the warning
+        return [];
+      })
+    );
+  }
   /**
    * Updates the user profile with the provided data.
    * @param dto Partial<UserProfileDto> containing fields to update.
@@ -108,7 +129,7 @@ export class UserService {
         }
         return {
           fileId: response.data.fileId,
-          downloadUrl: response.data.downloadUrl,
+          downloadUrl: response.data.url || response.data.downloadUrl, // Use url first, fallback to downloadUrl
           objectKey: response.data.objectKey // FileStorageService should return the object key
         };
       }),
