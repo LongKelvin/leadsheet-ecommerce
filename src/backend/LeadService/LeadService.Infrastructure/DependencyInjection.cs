@@ -176,9 +176,11 @@ public static class DependencyInjection
 
         // Register event handlers
         services.AddScoped<FileUploadedIntegrationEventHandler>();
+        services.AddScoped<FileReplacedIntegrationEventHandler>();
 
         // Register background service for consuming events
         services.AddHostedService<FileUploadedEventConsumer>();
+        services.AddHostedService<FileReplacedEventConsumer>();
 
         return services;
     }

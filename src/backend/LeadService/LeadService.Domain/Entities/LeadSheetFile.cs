@@ -217,6 +217,23 @@ public class LeadSheetFile
         UpdatedAt = DateTime.UtcNow;
     }
 
+    /// <summary>
+    /// Update file reference when a file is replaced
+    /// Updates FileId, ObjectKey, and file metadata without changing the entity structure
+    /// </summary>
+    public void UpdateFileReference(Guid newFileId, string newObjectKey, string newFileName, long newFileSize, string newContentType)
+    {
+        FileId = newFileId;
+        ObjectKey = newObjectKey;
+        OriginalFileName = newFileName;
+        FileSizeBytes = newFileSize;
+        MimeType = newContentType;
+        UpdatedAt = DateTime.UtcNow;
+        
+        _domainEvents.Add(new LeadSheetFileUploadedEvent(FileId, LeadSheetId, FileType.ToString(), 
+            OriginalFileName ?? "unknown", MimeType ?? "application/octet-stream", Guid.Empty));
+    }
+
     // Convenience properties
     public bool IsMainPdf => FileType == FileType.MainPdf;
     public bool IsAudioPreview => FileType == FileType.AudioPreview;
