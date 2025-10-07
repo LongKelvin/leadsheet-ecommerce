@@ -274,7 +274,6 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Note: getStatusIcon method removed - now using inline SVG icons in template
 
   onCreateNew(): void {
     this.router.navigate(['/leadsheets/create']);
@@ -289,7 +288,6 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
   }
 
   onPublish(leadsheet: LeadSheetDto): void {
-    // TODO: Implement publish functionality
     this.leadsheetService.publishLeadsheet(leadsheet.id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
