@@ -72,6 +72,7 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
   selection = new SelectionModel<LeadSheetTableData>(true, []);
 
   isLoading = false;
+  isBulkDeleting = false;
   searchForm: FormGroup;
 
   displayedColumns: string[] = [
@@ -275,13 +276,20 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
   // Bulk actions
   bulkDelete(): void {
     const selectedLeadsheets = this.selection.selected;
-    if (selectedLeadsheets.length === 0) return;
+    if (selectedLeadsheets.length === 0 || this.isLoading || this.isBulkDeleting) return;
+
+    // Set flag to prevent multiple calls
+    this.isBulkDeleting = true;
+
+    const count = selectedLeadsheets.length;
+    const message = `Are you sure you want to delete <strong>${count} lead sheet(s)</strong>? This action cannot be undone.`;
 
     this.messageBoxService.showDelete(
       'Bulk Delete Lead Sheets',
-      `Are you sure you want to delete <strong>${selectedLeadsheets.length} lead sheet(s)</strong>? This action cannot be undone.`,
-      { selectedLeadsheets, count: selectedLeadsheets.length }
+      message
     ).subscribe(result => {
+      this.isBulkDeleting = false; // Reset flag after dialog closes
+
       if (result.confirmed) {
         this.isLoading = true;
 

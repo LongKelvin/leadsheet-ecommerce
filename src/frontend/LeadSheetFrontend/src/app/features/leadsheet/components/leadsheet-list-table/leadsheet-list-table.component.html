@@ -68,15 +68,15 @@
 
           <div class="bulk-actions" *ngIf="getSelectedCount() > 0">
             <span class="selected-count">{{ getSelectedCount() }} selected</span>
-            <button mat-button color="warn" (click)="bulkDelete()" type="button">
+            <button mat-button color="warn" (click)="bulkDelete()" type="button" [disabled]="isLoading || isBulkDeleting">
               <mat-icon>delete</mat-icon>
               Delete Selected
             </button>
-            <button mat-button color="primary" (click)="bulkPublish()" type="button">
+            <button mat-button color="primary" (click)="bulkPublish()" type="button" [disabled]="isLoading">
               <mat-icon>publish</mat-icon>
               Publish Ready
             </button>
-            <button mat-button (click)="exportSelected()" type="button">
+            <button mat-button (click)="exportSelected()" type="button" [disabled]="isLoading">
               <mat-icon>download</mat-icon>
               Export Selected
             </button>
