@@ -91,6 +91,8 @@ export class LeadsheetWorkspaceComponent implements OnInit {
       this.currentView = 'files';
     } else if (url.includes('/settings')) {
       this.currentView = 'settings';
+    } else if (url.includes('/table')) {
+      this.currentView = 'list-table';
     } else if (url.endsWith('/leadsheets') || url.includes('/leadsheets/list')) {
       this.currentView = 'leadsheets';
     } else if (url.match(/\/leadsheets\/[a-fA-F0-9-]+$/)) {
@@ -117,6 +119,9 @@ export class LeadsheetWorkspaceComponent implements OnInit {
       case 'leadsheets':
         this.router.navigate(['/leadsheets/list']);
         break;
+      case 'list-table':
+        this.router.navigate(['/leadsheets/list-table']);
+        break;
       case 'analytics':
         this.router.navigate(['/leadsheets/analytics']);
         break;
@@ -135,6 +140,8 @@ export class LeadsheetWorkspaceComponent implements OnInit {
         return 'Dashboard';
       case 'leadsheets':
         return 'My LeadSheets';
+      case 'table':
+        return 'LeadSheets Table View';
       case 'analytics':
         return 'Analytics & Reports';
       case 'files':
@@ -204,8 +211,30 @@ export class LeadsheetWorkspaceComponent implements OnInit {
 
   get showRouterOutlet(): boolean {
     return this.currentView === 'leadsheets' ||
+           this.currentView === 'list-table' ||
            this.currentView === 'create' ||
            this.currentView === 'edit' ||
            this.currentView === 'detail';
+  }
+
+  // View switching methods for leadsheets
+  isLeadsheetsView(): boolean {
+    return this.currentView === 'leadsheets' || this.currentView === 'list-table';
+  }
+
+  isCardView(): boolean {
+    return this.currentView === 'leadsheets';
+  }
+
+  isTableView(): boolean {
+    return this.currentView === 'list-table';
+  }
+
+  switchToCardView(): void {
+    this.router.navigate(['/leadsheets']);
+  }
+
+  switchToTableView(): void {
+    this.router.navigate(['/leadsheets/list-table']);
   }
 }
