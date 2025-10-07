@@ -8,13 +8,13 @@
   } @else {
     <!-- Progress Indicator -->
     <div class="progress-container">
-      <div class="progress-bar" 
-           aria-label="Edit Progress" 
-           role="progressbar" 
-           [attr.aria-valuenow]="(submissionState$ | async)?.progress || 0" 
-           aria-valuemin="0" 
+      <div class="progress-bar"
+           aria-label="Edit Progress"
+           role="progressbar"
+           [attr.aria-valuenow]="(submissionState$ | async)?.progress || 0"
+           aria-valuemin="0"
            aria-valuemax="100">
-        
+
         <div class="step-container">
           <!-- Step 1: Form -->
           <div class="step" [ngClass]="getStepClasses('form')">
@@ -23,10 +23,10 @@
             </div>
             <div class="step-label">Edit Details</div>
           </div>
-          
+
           <!-- Connector 1 -->
           <div class="step-connector"></div>
-          
+
           <!-- Step 2: Upload -->
           <div class="step" [ngClass]="getStepClasses('upload')">
             <div class="step-indicator">
@@ -34,10 +34,10 @@
             </div>
             <div class="step-label">Update Files</div>
           </div>
-          
+
           <!-- Connector 2 -->
           <div class="step-connector"></div>
-          
+
           <!-- Step 3: Complete -->
           <div class="step" [ngClass]="getStepClasses('complete')">
             <div class="step-indicator">
@@ -54,7 +54,7 @@
       <div class="error-container" role="alert">
         <div class="error-icon">
           <svg class="error-svg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"></path>
           </svg>
         </div>
@@ -68,7 +68,7 @@
     <!-- Main Content -->
     <div class="content">
       @switch ((submissionState$ | async)?.currentStep) {
-        
+
         <!-- Form Step -->
         @case ('form') {
           <div class="card">
@@ -76,14 +76,14 @@
               <h2 class="card-title">Edit Leadsheet</h2>
               <p class="card-description">Modify the details for "{{ originalLeadsheet?.title }}"</p>
             </div>
-            
+
             <form [formGroup]="leadsheetForm" (ngSubmit)="onSubmit()" class="form">
               <!-- Title -->
               <div class="form-group">
                 <label for="title" class="form-label required">Title</label>
-                <input 
+                <input
                   id="title"
-                  type="text" 
+                  type="text"
                   formControlName="title"
                   class="form-input"
                   placeholder="Enter leadsheet title"
@@ -98,9 +98,9 @@
               <!-- Composer -->
               <div class="form-group">
                 <label for="composer" class="form-label required">Composer</label>
-                <input 
+                <input
                   id="composer"
-                  type="text" 
+                  type="text"
                   formControlName="composer"
                   class="form-input"
                   placeholder="Enter composer name"
@@ -117,7 +117,7 @@
                 <!-- Genre -->
                 <div class="form-group">
                   <label for="genre" class="form-label required">Genre</label>
-                  <select 
+                  <select
                     id="genre"
                     formControlName="genre"
                     class="form-select"
@@ -144,7 +144,7 @@
                 <!-- Difficulty -->
                 <div class="form-group">
                   <label for="difficulty" class="form-label required">Difficulty</label>
-                  <select 
+                  <select
                     id="difficulty"
                     formControlName="difficulty"
                     class="form-select"
@@ -168,7 +168,7 @@
                 <!-- Key -->
                 <div class="form-group">
                   <label for="keySignature" class="form-label required">Key</label>
-                  <select 
+                  <select
                     id="keySignature"
                     formControlName="keySignature"
                     class="form-select"
@@ -215,9 +215,9 @@
                 <!-- Tempo -->
                 <div class="form-group">
                   <label for="tempo" class="form-label">Tempo (BPM)</label>
-                  <input 
+                  <input
                     id="tempo"
-                    type="number" 
+                    type="number"
                     formControlName="tempo"
                     class="form-input"
                     placeholder="120"
@@ -232,9 +232,9 @@
                 <!-- Price -->
                 <div class="form-group">
                   <label for="price" class="form-label required">Price ($)</label>
-                  <input 
+                  <input
                     id="price"
-                    type="number" 
+                    type="number"
                     formControlName="price"
                     class="form-input"
                     placeholder="4.99"
@@ -252,7 +252,7 @@
               <!-- Description -->
               <div class="form-group">
                 <label for="description" class="form-label">Description</label>
-                <textarea 
+                <textarea
                   id="description"
                   formControlName="description"
                   class="form-textarea"
@@ -280,15 +280,15 @@
                           <div class="file-name">{{ currentPdfFile.fileName }}</div>
                           <div class="file-info-text">Current PDF file</div>
                         </div>
-                        <button type="button" 
+                        <button type="button"
                                 class="btn btn-outline btn-small"
                                 (click)="downloadCurrentPdf()"
                                 title="Download current PDF">
                           <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                           </svg>
-                          Download
+                          Download 1
                         </button>
                       </div>
                     </div>
@@ -298,14 +298,14 @@
 
               <!-- Form Actions -->
               <div class="form-actions">
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   class="btn btn-secondary"
                   (click)="cancel()">
                   Cancel
                 </button>
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   class="btn btn-primary"
                   [disabled]="leadsheetForm.invalid || isUpdating">
                   @if (isUpdating) {
@@ -319,7 +319,7 @@
             </form>
           </div>
         }
-        
+
         <!-- Upload Step -->
         @case ('upload') {
           <div class="card">
@@ -327,7 +327,7 @@
               <h2 class="card-title">Update Files</h2>
               <p class="card-description">Replace the PDF file or keep the current one</p>
             </div>
-            
+
             <div class="upload-container">
               <!-- Current PDF Info -->
               @if (currentPdfFile) {
@@ -353,30 +353,30 @@
               <div class="upload-section">
                 <h3 class="upload-title">Replace PDF File <span class="optional-marker">(Optional)</span></h3>
                 <p class="upload-description">Upload a new PDF to replace the current file. The old file will be deleted.</p>
-                
+
                 @if (!uploadedFiles.pdf) {
-                  <div class="upload-zone" 
+                  <div class="upload-zone"
                        [class.drag-over]="isDragOver"
                        (dragover)="onDragOver($event)"
                        (dragleave)="onDragLeave($event)"
                        (drop)="onDrop($event, 'pdf')"
                        (click)="fileInputPdf.click()">
-                    
+
                     <div class="upload-icon">
                       <svg class="upload-svg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
                       </svg>
                     </div>
-                    
+
                     <div class="upload-text">
                       <p class="upload-primary">Click to upload or drag and drop</p>
                       <p class="upload-secondary">PDF files only (max 10MB)</p>
                       <p class="upload-warning">This will replace the current PDF file</p>
                     </div>
-                    
-                    <input #fileInputPdf
-                           type="file" 
+
+                    <input title="pdf-upload" #fileInputPdf
+                           type="file"
                            accept=".pdf"
                            (change)="onFileSelected($event, 'pdf')"
                            class="upload-input">
@@ -394,7 +394,7 @@
                         <div class="file-size">{{ formatFileSize(uploadedFiles.pdf!.size) }}</div>
                         <div class="file-status">New file - will replace current PDF</div>
                       </div>
-                      <button type="button" 
+                      <button type="button"
                               class="btn-remove"
                               (click)="removeFile('pdf')"
                               aria-label="Remove new PDF file">
@@ -403,7 +403,7 @@
                         </svg>
                       </button>
                     </div>
-                    
+
                     @if (uploadProgress.pdf !== null) {
                       <div class="progress-bar-container">
                         <div class="progress-bar-bg">
@@ -414,7 +414,7 @@
                     }
                   </div>
                 }
-                
+
                 @if (uploadErrors.pdf) {
                   <div class="upload-error" role="alert">
                     {{ uploadErrors.pdf }}
@@ -425,14 +425,14 @@
 
             <!-- Upload Actions -->
             <div class="form-actions">
-              <button 
-                type="button" 
+              <button
+                type="button"
                 class="btn btn-secondary"
                 (click)="goBackToForm()">
                 Back
               </button>
-              <button 
-                type="button" 
+              <button
+                type="button"
                 class="btn btn-primary"
                 (click)="uploadFiles()"
                 [disabled]="isUploading">
@@ -454,7 +454,7 @@
             </div>
           </div>
         }
-        
+
         <!-- Complete Step -->
         @case ('complete') {
           <div class="card">
@@ -467,7 +467,7 @@
               <h2 class="card-title">Leadsheet Updated Successfully!</h2>
               <p class="card-description">Your changes have been saved</p>
             </div>
-            
+
             @if (originalLeadsheet) {
               <div class="success-details">
                 <div class="detail-row">
@@ -496,40 +496,40 @@
                 }
               </div>
             }
-            
+
             <div class="form-actions">
-              <button 
-                type="button" 
+              <button
+                type="button"
                 class="btn btn-secondary"
                 (click)="editAnother()">
                 Back to List
               </button>
-              
+
               <!-- File actions -->
               @if (originalLeadsheet?.mainFileId) {
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   class="btn btn-outline"
                   (click)="downloadLeadsheet()"
                   title="Download PDF file">
                   <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                           d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
                     </path>
                   </svg>
                   Download PDF
                 </button>
               }
-              
-              <button 
-                type="button" 
+
+              <button
+                type="button"
                 class="btn btn-primary"
                 (click)="viewLeadsheet()"
                 title="View leadsheet details">
                 <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z">
                   </path>
                 </svg>

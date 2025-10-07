@@ -3,10 +3,10 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { 
-  LeadSheetsApiClient, 
+import {
+  LeadSheetsApiClient,
   PaginatedResultOfLeadSheetDto,
-  CreateDraftLeadSheetDto, 
+  CreateDraftLeadSheetDto,
   CreateDraftLeadSheetResponse,
   LeadSheetDto as ApiLeadSheetDto,
   UpdateLeadSheetDto,
@@ -31,7 +31,7 @@ import { LeadSheetStatus } from '../enums/leadsheet.enums';
 })
 export class LeadsheetService {
   private readonly baseUrl = `${environment.apiUrl}/api/leadsheets`;
-  
+
   constructor(
     private leadsheetApiClient: LeadSheetsApiClient,
     private http: HttpClient
@@ -107,7 +107,7 @@ export class LeadsheetService {
         console.error('Error status:', error.status);
         console.error('Error message:', error.message);
         console.error('Error response:', error.error);
-        
+
         // Provide more specific error messages based on status
         let errorMessage = 'Failed to fetch leadsheets. ';
         if (error.status === 401) {
@@ -121,7 +121,7 @@ export class LeadsheetService {
         } else {
           errorMessage += `Server error (${error.status}). Please try again.`;
         }
-        
+
         return throwError(() => new Error(errorMessage));
       })
     );
@@ -137,8 +137,38 @@ export class LeadsheetService {
   }
 
   updateLeadsheet(id: string, request: UpdateLeadSheetRequest): Observable<LeadSheetDto> {
-    return this.http.put<LeadSheetDto>(`${this.baseUrl}/${id}`, request)
-      .pipe(catchError(this.handleError));
+    // Convert frontend request to backend DTO
+    const dto = new UpdateLeadSheetDto({
+      title: request.title,
+      composer: request.composer,
+      arranger: request.arranger,
+      genre: this.mapGenre(request.genre),
+      keySignature: request.keySignature,
+      difficulty: this.mapDifficulty(request.difficulty),
+      tempo: request.tempo,
+      timeSignature: request.timeSignature,
+      description: request.description,
+      price: request.price,
+      // Add default values for fields not in frontend request
+      lyricist: undefined,
+      category: Category.Jazz, // Default
+      durationSeconds: undefined,
+      chordProgression: undefined,
+      form: undefined,
+      currency: 'USD',
+      licenseType: LicenseType.Personal
+    });
+
+    return this.leadsheetApiClient.updateLeadSheet(id, dto).pipe(
+      map(apiDto => LeadSheetMapper.mapFromApi(apiDto)),
+      tap((response) => {
+        console.log('Successfully updated leadsheet:', response);
+      }),
+      catchError((error) => {
+        console.error('Error updating leadsheet:', error);
+        return throwError(() => new Error('Failed to update leadsheet. Please try again.'));
+      })
+    );
   }
 
   deleteLeadsheet(id: string): Observable<void> {
@@ -230,7 +260,7 @@ export class LeadsheetService {
 
   private handleError(error: HttpErrorResponse): Observable<never> {
     let errorMessage = 'An unexpected error occurred';
-    
+
     if (error.error instanceof ErrorEvent) {
       // Client-side error
       errorMessage = `Error: ${error.error.message}`;
@@ -262,7 +292,7 @@ export class LeadsheetService {
           errorMessage = `Error: ${error.status} - ${error.statusText}`;
       }
     }
-    
+
     return throwError(() => new Error(errorMessage));
   }
 }

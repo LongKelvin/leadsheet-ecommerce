@@ -7,7 +7,8 @@ import { takeUntil, switchMap, finalize, catchError } from 'rxjs/operators';
 import { LeadsheetService } from '../../../../core/services/leadsheet.service';
 import { LeadsheetUploadService } from '../../../../core/services/file-upload.service';
 import { AuthService } from '../../../../core/services/auth.service';
-import { LeadSheetDto, FileUploadResult } from '../../../../core/models/leadsheet.models';
+import { FileViewerService } from '../../../../core/services/file-viewer.service';
+import { LeadSheetDto, FileUploadResult, UpdateLeadSheetRequest } from '../../../../core/models/leadsheet.models';
 
 interface UploadedFiles {
   pdf: File | null;
@@ -54,22 +55,22 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
   // Component state
   leadsheetForm: FormGroup;
   submissionState$ = this.submissionStateSubject.asObservable();
-  
+
   // Original leadsheet data
   originalLeadsheet: LeadSheetDto | null = null;
   leadsheetId: string | null = null;
-  
+
   // File upload state
   uploadedFiles: UploadedFiles = { pdf: null, audio: null };
   uploadProgress: UploadProgress = { pdf: null, audio: null };
   uploadErrors: UploadErrors = { pdf: null, audio: null };
   isDragOver = false;
-  
+
   // Loading states
   isLoading = true;
   isUpdating = false;
   isUploading = false;
-  
+
   // Current PDF file info
   currentPdfFile: {
     fileId: string;
@@ -84,7 +85,8 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private leadsheetService: LeadsheetService,
     private uploadService: LeadsheetUploadService,
-    private authService: AuthService
+    private authService: AuthService,
+    private fileViewerService: FileViewerService
   ) {
     this.leadsheetForm = this.createForm();
   }
@@ -92,7 +94,7 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // Get leadsheet ID from route
     this.leadsheetId = this.route.snapshot.paramMap.get('id');
-    
+
     if (!this.leadsheetId) {
       this.router.navigate(['/leadsheets']);
       return;
@@ -123,7 +125,7 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
     if (!this.leadsheetId) return;
 
     this.isLoading = true;
-    
+
     this.leadsheetService.getLeadsheet(this.leadsheetId)
       .pipe(
         takeUntil(this.destroy$),
@@ -201,22 +203,22 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
 
     // Check if any changes were made
     if (!this.hasFormChanges() && !this.uploadedFiles.pdf) {
-      this.updateSubmissionState({ 
-        error: 'No changes detected. Please modify some fields or upload a new file.' 
+      this.updateSubmissionState({
+        error: 'No changes detected. Please modify some fields or upload a new file.'
       });
       return;
     }
 
-    this.updateSubmissionState({ 
+    this.updateSubmissionState({
       currentStep: 'upload',
       progress: 33,
-      error: null 
+      error: null
     });
   }
 
   private hasFormChanges(): boolean {
     if (!this.originalLeadsheet) return true;
-    
+
     const formValues = this.leadsheetForm.value;
     return (
       formValues.title !== this.originalLeadsheet.title ||
@@ -331,9 +333,9 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
     }).catch((error) => {
       this.uploadErrors.pdf = error.message;
       this.isUploading = false;
-      this.updateSubmissionState({ 
+      this.updateSubmissionState({
         error: 'Failed to upload PDF file. Please try again.',
-        progress: 33 
+        progress: 33
       });
     });
   }
@@ -365,7 +367,7 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
   private updateLeadsheetMetadata(): void {
     if (!this.leadsheetId) return;
 
-    const updateData: any = {
+    const updateData: UpdateLeadSheetRequest = {
       title: this.leadsheetForm.value.title,
       composer: this.leadsheetForm.value.composer,
       genre: this.leadsheetForm.value.genre,
@@ -373,8 +375,13 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
       difficulty: this.leadsheetForm.value.difficulty,
       tempo: this.leadsheetForm.value.tempo,
       price: this.leadsheetForm.value.price,
-      description: this.leadsheetForm.value.description
+      description: this.leadsheetForm.value.description,
+      arranger: this.leadsheetForm.value.arranger,
+      timeSignature: this.leadsheetForm.value.timeSignature,
+      tags: this.leadsheetForm.value.tags || []
     };
+
+    console.log('Updating leadsheet with data:', updateData);
 
     this.leadsheetService.updateLeadsheet(this.leadsheetId, updateData)
       .pipe(
@@ -409,7 +416,7 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
     console.log('Starting file replacement for leadsheet:', this.leadsheetId);
     console.log('New file:', this.uploadedFiles.pdf.name);
     console.log('Replacing file ID:', this.currentPdfFile.fileId);
-    
+
     // Use the upload service to replace the file
     this.uploadService.replaceLeadsheetFile(
       this.leadsheetId,
@@ -425,7 +432,7 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
     .subscribe({
       next: (uploadResult: FileUploadResult) => {
         console.log('File replacement successful:', uploadResult);
-        
+
         // Update current file info with new details
         this.currentPdfFile = {
           fileId: uploadResult.fileId,
@@ -433,7 +440,7 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
           fileSize: uploadResult.size,
           downloadUrl: uploadResult.downloadUrl
         };
-        
+
         // Now update the leadsheet metadata
         this.updateLeadsheetMetadata();
       },
@@ -450,10 +457,10 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
 
   // Navigation methods
   goBackToForm(): void {
-    this.updateSubmissionState({ 
+    this.updateSubmissionState({
       currentStep: 'form',
       progress: 0,
-      error: null 
+      error: null
     });
   }
 
@@ -473,21 +480,76 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
     }
   }
 
-  downloadCurrentPdf(): void {
-    if (this.currentPdfFile?.downloadUrl) {
-      window.open(this.currentPdfFile.downloadUrl, '_blank');
-    } else if (this.currentPdfFile?.fileId) {
-      // Fallback: construct download URL
-      const downloadUrl = `/api/files/${this.currentPdfFile.fileId}`;
-      window.open(downloadUrl, '_blank');
+  async downloadCurrentPdf(): Promise<void> {
+    if (this.currentPdfFile?.fileId && this.originalLeadsheet?.title && this.originalLeadsheet?.id) {
+      console.log('All required data available for current PDF download...');
+      try {
+        // Use fallback for empty composer
+        const composer = this.originalLeadsheet.composer || 'Unknown';
+
+        await this.fileViewerService.downloadLeadsheet({
+          mainFileId: this.currentPdfFile.fileId,
+          title: this.originalLeadsheet.title,
+          composer: composer,
+          id: this.originalLeadsheet.id
+        });
+        console.log('Current PDF download started successfully');
+      } catch (error) {
+        console.error('Failed to download current PDF:', error);
+        // Fallback to opening in new tab if download fails
+        if (this.currentPdfFile.downloadUrl) {
+          window.open(this.currentPdfFile.downloadUrl, '_blank');
+        } else {
+          const downloadUrl = `/api/files/${this.currentPdfFile.fileId}`;
+          window.open(downloadUrl, '_blank');
+        }
+      }
+    } else {
+      console.error('Missing required data for current PDF download:', {
+        fileId: this.currentPdfFile?.fileId,
+        title: this.originalLeadsheet?.title,
+        composer: this.originalLeadsheet?.composer,
+        id: this.originalLeadsheet?.id
+      });
+
+      // Fallback method
+      if (this.currentPdfFile?.downloadUrl) {
+        window.open(this.currentPdfFile.downloadUrl, '_blank');
+      } else if (this.currentPdfFile?.fileId) {
+        const downloadUrl = `/api/files/${this.currentPdfFile.fileId}`;
+        window.open(downloadUrl, '_blank');
+      }
     }
   }
 
-  downloadLeadsheet(): void {
-    if (this.originalLeadsheet?.mainFileId) {
-      // Construct download URL using file ID
-      const downloadUrl = `/api/files/${this.originalLeadsheet.mainFileId}`;
-      window.open(downloadUrl, '_blank');
+  async downloadLeadsheet(): Promise<void> {
+
+    if (this.originalLeadsheet?.mainFileId && this.originalLeadsheet?.title && this.originalLeadsheet?.id) {
+      console.log('All required data available, attempting download...');
+      try {
+        // Use fallback for empty composer
+        const composer = this.originalLeadsheet.composer || 'Unknown';
+
+        await this.fileViewerService.downloadLeadsheet({
+          mainFileId: this.originalLeadsheet.mainFileId,
+          title: this.originalLeadsheet.title,
+          composer: composer,
+          id: this.originalLeadsheet.id
+        });
+        console.log('Leadsheet download started successfully');
+      } catch (error) {
+        console.error('Failed to download leadsheet:', error);
+        // Fallback to opening in new tab if download fails
+        const downloadUrl = `/api/files/${this.originalLeadsheet.mainFileId}`;
+        window.open(downloadUrl, '_blank');
+      }
+    } else {
+      console.error('Missing required data for download:', {
+        mainFileId: this.originalLeadsheet?.mainFileId,
+        title: this.originalLeadsheet?.title,
+        composer: this.originalLeadsheet?.composer,
+        id: this.originalLeadsheet?.id
+      });
     }
   }
 }

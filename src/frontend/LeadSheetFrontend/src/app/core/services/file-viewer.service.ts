@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Observable, throwError } from 'rxjs';
+import { Observable, throwError, firstValueFrom } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 
@@ -35,9 +35,11 @@ export class FileViewerService {
    * Get file as blob via authenticated request
    */
   private getFileBlob(fileId: string): Promise<Blob> {
-    return this.http.get(`${this.fileStorageUrl}/${fileId}`, {
-      responseType: 'blob'
-    }).toPromise() as Promise<Blob>;
+    return firstValueFrom(
+      this.http.get(`${this.fileStorageUrl}/${fileId}`, {
+        responseType: 'blob'
+      })
+    );
   }
 
   /**
@@ -71,9 +73,13 @@ export class FileViewerService {
    * Download file directly
    */
   async downloadFile(fileId: string, fileName?: string): Promise<void> {
+    console.log('downloadFile called with:', { fileId, fileName });
+
     try {
       // Get the file data via authenticated HTTP request
+      console.log('Getting file blob...');
       const fileBlob = await this.getFileBlob(fileId);
+      console.log('File blob received, size:', fileBlob.size);
 
       // Create a temporary anchor element to trigger download
       const link = document.createElement('a');
@@ -81,15 +87,58 @@ export class FileViewerService {
       link.href = blobUrl;
       link.download = fileName || 'download';
       document.body.appendChild(link);
+      console.log('Triggering download for:', link.download);
       link.click();
       document.body.removeChild(link);
 
       // Clean up the blob URL
       URL.revokeObjectURL(blobUrl);
+      console.log('Download triggered successfully');
     } catch (error) {
       console.error('Error downloading file:', error);
       throw error;
     }
+  }
+
+  /**
+   * Download leadsheet PDF with proper filename formatting
+   */
+  async downloadLeadsheet(leadsheet: { mainFileId?: string; title: string; composer: string; id: string }): Promise<void> {
+    console.log('FileViewerService.downloadLeadsheet called with:', leadsheet);
+
+    if (!leadsheet.mainFileId) {
+      console.error('No mainFileId provided');
+      throw new Error('No PDF file available for this leadsheet');
+    }
+
+    try {
+      // Format filename: "Title - Composer.pdf"
+      const sanitizedTitle = this.sanitizeFileName(leadsheet.title);
+      const sanitizedComposer = this.sanitizeFileName(leadsheet.composer);
+      const fileName = `${sanitizedTitle} - ${sanitizedComposer}.pdf`;
+
+      console.log('Generated filename:', fileName);
+      console.log('Calling downloadFile with fileId:', leadsheet.mainFileId);
+
+      // Use the existing downloadFile method with proper filename
+      await this.downloadFile(leadsheet.mainFileId, fileName);
+      console.log('Download completed successfully');
+    } catch (error) {
+      console.error('Error downloading leadsheet:', error);
+      throw new Error('Failed to download leadsheet. Please try again.');
+    }
+  }
+
+  /**
+   * Sanitize filename to remove invalid characters
+   */
+  private sanitizeFileName(name: string): string {
+    // Remove or replace invalid filename characters
+    return name
+      .replace(/[<>:"/\\|?*]/g, '') // Remove invalid characters
+      .replace(/\s+/g, ' ') // Replace multiple spaces with single space
+      .trim() // Remove leading/trailing spaces
+      .substring(0, 100); // Limit length to prevent issues
   }
 
   /**
