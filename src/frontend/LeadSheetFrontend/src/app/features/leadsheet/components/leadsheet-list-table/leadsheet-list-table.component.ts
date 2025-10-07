@@ -12,7 +12,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
+import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatCardModule } from '@angular/material/card';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatPaginatorModule, MatPaginator } from '@angular/material/paginator';
@@ -26,6 +26,8 @@ import { Subject, takeUntil, debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { LeadsheetService } from '../../../../core/services/leadsheet.service';
 import { FileViewerService } from '../../../../core/services/file-viewer.service';
+import { NotificationService } from '../../../../core/services/notification.service';
+import { MessageBoxService } from '../../../../shared/services/message-box.service';
 import { LeadSheetDto } from '../../../../core/models/leadsheet.models';
 import { LeadSheetStatus, Genre } from '../../../../core/enums/leadsheet.enums';
 
@@ -139,7 +141,8 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private leadsheetService: LeadsheetService,
     private fileViewerService: FileViewerService,
-    private snackBar: MatSnackBar,
+    private notificationService: NotificationService,
+    private messageBoxService: MessageBoxService,
     private dialog: MatDialog
   ) {
     this.searchForm = this.fb.group({
@@ -225,9 +228,7 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
         },
         error: (error) => {
           console.error('Error loading leadsheets:', error);
-          this.snackBar.open('Failed to load leadsheets. Please try again.', 'Close', {
-            duration: 5000
-          });
+          this.notificationService.error('Failed to load leadsheets. Please try again.');
           this.isLoading = false;
         }
       });
@@ -276,40 +277,44 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
     const selectedLeadsheets = this.selection.selected;
     if (selectedLeadsheets.length === 0) return;
 
-    const confirmMessage = `Are you sure you want to delete ${selectedLeadsheets.length} leadsheet(s)? This action cannot be undone.`;
+    this.messageBoxService.showDelete(
+      'Bulk Delete Lead Sheets',
+      `Are you sure you want to delete <strong>${selectedLeadsheets.length} lead sheet(s)</strong>? This action cannot be undone.`,
+      { selectedLeadsheets, count: selectedLeadsheets.length }
+    ).subscribe(result => {
+      if (result.confirmed) {
+        this.isLoading = true;
 
-    if (confirm(confirmMessage)) {
-      this.isLoading = true;
+        // Create array of delete promises
+        const deletePromises = selectedLeadsheets.map(leadsheet =>
+          this.leadsheetService.deleteLeadsheet(leadsheet.id).toPromise()
+        );
 
-      // Create array of delete promises
-      const deletePromises = selectedLeadsheets.map(leadsheet =>
-        this.leadsheetService.deleteLeadsheet(leadsheet.id).toPromise()
-      );
-
-      Promise.all(deletePromises)
-        .then(() => {
-          this.snackBar.open(`${selectedLeadsheets.length} leadsheet(s) deleted successfully`, 'Close', {
-            duration: 3000
+        Promise.all(deletePromises)
+          .then(() => {
+            this.notificationService.success(
+              `${selectedLeadsheets.length} lead sheet(s) deleted successfully`,
+              'Bulk Delete Successful'
+            );
+            this.selection.clear();
+            this.loadLeadsheets();
+          })
+          .catch((error) => {
+            console.error('Error deleting leadsheets:', error);
+            this.notificationService.error(
+              'Failed to delete some lead sheets. Please try again.',
+              'Bulk Delete Failed'
+            );
+            this.isLoading = false;
           });
-          this.selection.clear();
-          this.loadLeadsheets();
-        })
-        .catch((error) => {
-          console.error('Error deleting leadsheets:', error);
-          this.snackBar.open('Failed to delete some leadsheets', 'Close', {
-            duration: 5000
-          });
-          this.isLoading = false;
-        });
-    }
+      }
+    });
   }
 
   bulkPublish(): void {
     const selectedLeadsheets = this.selection.selected.filter(ls => ls.status === LeadSheetStatus.Ready);
     if (selectedLeadsheets.length === 0) {
-      this.snackBar.open('No ready leadsheets selected for publishing', 'Close', {
-        duration: 3000
-      });
+      this.notificationService.warning('No ready leadsheets selected for publishing');
       return;
     }
 
@@ -321,17 +326,19 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
 
     Promise.all(publishPromises)
       .then(() => {
-        this.snackBar.open(`${selectedLeadsheets.length} leadsheet(s) published successfully`, 'Close', {
-          duration: 3000
-        });
+        this.notificationService.success(
+          `${selectedLeadsheets.length} leadsheet(s) published successfully`,
+          'Bulk Publish Successful'
+        );
         this.selection.clear();
         this.loadLeadsheets();
       })
       .catch((error) => {
         console.error('Error publishing leadsheets:', error);
-        this.snackBar.open('Failed to publish some leadsheets', 'Close', {
-          duration: 5000
-        });
+        this.notificationService.error(
+          'Failed to publish some leadsheets. Please try again.',
+          'Bulk Publish Failed'
+        );
         this.isLoading = false;
       });
   }
@@ -339,9 +346,7 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
   // PDF Actions
   async onViewPdf(leadsheet: LeadSheetDto): Promise<void> {
     if (!leadsheet.mainFileId) {
-      this.snackBar.open('No PDF file available for this leadsheet', 'Close', {
-        duration: 3000
-      });
+      this.notificationService.warning('No PDF file available for this leadsheet');
       return;
     }
 
@@ -354,10 +359,9 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
       );
     } catch (error) {
       console.error('Error viewing PDF:', error);
-      this.snackBar.open(
+      this.notificationService.error(
         error instanceof Error ? error.message : 'Failed to open PDF. Please try again.',
-        'Close',
-        { duration: 5000 }
+        'PDF View Error'
       );
     } finally {
       this.viewingFileIds.delete(leadsheet.mainFileId!);
@@ -366,9 +370,7 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
 
   async onDownloadPdf(leadsheet: LeadSheetDto): Promise<void> {
     if (!leadsheet.mainFileId) {
-      this.snackBar.open('No PDF file available for download', 'Close', {
-        duration: 3000
-      });
+      this.notificationService.warning('No PDF file available for download');
       return;
     }
 
@@ -379,15 +381,12 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
         title: leadsheet.title,
         composer: leadsheet.composer || 'Unknown'
       });
-      this.snackBar.open('Download started', 'Close', {
-        duration: 2000
-      });
+      this.notificationService.info('Download started');
     } catch (error) {
       console.error('Error downloading PDF:', error);
-      this.snackBar.open(
+      this.notificationService.error(
         error instanceof Error ? error.message : 'Failed to download PDF. Please try again.',
-        'Close',
-        { duration: 5000 }
+        'Download Error'
       );
     }
   }
@@ -461,39 +460,51 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: () => {
-          this.snackBar.open('Leadsheet published successfully', 'Close', {
-            duration: 3000
-          });
+          this.notificationService.success('Leadsheet published successfully');
           this.loadLeadsheets();
         },
         error: (error) => {
           console.error('Error publishing leadsheet:', error);
-          this.snackBar.open('Failed to publish leadsheet', 'Close', {
-            duration: 5000
-          });
+          this.notificationService.error('Failed to publish leadsheet');
         }
       });
   }
 
   onDelete(leadsheet: LeadSheetDto): void {
-    if (confirm(`Are you sure you want to delete "${leadsheet.title}"? This action cannot be undone.`)) {
-      this.leadsheetService.deleteLeadsheet(leadsheet.id)
-        .pipe(takeUntil(this.destroy$))
-        .subscribe({
-          next: () => {
-            this.snackBar.open('Leadsheet deleted successfully', 'Close', {
-              duration: 3000
-            });
-            this.loadLeadsheets();
-          },
-          error: (error) => {
-            console.error('Error deleting leadsheet:', error);
-            this.snackBar.open('Failed to delete leadsheet', 'Close', {
-              duration: 5000
-            });
-          }
-        });
-    }
+    // Prevent multiple delete dialogs
+    if (this.isLoading) return;
+
+    this.messageBoxService.showDelete(
+      'Delete Lead Sheet',
+      `Are you sure you want to delete "<strong>${leadsheet.title}</strong>"? This action cannot be undone.`,
+      { leadsheet }
+    ).subscribe(result => {
+      if (result.confirmed) {
+        this.isLoading = true;
+        this.leadsheetService.deleteLeadsheet(leadsheet.id)
+          .pipe(takeUntil(this.destroy$))
+          .subscribe({
+            next: () => {
+              this.notificationService.success(
+                `Lead sheet "${leadsheet.title}" deleted successfully`,
+                'Delete Successful'
+              );
+              this.loadLeadsheets();
+            },
+            error: (error) => {
+              console.error('Error deleting leadsheet:', error);
+              this.notificationService.error(
+                'Failed to delete leadsheet. Please try again.',
+                'Delete Failed'
+              );
+              this.isLoading = false;
+            },
+            complete: () => {
+              this.isLoading = false;
+            }
+          });
+      }
+    });
   }
 
   // Utility methods
@@ -521,9 +532,7 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
   exportSelected(): void {
     const selectedData = this.selection.selected;
     if (selectedData.length === 0) {
-      this.snackBar.open('No leadsheets selected for export', 'Close', {
-        duration: 3000
-      });
+      this.notificationService.warning('No leadsheets selected for export');
       return;
     }
 

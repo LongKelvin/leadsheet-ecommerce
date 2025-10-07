@@ -1,0 +1,115 @@
+<!-- Overlay -->
+<div
+  class="message-box-overlay"
+  [@overlayAnimation]
+  (click)="onOverlayClick($event)"
+  *ngIf="isVisible"
+>
+  <!-- Dialog Container -->
+  <div
+    class="message-box-container"
+    [@dialogAnimation]
+    [style.width]="dialogData.width || 'auto'"
+    [style.max-width]="dialogData.maxWidth || '500px'"
+  >
+    <!-- Header -->
+    <div class="message-box-header">
+      <div class="message-box-icon-wrapper">
+        <mat-icon [class]="getIconColorClass() + ' message-box-icon'">
+          {{ getIconByType() }}
+        </mat-icon>
+      </div>
+      <h3 class="message-box-title">{{ dialogData.title }}</h3>
+      <button
+        type="button"
+        class="message-box-close"
+        [disabled]="isProcessing"
+        (click)="onCancel()"
+        aria-label="Close"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <!-- Content -->
+    <div class="message-box-content">
+      <p class="message-box-message" [innerHTML]="dialogData.message"></p>
+
+      <!-- Select Options -->
+      <div *ngIf="dialogData.type === 'select' && dialogData.options" class="message-box-options">
+        <div class="options-grid">
+          <button
+            *ngFor="let option of dialogData.options"
+            type="button"
+            [class]="getOptionButtonClass(option)"
+            [disabled]="option.disabled || isProcessing"
+            (click)="onOptionSelect(option)"
+          >
+            <mat-icon *ngIf="option.icon" class="option-icon">{{ option.icon }}</mat-icon>
+            <span>{{ option.label }}</span>
+            <mat-icon
+              *ngIf="isOptionSelected(option)"
+              class="option-check"
+            >
+              check_circle
+            </mat-icon>
+          </button>
+        </div>
+      </div>
+
+      <!-- Input Field -->
+      <div *ngIf="dialogData.type === 'input'" class="message-box-input">
+        <mat-form-field class="input-field" appearance="outline">
+          <mat-label>{{ dialogData.customData?.placeholder || 'Enter value' }}</mat-label>
+          <input title="dialogData.customData?.placeholder || 'Enter value'"
+            matInput
+            [(ngModel)]="inputValue"
+            [placeholder]="dialogData.customData?.placeholder || 'Enter value'"
+            [title]="dialogData.customData?.placeholder || 'Enter value'"
+            (keydown.enter)="!isConfirmDisabled() && onConfirm()"
+            #inputRef
+          />
+        </mat-form-field>
+      </div>
+
+      <!-- Radio Options for Select (Alternative Display) -->
+      <div *ngIf="dialogData.type === 'select' && dialogData.options && dialogData.options.length > 5" class="message-box-radio-options">
+        <mat-radio-group [(ngModel)]="selectedOption" class="radio-group">
+          <mat-radio-button
+            *ngFor="let option of dialogData.options"
+            [value]="option.value"
+            [disabled]="option.disabled"
+            class="radio-option"
+          >
+            <div class="radio-content">
+              <mat-icon *ngIf="option.icon" class="radio-icon">{{ option.icon }}</mat-icon>
+              <span>{{ option.label }}</span>
+            </div>
+          </mat-radio-button>
+        </mat-radio-group>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="message-box-actions">
+      <button
+        *ngIf="dialogData.showCancel !== false"
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="isProcessing"
+        (click)="onCancel()"
+      >
+        {{ dialogData.cancelText || 'Cancel' }}
+      </button>
+
+      <button
+        type="button"
+        [class]="'btn ' + getConfirmButtonClass()"
+        [disabled]="isConfirmDisabled() || isProcessing"
+        (click)="onConfirm()"
+      >
+        {{ dialogData.confirmText || 'OK' }}
+      </button>
+    </div>
+  </div>
+</div>
