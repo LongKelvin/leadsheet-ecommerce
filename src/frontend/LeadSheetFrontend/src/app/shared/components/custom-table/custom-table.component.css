@@ -1,0 +1,632 @@
+/* ========================================
+   Refined Table Component - Theme-Aware
+   Supports both Dark & Light themes
+   ======================================== */
+
+/* ==================== Container ==================== */
+.table-container {
+  width: 100%;
+  background-color: var(--theme-bg-card);
+  border-radius: 12px;
+  border: 1px solid var(--theme-border-color);
+  box-shadow: var(--theme-shadow-lg);
+  overflow: hidden;
+  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* ==================== Loading State ==================== */
+.table-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem;
+}
+
+.loading-spinner {
+  width: 2rem;
+  height: 2rem;
+  border: 3px solid var(--theme-border-color);
+  border-top-color: var(--theme-accent-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 1rem;
+}
+
+.loading-text {
+  color: var(--theme-text-secondary);
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ==================== Table Wrapper ==================== */
+.table-wrapper {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-wrapper::-webkit-scrollbar {
+  height: 8px;
+}
+
+.table-wrapper::-webkit-scrollbar-track {
+  background: var(--theme-bg-secondary);
+}
+
+.table-wrapper::-webkit-scrollbar-thumb {
+  background: var(--theme-border-color);
+  border-radius: 4px;
+  transition: background-color 0.3s ease;
+}
+
+.table-wrapper::-webkit-scrollbar-thumb:hover {
+  background: var(--theme-text-muted);
+}
+
+/* ==================== Table Structure ==================== */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* ==================== Table Head ==================== */
+.table-head {
+  background-color: var(--theme-bg-secondary);
+  border-bottom: 1px solid var(--theme-border-color);
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.table-header-cell {
+  padding: 0.75rem 1.5rem;
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.75rem;
+  color: var(--theme-text-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  user-select: none;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.sortable-header {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.sortable-header:hover {
+  background-color: var(--theme-bg-tertiary);
+}
+
+.header-content {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.header-label {
+  font-weight: 600;
+}
+
+.sort-icon {
+  font-size: 1rem !important;
+  width: 1rem;
+  height: 1rem;
+  color: var(--theme-text-muted);
+  transition: color 0.15s ease;
+}
+
+.sort-icon.sort-active {
+  color: var(--theme-accent-primary);
+}
+
+/* ==================== Table Body ==================== */
+.table-body {
+  background-color: var(--theme-bg-card);
+  transition: background-color 0.3s ease;
+}
+
+.table-row {
+  border-bottom: 1px solid var(--theme-border-color);
+  transition: background-color 0.15s ease, border-color 0.3s ease;
+}
+
+.table-row:hover {
+  background-color: var(--theme-bg-secondary);
+}
+
+.table-row.row-selected {
+  background-color: rgba(var(--theme-accent-primary-rgb), 0.1);
+  border-color: var(--theme-accent-primary);
+}
+
+.table-cell {
+  padding: 1rem 1.5rem;
+  vertical-align: middle;
+  color: var(--theme-text-primary);
+  transition: color 0.3s ease;
+}
+
+/* ==================== Checkbox Styling ==================== */
+.checkbox-column {
+  width: 3rem;
+  text-align: center;
+  padding-left: 1rem !important;
+  padding-right: 1rem !important;
+}
+
+.checkbox-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.table-checkbox {
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--theme-border-color-input);
+  border-radius: 0.25rem;
+  background-color: var(--theme-bg-input);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  position: relative;
+}
+
+.table-checkbox:hover {
+  border-color: var(--theme-accent-primary);
+}
+
+.table-checkbox:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--theme-accent-primary-rgb), 0.2);
+}
+
+.table-checkbox:checked {
+  background-color: var(--theme-accent-primary);
+  border-color: var(--theme-accent-primary);
+}
+
+.table-checkbox:checked::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 5px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--theme-text-white);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.table-checkbox:indeterminate {
+  background-color: var(--theme-accent-primary);
+  border-color: var(--theme-accent-primary);
+}
+
+.table-checkbox:indeterminate::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 8px;
+  height: 2px;
+  background-color: var(--theme-text-white);
+}
+
+/* ==================== Cell Content Types ==================== */
+.cell-text {
+  font-weight: 500;
+  color: var(--theme-text-primary);
+  transition: color 0.3s ease;
+}
+
+.cell-date {
+  font-size: 0.8125rem;
+  color: var(--theme-text-secondary);
+  transition: color 0.3s ease;
+}
+
+.cell-price {
+  font-weight: 600;
+  color: var(--theme-accent-success);
+  transition: color 0.3s ease;
+}
+
+/* ==================== Status Badges ==================== */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border-radius: 9999px;
+  white-space: nowrap;
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
+
+.status-icon-sm {
+  font-size: 0.875rem !important;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.status-text {
+  line-height: 1;
+}
+
+/* Status Colors - Using theme variables */
+.status-published {
+  background-color: rgba(34, 197, 94, 0.1);
+  color: var(--theme-accent-success);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.status-ready {
+  background-color: rgba(var(--theme-accent-primary-rgb), 0.1);
+  color: var(--theme-accent-primary);
+  border: 1px solid rgba(var(--theme-accent-primary-rgb), 0.3);
+}
+
+.status-draft {
+  background-color: var(--theme-bg-tertiary);
+  color: var(--theme-text-muted);
+  border: 1px solid var(--theme-border-color);
+}
+
+.status-default {
+  background-color: var(--theme-bg-tertiary);
+  color: var(--theme-text-secondary);
+  border: 1px solid var(--theme-border-color);
+}
+
+/* ==================== Custom Content ==================== */
+.cell-custom {
+  display: block;
+}
+
+.title-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.title-text {
+  font-weight: 500;
+  color: var(--theme-text-primary);
+  max-width: 250px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.3s ease;
+}
+
+.tags-wrapper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.tag-badge {
+  display: inline-block;
+  background-color: var(--theme-bg-secondary);
+  color: var(--theme-text-secondary);
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  border: 1px solid var(--theme-border-color);
+  line-height: 1.5;
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
+
+.tag-more {
+  background-color: var(--theme-accent-primary);
+  color: var(--theme-text-white);
+  border-color: var(--theme-accent-primary);
+  cursor: help;
+}
+
+.genre-badge {
+  display: inline-block;
+  background-color: var(--theme-bg-secondary);
+  color: var(--theme-text-primary);
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border: 1px solid var(--theme-border-color);
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
+
+/* File Status */
+.file-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.file-icon {
+  font-size: 1.25rem !important;
+  color: var(--theme-text-muted);
+  transition: color 0.3s ease;
+}
+
+.file-icon.file-available {
+  color: var(--theme-accent-danger);
+}
+
+.file-label {
+  font-size: 0.75rem;
+  color: var(--theme-text-secondary);
+  transition: color 0.3s ease;
+}
+
+/* ==================== Action Buttons ==================== */
+.actions-column {
+  text-align: center;
+  width: 120px;
+}
+
+.action-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  border-radius: 0.5rem;
+  background-color: transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  outline: none;
+}
+
+.action-button:hover {
+  transform: translateY(-2px);
+}
+
+.action-button:active {
+  transform: translateY(0);
+}
+
+.action-button:focus-visible {
+  box-shadow: 0 0 0 3px rgba(var(--theme-accent-primary-rgb), 0.2);
+}
+
+.action-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* Action Button Colors - Using theme variables */
+.action-primary {
+  color: var(--theme-accent-primary);
+}
+
+.action-primary:hover:not(:disabled) {
+  background-color: rgba(var(--theme-accent-primary-rgb), 0.1);
+}
+
+.action-accent {
+  color: var(--theme-accent-info);
+}
+
+.action-accent:hover:not(:disabled) {
+  background-color: rgba(56, 189, 248, 0.1);
+}
+
+.action-warn {
+  color: var(--theme-accent-danger);
+}
+
+.action-warn:hover:not(:disabled) {
+  background-color: rgba(var(--theme-accent-danger-rgb), 0.1);
+}
+
+.action-menu {
+  color: var(--theme-text-muted);
+}
+
+.action-menu:hover:not(:disabled) {
+  background-color: var(--theme-bg-secondary);
+}
+
+.action-icon {
+  font-size: 1.125rem !important;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* ==================== Menu Dropdown ==================== */
+::ng-deep .actions-dropdown .mat-mdc-menu-panel {
+  background-color: var(--theme-bg-card);
+  border: 1px solid var(--theme-border-color);
+  box-shadow: var(--theme-shadow-xl);
+  border-radius: 0.5rem;
+  min-width: 180px;
+  margin-top: 0.5rem;
+}
+
+::ng-deep .actions-dropdown .mat-mdc-menu-content {
+  padding: 0.5rem;
+}
+
+::ng-deep .actions-dropdown .mat-mdc-menu-item {
+  color: var(--theme-text-primary);
+  font-size: 0.875rem;
+  min-height: 2.5rem;
+  border-radius: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.125rem;
+  transition: background-color 0.15s ease, color 0.3s ease;
+}
+
+::ng-deep .actions-dropdown .mat-mdc-menu-item:hover:not([disabled]) {
+  background-color: var(--theme-bg-secondary);
+}
+
+::ng-deep .actions-dropdown .mat-mdc-menu-item.delete-action {
+  color: var(--theme-accent-danger);
+}
+
+::ng-deep .actions-dropdown .mat-mdc-menu-item.delete-action:hover:not([disabled]) {
+  background-color: rgba(var(--theme-accent-danger-rgb), 0.1);
+}
+
+::ng-deep .actions-dropdown .mat-mdc-menu-item[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+::ng-deep .actions-dropdown .mat-divider {
+  border-top-color: var(--theme-border-color);
+  margin: 0.5rem 0;
+}
+
+.menu-item-icon {
+  font-size: 1rem !important;
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0.75rem;
+  color: inherit;
+}
+
+.menu-item-text {
+  font-size: 0.875rem;
+}
+
+/* ==================== No Data State ==================== */
+.no-data-row {
+  border-bottom: none;
+}
+
+.no-data-cell {
+  text-align: center;
+  padding: 3rem 1rem;
+}
+
+.no-data-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.no-data-icon {
+  font-size: 4rem !important;
+  width: 4rem;
+  height: 4rem;
+  color: var(--theme-text-muted);
+  opacity: 0.5;
+  transition: color 0.3s ease;
+}
+
+.no-data-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0;
+  color: var(--theme-text-primary);
+  transition: color 0.3s ease;
+}
+
+.no-data-subtitle {
+  font-size: 0.875rem;
+  margin: 0;
+  color: var(--theme-text-secondary);
+  transition: color 0.3s ease;
+}
+
+/* ==================== Responsive Design ==================== */
+@media (max-width: 768px) {
+  .table-container {
+    border-radius: 8px;
+  }
+
+  .data-table {
+    font-size: 0.8125rem;
+  }
+
+  .table-cell,
+  .table-header-cell {
+    padding: 0.75rem 1rem;
+  }
+
+  .title-text {
+    max-width: 150px;
+  }
+
+  .action-buttons {
+    gap: 0.125rem;
+  }
+
+  .action-button {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .action-icon {
+    font-size: 1rem !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .table-header-cell {
+    font-size: 0.6875rem;
+    padding: 0.625rem 0.75rem;
+  }
+
+  .tags-wrapper {
+    gap: 0.25rem;
+  }
+
+  .tag-badge {
+    font-size: 0.625rem;
+    padding: 0.125rem 0.375rem;
+  }
+}
+
+/* ==================== Theme Transitions ==================== */
+/* Smooth transitions when switching between light and dark themes */
+.table-container,
+.table-head,
+.table-body,
+.table-row,
+.table-cell,
+.table-header-cell,
+.cell-text,
+.cell-date,
+.cell-price,
+.title-text,
+.tag-badge,
+.genre-badge,
+.file-icon,
+.file-label,
+.no-data-icon,
+.no-data-title,
+.no-data-subtitle,
+.status-badge,
+::ng-deep .actions-dropdown .mat-mdc-menu-panel,
+::ng-deep .actions-dropdown .mat-mdc-menu-item {
+  transition-property: background-color, border-color, color, box-shadow;
+  transition-duration: 0.3s;
+  transition-timing-function: ease;
+}

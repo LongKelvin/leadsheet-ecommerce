@@ -2,27 +2,17 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, OnDestroy, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
-import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatCardModule } from '@angular/material/card';
-import { MatBadgeModule } from '@angular/material/badge';
-import { MatPaginatorModule, MatPaginator } from '@angular/material/paginator';
-import { MatSortModule, MatSort } from '@angular/material/sort';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialogModule, MatDialog } from '@angular/material/dialog';
-import { MatToolbarModule } from '@angular/material/toolbar';
-import { MatDividerModule } from '@angular/material/divider';
-import { SelectionModel } from '@angular/cdk/collections';
 import { Subject, takeUntil, debounceTime, distinctUntilChanged } from 'rxjs';
+
+import { CustomTableComponent, TableColumn, TableAction, TableMenuItem } from '../../../../shared/components/custom-table/custom-table.component';
 
 import { LeadsheetService } from '../../../../core/services/leadsheet.service';
 import { FileViewerService } from '../../../../core/services/file-viewer.service';
@@ -43,49 +33,151 @@ interface LeadSheetTableData extends LeadSheetDto {
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    MatTableModule,
+    CustomTableComponent,
     MatButtonModule,
     MatIconModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
     MatChipsModule,
     MatProgressSpinnerModule,
     MatMenuModule,
     MatTooltipModule,
     MatSnackBarModule,
-    MatCardModule,
-    MatBadgeModule,
-    MatPaginatorModule,
-    MatSortModule,
-    MatCheckboxModule,
-    MatDialogModule,
-    MatToolbarModule,
-    MatDividerModule
+    MatDialogModule
   ]
 })
 export class LeadsheetListTableComponent implements OnInit, OnDestroy {
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
-  @ViewChild(MatSort) sort!: MatSort;
+  @ViewChild(CustomTableComponent) customTable!: CustomTableComponent;
 
-  dataSource = new MatTableDataSource<LeadSheetTableData>([]);
-  selection = new SelectionModel<LeadSheetTableData>(true, []);
+  // Table data and state
+  tableData: LeadSheetTableData[] = [];
+  filteredData: LeadSheetTableData[] = [];
+  selectedRows: LeadSheetTableData[] = [];
 
   isLoading = false;
   isBulkDeleting = false;
   searchForm: FormGroup;
 
-  displayedColumns: string[] = [
-    'select',
-    'title',
-    'composer',
-    'genre',
-    'status',
-    'price',
-    'hasFiles',
-    'createdAt',
-    'updatedAt',
-    'actions'
+  // Table configuration
+  columns: TableColumn[] = [
+    {
+      key: 'title',
+      label: 'Title',
+      sortable: true,
+      width: '200px'
+    },
+    {
+      key: 'composer',
+      label: 'Composer',
+      sortable: true,
+      width: '150px'
+    },
+    {
+      key: 'genre',
+      label: 'Genre',
+      sortable: true,
+      width: '120px',
+      type: 'custom'
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      sortable: true,
+      width: '120px',
+      type: 'custom'
+    },
+    {
+      key: 'price',
+      label: 'Price',
+      sortable: true,
+      width: '100px',
+      type: 'custom'
+    },
+    {
+      key: 'hasFiles',
+      label: 'Files',
+      sortable: true,
+      width: '80px',
+      type: 'custom'
+    },
+    {
+      key: 'createdAt',
+      label: 'Created',
+      sortable: true,
+      width: '120px',
+      type: 'date'
+    },
+    {
+      key: 'updatedAt',
+      label: 'Updated',
+      sortable: true,
+      width: '120px',
+      type: 'date'
+    }
+  ];
+
+  actions: TableAction[] = [
+    {
+      label: 'View Details',
+      icon: 'visibility',
+      action: (item: LeadSheetTableData) => this.onView(item),
+      color: 'primary'
+    },
+    {
+      label: 'View PDF',
+      icon: 'picture_as_pdf',
+      action: (item: LeadSheetTableData) => this.onViewPdf(item),
+      color: 'primary',
+      visible: (item: LeadSheetTableData) => this.canViewPdf(item),
+      disabled: (item: LeadSheetTableData) => this.isViewingPdf(item.mainFileId)
+    },
+    {
+      label: 'Download PDF',
+      icon: 'download',
+      action: (item: LeadSheetTableData) => this.onDownloadPdf(item),
+      color: 'accent',
+      visible: (item: LeadSheetTableData) => this.canViewPdf(item)
+    }
+  ];
+
+  menuActions: TableMenuItem[] = [
+    {
+      label: 'Edit',
+      icon: 'edit',
+      action: (item: LeadSheetTableData) => this.onEdit(item)
+    },
+    {
+      label: 'Duplicate',
+      icon: 'content_copy',
+      action: (item: LeadSheetTableData) => this.onDuplicate(item)
+    },
+    {
+      label: 'Publish',
+      icon: 'public',
+      action: (item: LeadSheetTableData) => this.onPublishFromTable(item),
+      visible: (item: LeadSheetTableData) => this.canPublish(item)
+    },
+    {
+      divider: true,
+      label: '',
+      icon: '',
+      action: () => {}
+    },
+    {
+      label: 'Export',
+      icon: 'download',
+      action: (item: LeadSheetTableData) => this.onExportSingle(item)
+    },
+    {
+      divider: true,
+      label: '',
+      icon: '',
+      action: () => {}
+    },
+    {
+      label: 'Delete',
+      icon: 'delete',
+      action: (item: LeadSheetTableData) => this.onDelete(item),
+      class: 'text-red-600 hover:bg-red-50'
+    }
   ];
 
   // PDF viewing state
@@ -159,57 +251,6 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.loadLeadsheets();
     this.setupSearch();
-    this.setupTableFeatures();
-  }
-
-  private setupTableFeatures(): void {
-    // Setup paginator and sort after view init
-    setTimeout(() => {
-      this.dataSource.paginator = this.paginator;
-      this.dataSource.sort = this.sort;
-
-      // Custom sort data accessor
-      this.dataSource.sortingDataAccessor = (data, sortHeaderId) => {
-        switch (sortHeaderId) {
-          case 'title': return data.title.toLowerCase();
-          case 'composer': return data.composer.toLowerCase();
-          case 'genre': return data.genre;
-          case 'status': return data.status;
-          case 'price': return data.price || 0;
-          case 'createdAt': return new Date(data.createdAt || '').getTime();
-          case 'updatedAt': return new Date(data.updatedAt || '').getTime();
-          case 'hasFiles': return data.hasConfirmedFiles ? 1 : 0;
-          default: return '';
-        }
-      };
-
-      // Custom filter predicate
-      this.dataSource.filterPredicate = (data: LeadSheetTableData, filter: string): boolean => {
-        const searchData = JSON.parse(filter);
-
-        // Search term filter
-        const matchesSearch: boolean = !searchData.search ||
-          data.title.toLowerCase().includes(searchData.search.toLowerCase()) ||
-          data.composer.toLowerCase().includes(searchData.search.toLowerCase()) ||
-          (data.description?.toLowerCase().includes(searchData.search.toLowerCase()) || false) ||
-          data.tags.some((tag: string) => tag.toLowerCase().includes(searchData.search.toLowerCase()));
-
-        // Status filter
-        const matchesStatus: boolean = searchData.status === 'all' || data.status === searchData.status;
-
-        // Genre filter
-        const matchesGenre: boolean = searchData.genre === 'all' || data.genre === searchData.genre;
-
-        // File status filter
-        const matchesFiles: boolean = searchData.hasFiles === 'all' ||
-          (searchData.hasFiles === 'hasFiles' && Boolean(data.hasConfirmedFiles)) ||
-          (searchData.hasFiles === 'noFiles' && !data.hasConfirmedFiles) ||
-          (searchData.hasFiles === 'hasPdf' && Boolean(data.hasConfirmedFiles && data.mainFileId)) ||
-          (searchData.hasFiles === 'noPdf' && Boolean(!data.hasConfirmedFiles || !data.mainFileId));
-
-        return matchesSearch && matchesStatus && matchesGenre && matchesFiles;
-      };
-    });
   }
 
   private loadLeadsheets(): void {
@@ -223,7 +264,7 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
             ...ls,
             tags: ls.tags || []
           }));
-          this.dataSource.data = [...this.originalData];
+          this.tableData = [...this.originalData];
           this.applyFilters();
           this.isLoading = false;
         },
@@ -249,33 +290,103 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
 
   private applyFilters(): void {
     const formValue = this.searchForm.value;
-    this.dataSource.filter = JSON.stringify(formValue);
 
-    if (this.dataSource.paginator) {
-      this.dataSource.paginator.firstPage();
+    let filtered = [...this.originalData];
+
+    // Apply search filter
+    if (formValue.search) {
+      const searchTerm = formValue.search.toLowerCase();
+      filtered = filtered.filter(item =>
+        item.title.toLowerCase().includes(searchTerm) ||
+        item.composer.toLowerCase().includes(searchTerm) ||
+        (item.description?.toLowerCase().includes(searchTerm) || false) ||
+        item.tags.some((tag: string) => tag.toLowerCase().includes(searchTerm))
+      );
     }
+
+    // Apply status filter
+    if (formValue.status && formValue.status !== 'all') {
+      filtered = filtered.filter(item => item.status === formValue.status);
+    }
+
+    // Apply genre filter
+    if (formValue.genre && formValue.genre !== 'all') {
+      filtered = filtered.filter(item => item.genre === formValue.genre);
+    }
+
+    // Apply file status filter
+    if (formValue.hasFiles && formValue.hasFiles !== 'all') {
+      switch (formValue.hasFiles) {
+        case 'hasFiles':
+          filtered = filtered.filter(item => Boolean(item.hasConfirmedFiles));
+          break;
+        case 'noFiles':
+          filtered = filtered.filter(item => !item.hasConfirmedFiles);
+          break;
+        case 'hasPdf':
+          filtered = filtered.filter(item => Boolean(item.hasConfirmedFiles && item.mainFileId));
+          break;
+        case 'noPdf':
+          filtered = filtered.filter(item => Boolean(!item.hasConfirmedFiles || !item.mainFileId));
+          break;
+      }
+    }
+
+    this.filteredData = filtered;
+  }
+
+  // Table event handlers
+  onSelectionChange(selectedRows: LeadSheetTableData[]): void {
+    this.selectedRows = selectedRows;
+  }
+
+  onView(item: LeadSheetTableData): void {
+    this.router.navigate(['/leadsheets', item.id]);
+  }
+
+  onEdit(item: LeadSheetTableData): void {
+    this.router.navigate(['/leadsheets/edit', item.id]);
+  }
+
+  onDelete(item: LeadSheetTableData): void {
+    this.deleteLeadsheet(item);
+  }
+
+  onDuplicate(item: LeadSheetTableData): void {
+    this.duplicateLeadsheet(item);
+  }
+
+  onPublishFromTable(item: LeadSheetTableData): void {
+    this.onPublish(item);
+  }
+
+  onExportSingle(item: LeadSheetTableData): void {
+    const csvData = this.convertToCSV([item]);
+    this.downloadCSV(csvData, `leadsheet-${item.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.csv`);
   }
 
   // Selection methods
   isAllSelected(): boolean {
-    const numSelected = this.selection.selected.length;
-    const numRows = this.dataSource.data.length;
-    return numSelected === numRows;
+    return this.selectedRows.length === this.filteredData.length && this.filteredData.length > 0;
   }
 
   masterToggle(): void {
-    this.isAllSelected() ?
-      this.selection.clear() :
-      this.dataSource.data.forEach(row => this.selection.select(row));
+    // This will be handled by the custom table component itself
+    // For now, we'll update the selected rows based on current state
+    if (this.isAllSelected()) {
+      this.selectedRows = [];
+    } else {
+      this.selectedRows = [...this.filteredData];
+    }
   }
 
   getSelectedCount(): number {
-    return this.selection.selected.length;
+    return this.selectedRows.length;
   }
 
   // Bulk actions
   bulkDelete(): void {
-    const selectedLeadsheets = this.selection.selected;
+    const selectedLeadsheets = this.selectedRows;
     if (selectedLeadsheets.length === 0 || this.isLoading || this.isBulkDeleting) return;
 
     // Set flag to prevent multiple calls
@@ -294,7 +405,7 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
         this.isLoading = true;
 
         // Create array of delete promises
-        const deletePromises = selectedLeadsheets.map(leadsheet =>
+        const deletePromises = selectedLeadsheets.map((leadsheet: LeadSheetTableData) =>
           this.leadsheetService.deleteLeadsheet(leadsheet.id).toPromise()
         );
 
@@ -304,7 +415,7 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
               `${selectedLeadsheets.length} lead sheet(s) deleted successfully`,
               'Bulk Delete Successful'
             );
-            this.selection.clear();
+            this.selectedRows = [];
             this.loadLeadsheets();
           })
           .catch((error) => {
@@ -320,7 +431,7 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
   }
 
   bulkPublish(): void {
-    const selectedLeadsheets = this.selection.selected.filter(ls => ls.status === LeadSheetStatus.Ready);
+    const selectedLeadsheets = this.selectedRows.filter((ls: LeadSheetTableData) => ls.status === LeadSheetStatus.Ready);
     if (selectedLeadsheets.length === 0) {
       this.notificationService.warning('No ready leadsheets selected for publishing');
       return;
@@ -328,7 +439,7 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
 
     this.isLoading = true;
 
-    const publishPromises = selectedLeadsheets.map(leadsheet =>
+    const publishPromises = selectedLeadsheets.map((leadsheet: LeadSheetTableData) =>
       this.leadsheetService.publishLeadsheet(leadsheet.id).toPromise()
     );
 
@@ -338,7 +449,7 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
           `${selectedLeadsheets.length} leadsheet(s) published successfully`,
           'Bulk Publish Successful'
         );
-        this.selection.clear();
+        this.selectedRows = [];
         this.loadLeadsheets();
       })
       .catch((error) => {
@@ -351,30 +462,7 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
       });
   }
 
-  // PDF Actions
-  async onViewPdf(leadsheet: LeadSheetDto): Promise<void> {
-    if (!leadsheet.mainFileId) {
-      this.notificationService.warning('No PDF file available for this leadsheet');
-      return;
-    }
 
-    try {
-      this.viewingFileIds.add(leadsheet.mainFileId);
-      await this.fileViewerService.viewPdf(
-        leadsheet.mainFileId,
-        `${leadsheet.title} - ${leadsheet.composer}.pdf`,
-        { fallbackToDownload: true }
-      );
-    } catch (error) {
-      console.error('Error viewing PDF:', error);
-      this.notificationService.error(
-        error instanceof Error ? error.message : 'Failed to open PDF. Please try again.',
-        'PDF View Error'
-      );
-    } finally {
-      this.viewingFileIds.delete(leadsheet.mainFileId!);
-    }
-  }
 
   async onDownloadPdf(leadsheet: LeadSheetDto): Promise<void> {
     if (!leadsheet.mainFileId) {
@@ -450,6 +538,84 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
     return leadsheet.status === LeadSheetStatus.Ready;
   }
 
+  duplicateLeadsheet(leadsheet: LeadSheetTableData): void {
+    // For now, just show a success message and reload.
+    // The actual duplicate API would need to be implemented in the service
+    this.notificationService.success(`Duplicate feature for "${leadsheet.title}" coming soon!`);
+
+    // TODO: Implement actual duplication when API is available
+    // this.leadsheetService.duplicateLeadsheet(leadsheet.id)
+    //   .pipe(takeUntil(this.destroy$))
+    //   .subscribe({
+    //     next: (duplicated: any) => {
+    //       this.notificationService.success(`Successfully duplicated "${leadsheet.title}"`);
+    //       this.loadLeadsheets();
+    //       this.router.navigate(['/leadsheets', duplicated.id, 'edit']);
+    //     },
+    //     error: (error: any) => {
+    //       console.error('Error duplicating leadsheet:', error);
+    //       this.notificationService.error('Failed to duplicate lead sheet. Please try again.');
+    //     }
+    //   });
+  }
+
+  deleteLeadsheet(leadsheet: LeadSheetTableData): void {
+    const message = `Are you sure you want to delete "<strong>${leadsheet.title}</strong>"? This action cannot be undone.`;
+
+    this.messageBoxService.showDelete(
+      'Delete Lead Sheet',
+      message
+    ).subscribe(result => {
+      if (result.confirmed) {
+        this.leadsheetService.deleteLeadsheet(leadsheet.id)
+          .pipe(takeUntil(this.destroy$))
+          .subscribe({
+            next: () => {
+              this.notificationService.success(`Successfully deleted "${leadsheet.title}"`);
+              this.loadLeadsheets();
+            },
+            error: (error) => {
+              console.error('Error deleting leadsheet:', error);
+              this.notificationService.error('Failed to delete lead sheet. Please try again.');
+            }
+          });
+      }
+    });
+  }
+
+  exportSelected(): void {
+    const selectedData = this.selectedRows;
+    if (selectedData.length === 0) {
+      this.notificationService.warning('No leadsheets selected for export');
+      return;
+    }
+
+    // Simple CSV export
+    const csvData = this.convertToCSV(selectedData);
+    this.downloadCSV(csvData, 'leadsheets-export.csv');
+  }
+
+  clearFilters(): void {
+    this.searchForm.reset({
+      search: '',
+      status: 'all',
+      genre: 'all',
+      hasFiles: 'all',
+      sortBy: 'title',
+      sortDirection: 'asc'
+    });
+  }
+
+  hasActiveFilters(): boolean {
+    const formValue = this.searchForm.value;
+    return !!(
+      formValue.search?.trim() ||
+      (formValue.status && formValue.status !== 'all') ||
+      (formValue.genre && formValue.genre !== 'all') ||
+      (formValue.hasFiles && formValue.hasFiles !== 'all')
+    );
+  }
+
   // Navigation methods
   onCreateNew(): void {
     this.router.navigate(['/leadsheets/create']);
@@ -457,10 +623,6 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
 
   onViewDetail(leadsheet: LeadSheetDto): void {
     this.router.navigate(['/leadsheets', leadsheet.id]);
-  }
-
-  onEdit(leadsheet: LeadSheetDto): void {
-    this.router.navigate(['/leadsheets/edit', leadsheet.id]);
   }
 
   onPublish(leadsheet: LeadSheetDto): void {
@@ -478,43 +640,6 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
       });
   }
 
-  onDelete(leadsheet: LeadSheetDto): void {
-    // Prevent multiple delete dialogs
-    if (this.isLoading) return;
-
-    this.messageBoxService.showDelete(
-      'Delete Lead Sheet',
-      `Are you sure you want to delete "<strong>${leadsheet.title}</strong>"? This action cannot be undone.`,
-      { leadsheet }
-    ).subscribe(result => {
-      if (result.confirmed) {
-        this.isLoading = true;
-        this.leadsheetService.deleteLeadsheet(leadsheet.id)
-          .pipe(takeUntil(this.destroy$))
-          .subscribe({
-            next: () => {
-              this.notificationService.success(
-                `Lead sheet "${leadsheet.title}" deleted successfully`,
-                'Delete Successful'
-              );
-              this.loadLeadsheets();
-            },
-            error: (error) => {
-              console.error('Error deleting leadsheet:', error);
-              this.notificationService.error(
-                'Failed to delete leadsheet. Please try again.',
-                'Delete Failed'
-              );
-              this.isLoading = false;
-            },
-            complete: () => {
-              this.isLoading = false;
-            }
-          });
-      }
-    });
-  }
-
   // Utility methods
   formatDate(date: string | Date | undefined): string {
     if (!date) return 'N/A';
@@ -526,27 +651,38 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
     return `$${price.toFixed(2)}`;
   }
 
-  clearFilters(): void {
-    this.searchForm.reset({
-      search: '',
-      status: 'all',
-      genre: 'all',
-      hasFiles: 'all',
-      sortBy: 'title',
-      sortDirection: 'asc'
-    });
-  }
-
-  exportSelected(): void {
-    const selectedData = this.selection.selected;
-    if (selectedData.length === 0) {
-      this.notificationService.warning('No leadsheets selected for export');
+  // PDF viewing methods
+  async onViewPdf(leadsheet: LeadSheetTableData): Promise<void> {
+    if (!leadsheet.mainFileId) {
+      this.notificationService.warning('No PDF file available for this leadsheet');
       return;
     }
 
-    // Simple CSV export
-    const csvData = this.convertToCSV(selectedData);
-    this.downloadCSV(csvData, 'leadsheets-export.csv');
+    try {
+      this.viewingFileIds.add(leadsheet.mainFileId);
+
+      // Use the FileViewerService to view/open the PDF
+      const fileName = `${leadsheet.title}_${leadsheet.composer || 'Unknown'}.pdf`;
+      const viewerWindow = await this.fileViewerService.viewPdf(
+        leadsheet.mainFileId,
+        fileName,
+        { fallbackToDownload: true }
+      );
+
+      if (viewerWindow) {
+        this.notificationService.info(`Opening PDF for "${leadsheet.title}"`);
+      } else {
+        this.notificationService.warning('PDF viewer may have been blocked by popup blocker');
+      }
+    } catch (error) {
+      console.error('Error viewing PDF:', error);
+      this.notificationService.error(
+        error instanceof Error ? error.message : 'Failed to open PDF. Please try again.',
+        'PDF Viewer Error'
+      );
+    } finally {
+      this.viewingFileIds.delete(leadsheet.mainFileId);
+    }
   }
 
   private convertToCSV(data: LeadSheetDto[]): string {
