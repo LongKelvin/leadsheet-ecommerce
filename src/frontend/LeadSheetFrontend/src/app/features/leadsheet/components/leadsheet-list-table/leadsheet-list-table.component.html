@@ -50,61 +50,41 @@
           <!-- Filter Groups -->
           <div class="filter-groups">
             <!-- Status Filter -->
-            <div class="filter-group">
-              <label for="status-select" class="form-label">
-                Status
-              </label>
-              <select
-                id="status-select"
-                formControlName="status"
-                class="filter-select"
-              >
-                <option *ngFor="let option of statusOptions" [value]="option.value" class="option-item">
-                  {{ option.label }}
-                </option>
-              </select>
-            </div>
+            <app-custom-select
+              id="status-select"
+              label="Status"
+              [options]="statusOptions"
+              formControlName="status"
+              size="sm"
+            ></app-custom-select>
 
             <!-- Genre Filter -->
-            <div class="filter-group">
-              <label for="genre-select" class="form-label">
-                Genre
-              </label>
-              <select
-                id="genre-select"
-                formControlName="genre"
-                class="filter-select"
-              >
-                <option *ngFor="let option of genreOptions" [value]="option.value">
-                  {{ option.label }}
-                </option>
-              </select>
-            </div>
+            <app-custom-select
+              id="genre-select"
+              label="Genre"
+              [options]="genreOptions"
+              formControlName="genre"
+              size="sm"
+            ></app-custom-select>
 
             <!-- File Status Filter -->
-            <div class="filter-group">
-              <label for="files-select" class="form-label">
-                Files
-              </label>
-              <select
-                id="files-select"
-                formControlName="hasFiles"
-                class="filter-select"
-              >
-                <option *ngFor="let option of fileStatusOptions" [value]="option.value">
-                  {{ option.label }}
-                </option>
-              </select>
-            </div>
+            <app-custom-select
+              id="files-select"
+              label="Files"
+              [options]="fileStatusOptions"
+              formControlName="hasFiles"
+              size="sm"
+            ></app-custom-select>
           </div>
         </div>
 
         <div class="filter-actions">
+          <!-- Clear Filters Button (Left Side) -->
           <button
             *ngIf="hasActiveFilters()"
             type="button"
             (click)="clearFilters()"
-            class="inline-flex items-center px-4 py-2 text-sm font-medium text-gray-900 bg-white border border-gray-200 rounded-lg hover:bg-gray-100 hover:text-blue-700 focus:z-10 focus:ring-2 focus:ring-blue-700 focus:text-blue-700 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-600 dark:hover:text-white dark:hover:bg-gray-700 dark:focus:ring-blue-500 dark:focus:text-white"
+            class="clear-filters-btn"
           >
             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
@@ -112,6 +92,10 @@
             Clear Filters
           </button>
 
+          <!-- Spacer to push Bulk Actions to the right -->
+          <div class="actions-spacer"></div>
+
+          <!-- Bulk Actions (Right Side) -->
           <div class="bulk-actions" *ngIf="getSelectedCount() > 0">
             <span class="selected-count">
               {{ getSelectedCount() }} selected

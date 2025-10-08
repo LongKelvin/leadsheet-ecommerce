@@ -13,6 +13,7 @@ import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { Subject, takeUntil, debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { CustomTableComponent, TableColumn, TableAction, TableMenuItem } from '../../../../shared/components/custom-table/custom-table.component';
+import { CustomSelectComponent, type SelectOption } from '../../../../shared/components/custom-select';
 
 import { LeadsheetService } from '../../../../core/services/leadsheet.service';
 import { FileViewerService } from '../../../../core/services/file-viewer.service';
@@ -34,6 +35,7 @@ interface LeadSheetTableData extends LeadSheetDto {
     CommonModule,
     ReactiveFormsModule,
     CustomTableComponent,
+    CustomSelectComponent,
     MatButtonModule,
     MatIconModule,
     MatChipsModule,
@@ -184,14 +186,14 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
   viewingFileIds = new Set<string>();
 
   // Filter options
-  statusOptions = [
+  statusOptions: SelectOption[] = [
     { value: 'all', label: 'All Status' },
     { value: LeadSheetStatus.Draft, label: 'Draft' },
     { value: LeadSheetStatus.Ready, label: 'Ready' },
     { value: LeadSheetStatus.Published, label: 'Published' }
   ];
 
-  genreOptions = [
+  genreOptions: SelectOption[] = [
     { value: 'all', label: 'All Genres' },
     { value: Genre.Jazz, label: 'Jazz' },
     { value: Genre.Blues, label: 'Blues' },
@@ -204,7 +206,7 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
     { value: Genre.Other, label: 'Other' }
   ];
 
-  fileStatusOptions = [
+  fileStatusOptions: SelectOption[] = [
     { value: 'all', label: 'All Files' },
     { value: 'hasFiles', label: 'Has Files' },
     { value: 'noFiles', label: 'No Files' },

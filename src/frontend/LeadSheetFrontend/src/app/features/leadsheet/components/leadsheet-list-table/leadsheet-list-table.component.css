@@ -2,7 +2,7 @@
 .leadsheet-table-container {
   padding: 16px;
   max-width: 100%;
-  overflow: hidden;
+  overflow: visible; /* Allow dropdowns to overflow */
 }
 
 /* Custom component theme variables */
@@ -25,6 +25,10 @@
 
   --theme-bg-selection-hover: rgba(117, 100, 251, 0.15); /* Fallback */
   --theme-bg-selection-hover: color-mix(in srgb, var(--theme-accent-primary) 15%, var(--theme-bg-card));
+
+  /* Additional variables for form controls */
+  --theme-bg-disabled: rgba(176, 176, 192, 0.1); /* Fallback */
+  --theme-bg-disabled: color-mix(in srgb, var(--theme-text-secondary) 10%, var(--theme-bg-card));
 }
 
 /* Light theme overrides for component variables */
@@ -46,6 +50,10 @@
 
   --theme-bg-selection-hover: rgba(90, 75, 218, 0.15); /* Light mode fallback */
   --theme-bg-selection-hover: color-mix(in srgb, var(--theme-accent-primary) 15%, var(--theme-bg-card));
+
+  /* Additional variables for form controls */
+  --theme-bg-disabled: rgba(102, 102, 102, 0.1); /* Light mode fallback */
+  --theme-bg-disabled: color-mix(in srgb, var(--theme-text-secondary) 10%, var(--theme-bg-card));
 }
 
 /* Filter Card Styling */
@@ -55,7 +63,7 @@
   border-radius: 12px;
   box-shadow: var(--theme-shadow-lg);
   margin-bottom: 16px;
-  overflow: hidden;
+  overflow: visible; /* Allow dropdowns to overflow */
   transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -193,25 +201,26 @@
 /* Search and Filter Row */
 .search-filter-row {
   display: flex;
-  gap: 24px;
+  gap: 16px;
   align-items: flex-end;
-  flex-wrap: wrap;
+  /* Remove flex-wrap to keep everything in same row */
 }
 
 /* Search Group */
 .search-group {
-  flex: 2;
-  min-width: 300px;
-  max-width: 500px;
+  flex: 1.5;
+  min-width: 250px;
+  max-width: 400px;
 }
 
 /* Filter Groups Container */
 .filter-groups {
   display: flex;
-  gap: 16px;
+  gap: 12px;
   flex: 1;
   min-width: 0;
-  flex-wrap: wrap;
+  align-items: flex-end;
+  /* Remove flex-wrap to keep filters in same row */
 }
 
 /* Individual Filter Group */
@@ -219,6 +228,37 @@
   flex: 1;
   min-width: 140px;
   max-width: 180px;
+}
+
+/* Custom select in filter groups should be consistent */
+.filter-groups app-custom-select {
+  min-width: 140px;
+  width: 100%;
+}
+
+/* Responsive design for smaller screens */
+@media (max-width: 768px) {
+  .search-filter-row {
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .search-group {
+    flex: none;
+    min-width: auto;
+    max-width: none;
+  }
+
+  .filter-groups {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .filter-group {
+    max-width: none;
+    min-width: auto;
+  }
 }
 
 /* Form Labels */
@@ -279,35 +319,57 @@
   background-color: var(--theme-bg-input-focus);
 }
 
-/* Filter Select */
-.filter-select {
-  width: 100%;
-  padding: 10px 12px;
+/* Filter Actions */
+.filter-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  min-height: 40px; /* Maintain consistent height even when Clear Filter button is hidden */
+}
+
+/* Actions Spacer */
+.actions-spacer {
+  flex: 1;
+  min-width: 16px;
+}
+
+/* Clear Filters Button Styling */
+.clear-filters-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
   font-size: 0.875rem;
-  line-height: 1.5;
+  font-weight: 500;
   color: var(--theme-text-primary);
-  background-color: var(--theme-bg-input);
-  border: 1px solid var(--theme-border-default);
+  background-color: var(--theme-bg-card);
+  border: 1px solid var(--theme-border-color);
   border-radius: 8px;
   transition: all 0.2s ease;
   cursor: pointer;
 }
 
-.filter-select:focus {
+.clear-filters-btn:hover {
+  background-color: var(--theme-bg-hover);
+  border-color: var(--theme-border-hover);
+  color: var(--theme-accent-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.clear-filters-btn:focus {
   outline: none;
   border-color: var(--theme-accent-primary);
   box-shadow: 0 0 0 3px rgba(var(--theme-accent-primary-rgb), 0.1);
-  background-color: var(--theme-bg-input-focus);
-  color: var(--theme-text-primary);
 }
 
-.filter-actions {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
-  min-height: 40px; /* Maintain consistent height even when Clear Filter button is hidden */
+.clear-filters-btn svg {
+  transition: transform 0.2s ease;
+}
+
+.clear-filters-btn:hover svg {
+  transform: rotate(90deg);
 }
 
 /* Bulk Actions Styling */
@@ -943,6 +1005,20 @@
     gap: 8px;
     width: 100%;
   }
+
+  .filter-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .actions-spacer {
+    display: none;
+  }
+
+  .clear-filters-btn {
+    align-self: flex-end;
+  }
 }
 
 @media (max-width: 768px) {
@@ -981,6 +1057,19 @@
     gap: 12px;
   }
 
+  .actions-spacer {
+    display: none;
+  }
+
+  .clear-filters-btn {
+    width: 100%;
+    order: 2; /* Show Clear Filters after bulk actions on mobile */
+  }
+
+  .bulk-actions {
+    order: 1; /* Show bulk actions first on mobile */
+  }
+
   .filter-actions button {
     width: 100%;
     justify-content: center;
@@ -1008,29 +1097,6 @@
   .search-filter-row {
     gap: 12px;
   }
-
-  .search-input,
-  .filter-select {
-    background-color: var(--theme-bg-card);
-    color: var(--theme-text-color);
-    padding: 8px 12px;
-    font-size: 0.8125rem;
-  }
-
-  /* Placeholder option color */
-.filter-select option {
-  color: var(--theme-text-color);
-  background-color: var(--theme-bg-card);
-}
-
-/* Disabled option */
-.filter-select option:disabled {
-  opacity: 0.5;
-}
-
-.filter-select .option-item{
-  background-color: var(--theme-bg-card);
-}
 
   .search-input {
     padding-left: 36px;
