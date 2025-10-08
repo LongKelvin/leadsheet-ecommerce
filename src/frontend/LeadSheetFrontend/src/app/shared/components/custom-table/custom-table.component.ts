@@ -1,12 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges, HostListener, ElementRef, ViewChild, AfterViewInit } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatChipsModule } from '@angular/material/chips';
-import { MatDividerModule } from '@angular/material/divider';
 
 export interface TableColumn {
   key: string;
@@ -43,16 +41,14 @@ export interface TableMenuItem {
     CommonModule,
     MatIconModule,
     MatButtonModule,
-    MatMenuModule,
     MatTooltipModule,
     MatCheckboxModule,
-    MatChipsModule,
-    MatDividerModule
+    MatChipsModule
   ],
   templateUrl: './custom-table.component.html',
   styleUrls: ['./custom-table.component.css']
 })
-export class CustomTableComponent implements OnInit, OnChanges {
+export class CustomTableComponent implements OnInit, OnChanges, AfterViewInit {
   @Input() data: any[] = [];
   @Input() columns: TableColumn[] = [];
   @Input() actions: TableAction[] = [];
@@ -71,9 +67,35 @@ export class CustomTableComponent implements OnInit, OnChanges {
 
   allSelected = false;
   indeterminate = false;
+  openDropdownItem: any = null; // Track which dropdown is open
+  activeDropdownElement: HTMLElement | null = null; // Track the dropdown element
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: Event) {
+    this.openDropdownItem = null;
+    this.activeDropdownElement = null;
+  }
+
+  @HostListener('window:resize', ['$event'])
+  onWindowResize() {
+    if (this.openDropdownItem && this.activeDropdownElement) {
+      this.positionDropdown(this.activeDropdownElement);
+    }
+  }
+
+  @HostListener('window:scroll', ['$event'])
+  onWindowScroll() {
+    if (this.openDropdownItem && this.activeDropdownElement) {
+      this.positionDropdown(this.activeDropdownElement);
+    }
+  }
 
   ngOnInit() {
     this.updateSelectionState();
+  }
+
+  ngAfterViewInit() {
+    // Component is ready for view operations
   }
 
   ngOnChanges(changes: SimpleChanges) {
@@ -151,8 +173,92 @@ export class CustomTableComponent implements OnInit, OnChanges {
 
   onMenuActionClick(menuAction: TableMenuItem, item: any) {
     if (menuAction.disabled && menuAction.disabled(item)) return;
+    this.openDropdownItem = null; // Close dropdown after action
     menuAction.action(item);
     this.actionClick.emit({ action: menuAction.label, item });
+  }
+
+  toggleActionsMenu(item: any, event?: Event) {
+    if (event) {
+      event.stopPropagation();
+    }
+
+    if (this.openDropdownItem === item) {
+      this.openDropdownItem = null;
+      this.activeDropdownElement = null;
+    } else {
+      this.openDropdownItem = item;
+
+      // Position dropdown after it's rendered
+      setTimeout(() => {
+        const triggerElement = event?.target as HTMLElement;
+        if (triggerElement) {
+          const dropdown = document.querySelector('.actions-dropdown') as HTMLElement;
+          if (dropdown) {
+            this.activeDropdownElement = dropdown;
+            this.positionDropdown(dropdown, triggerElement);
+          }
+        }
+      }, 0);
+    }
+  }
+
+  isActionsMenuOpen(item: any): boolean {
+    return this.openDropdownItem === item;
+  }
+
+  private positionDropdown(dropdown: HTMLElement, triggerElement?: HTMLElement) {
+    if (!dropdown) return;
+
+    // Find the trigger element if not provided
+    if (!triggerElement) {
+      const triggers = document.querySelectorAll('.action-menu');
+      for (let i = 0; i < triggers.length; i++) {
+        const trigger = triggers[i] as HTMLElement;
+        const rect = trigger.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          triggerElement = trigger;
+          break;
+        }
+      }
+    }
+
+    if (!triggerElement) return;
+
+    const triggerRect = triggerElement.getBoundingClientRect();
+    const dropdownRect = dropdown.getBoundingClientRect();
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+
+    // Calculate horizontal position
+    let left = triggerRect.right - dropdownRect.width;
+
+    // Ensure dropdown doesn't go off the left edge
+    if (left < 10) {
+      left = triggerRect.left;
+    }
+
+    // Ensure dropdown doesn't go off the right edge
+    if (left + dropdownRect.width > viewportWidth - 10) {
+      left = viewportWidth - dropdownRect.width - 10;
+    }
+
+    // Calculate vertical position
+    let top = triggerRect.bottom + 8;
+
+    // If dropdown would go below viewport, position it above the trigger
+    if (top + dropdownRect.height > viewportHeight - 10) {
+      top = triggerRect.top - dropdownRect.height - 8;
+    }
+
+    // Ensure dropdown doesn't go above viewport
+    if (top < 10) {
+      top = 10;
+    }
+
+    // Apply positioning
+    dropdown.style.left = `${left}px`;
+    dropdown.style.top = `${top}px`;
   }
 
   formatCellValue(value: any, column: TableColumn): string {

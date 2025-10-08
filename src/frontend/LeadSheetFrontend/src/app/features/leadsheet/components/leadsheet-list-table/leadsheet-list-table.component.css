@@ -1011,9 +1011,26 @@
 
   .search-input,
   .filter-select {
+    background-color: var(--theme-bg-card);
+    color: var(--theme-text-color);
     padding: 8px 12px;
     font-size: 0.8125rem;
   }
+
+  /* Placeholder option color */
+.filter-select option {
+  color: var(--theme-text-color);
+  background-color: var(--theme-bg-card);
+}
+
+/* Disabled option */
+.filter-select option:disabled {
+  opacity: 0.5;
+}
+
+.filter-select .option-item{
+  background-color: var(--theme-bg-card);
+}
 
   .search-input {
     padding-left: 36px;

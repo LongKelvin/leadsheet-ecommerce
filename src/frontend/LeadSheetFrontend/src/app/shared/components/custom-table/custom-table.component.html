@@ -182,33 +182,45 @@
               </button>
 
               <!-- Menu Actions -->
-              <button
+              <div
                 *ngIf="menuActions.length > 0"
-                type="button"
-                class="action-button action-menu"
-                [matMenuTriggerFor]="actionsMenu"
-                title="More Actions"
+                class="relative"
+                #actionsMenuContainer
               >
-                <mat-icon class="action-icon">more_vert</mat-icon>
-              </button>
+                <button
+                  type="button"
+                  class="action-button action-menu"
+                  (click)="toggleActionsMenu(item, $event)"
+                  [attr.aria-expanded]="isActionsMenuOpen(item)"
+                  title="More Actions"
+                >
+                  <mat-icon class="action-icon">more_vert</mat-icon>
+                </button>
 
-              <!-- Actions Menu -->
-              <mat-menu #actionsMenu="matMenu" class="actions-dropdown">
-                <ng-container *ngFor="let menuAction of menuActions">
-                  <button
-                    *ngIf="!menuAction.divider && (!menuAction.visible || menuAction.visible(item))"
-                    mat-menu-item
-                    class="menu-item"
-                    [class]="menuAction.class || ''"
-                    [disabled]="menuAction.disabled && menuAction.disabled(item)"
-                    (click)="onMenuActionClick(menuAction, item)"
-                  >
-                    <mat-icon class="menu-item-icon">{{ menuAction.icon }}</mat-icon>
-                    <span class="menu-item-text">{{ menuAction.label }}</span>
-                  </button>
-                  <mat-divider *ngIf="menuAction.divider"></mat-divider>
-                </ng-container>
-              </mat-menu>
+                <!-- Custom Dropdown Menu -->
+                <div
+                  *ngIf="isActionsMenuOpen(item)"
+                  class="actions-dropdown"
+                  role="menu"
+                  aria-orientation="vertical"
+                >
+                  <ng-container *ngFor="let menuAction of menuActions">
+                    <button
+                      *ngIf="!menuAction.divider && (!menuAction.visible || menuAction.visible(item))"
+                      type="button"
+                      class="menu-item"
+                      [class.delete-action]="menuAction.class === 'delete-action'"
+                      [disabled]="menuAction.disabled && menuAction.disabled(item)"
+                      (click)="onMenuActionClick(menuAction, item)"
+                      role="menuitem"
+                    >
+                      <mat-icon class="menu-item-icon">{{ menuAction.icon }}</mat-icon>
+                      <span class="menu-item-text">{{ menuAction.label }}</span>
+                    </button>
+                    <div *ngIf="menuAction.divider" class="menu-divider"></div>
+                  </ng-container>
+                </div>
+              </div>
             </div>
           </td>
         </tr>
