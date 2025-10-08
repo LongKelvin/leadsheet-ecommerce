@@ -298,6 +298,7 @@
   border-color: var(--theme-accent-primary);
   box-shadow: 0 0 0 3px rgba(var(--theme-accent-primary-rgb), 0.1);
   background-color: var(--theme-bg-input-focus);
+  color: var(--theme-text-primary);
 }
 
 .filter-actions {
@@ -365,56 +366,94 @@
   flex-shrink: 0;
 }
 
-/* Delete Button - Red */
-.delete-btn {
-  background-color: #dc2626;
-  color: white;
+/* Shared Minimal Button */
+.btn-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  border-radius: 6px;
+  border: 1px solid var(--theme-border-color);
+  background-color: var(--theme-bg-secondary);
+  color: var(--theme-text-primary);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
-.delete-btn:hover:not(:disabled) {
-  background-color: #b91c1c;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(220, 38, 38, 0.3);
+.btn-action:hover:not(:disabled) {
+  background-color: var(--theme-bg-tertiary);
+  border-color: var(--theme-accent-primary);
 }
 
-.delete-btn:active:not(:disabled) {
-  background-color: #991b1b;
-  transform: translateY(0);
+.btn-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
-/* Publish Button - Green */
-.publish-btn {
-  background-color: #16a34a;
-  color: white;
+
+/* SVG icons inherit button text color by default */
+.btn-action svg {
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 2;
+  color: var(--theme-text-primary);
+  transition: color 0.2s ease;
 }
 
-.publish-btn:hover:not(:disabled) {
-  background-color: #15803d;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(22, 163, 74, 0.3);
+
+/* ============ ICON COLORS ============ */
+
+/* Delete (Danger) */
+.delete-btn .icon {
+  color: var(--theme-accent-danger);
+}
+.delete-btn:hover .icon {
+  color: var(--theme-accent-danger-hover);
 }
 
-.publish-btn:active:not(:disabled) {
-  background-color: #166534;
-  transform: translateY(0);
+/* Publish (Success) */
+.publish-btn .icon {
+  color: var(--theme-accent-success);
+}
+.publish-btn:hover .icon {
+  filter: brightness(1.2);
 }
 
-/* Export Button - Blue */
-.export-btn {
-  background-color: #2563eb;
-  color: white;
+/* Export (Info / Primary Blue) */
+.export-btn .icon {
+  color: var(--theme-accent-info);
+}
+.export-btn:hover .icon {
+  filter: brightness(1.2);
 }
 
-.export-btn:hover:not(:disabled) {
-  background-color: #1d4ed8;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(37, 99, 235, 0.3);
+/* DELETE */
+.delete-btn svg {
+  color: var(--theme-accent-danger);
+}
+.delete-btn:hover svg {
+  color: var(--theme-accent-danger-hover);
 }
 
-.export-btn:active:not(:disabled) {
-  background-color: #1e40af;
-  transform: translateY(0);
+/* PUBLISH */
+.publish-btn svg {
+  color: var(--theme-accent-success);
 }
+.publish-btn:hover svg {
+  filter: brightness(1.2);
+}
+
+/* EXPORT */
+.export-btn svg {
+  color: var(--theme-accent-info);
+}
+.export-btn:hover svg {
+  filter: brightness(1.2);
+}
+
+
 
 /* Dark theme specific styles for bulk actions */
 :host-context(html[data-theme="dark"]) .selected-count {
@@ -665,6 +704,7 @@
   padding: 4px 8px;
   background-color: var(--theme-accent-info);
   border-radius: 4px;
+  min-width: -webkit-fill-available;
   min-width: fit-content;
 }
 
