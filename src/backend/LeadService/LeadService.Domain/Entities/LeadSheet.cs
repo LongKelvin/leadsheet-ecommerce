@@ -18,7 +18,7 @@ public class LeadSheet
 
     // Basic Information
     public string Title { get; private set; } = string.Empty;
-    
+
     // Musical Properties - Using new normalized entities
     public Guid? MusicalKeyId { get; private set; }
     public MusicalKey? MusicalKey { get; private set; } // Navigation property
@@ -37,13 +37,13 @@ public class LeadSheet
     public IReadOnlyList<LeadSheetGenre> Genres => _genres.AsReadOnly();
     public IReadOnlyList<LeadSheetTag> Tags => _tags.AsReadOnly();
     public IReadOnlyList<LeadSheetFile> Files => _files.AsReadOnly();
-    
+
     // Derived properties for backward compatibility and convenience
     public LeadSheetPerson? PrimaryComposer => _people.FirstOrDefault(p => p.Role == PersonRole.Composer && p.IsPrimary);
     public LeadSheetPerson? PrimaryArranger => _people.FirstOrDefault(p => p.Role == PersonRole.Arranger && p.IsPrimary);
     public LeadSheetPerson? PrimaryLyricist => _people.FirstOrDefault(p => p.Role == PersonRole.Lyricist && p.IsPrimary);
     public LeadSheetGenre? PrimaryGenre => _genres.FirstOrDefault(g => g.IsPrimary);
-    
+
     // File access helpers
     public LeadSheetFile? MainFile => _files.FirstOrDefault(f => f.FileType == FileType.MainPdf && f.IsCurrentVersion);
     public LeadSheetFile? AudioPreview => _files.FirstOrDefault(f => f.FileType == FileType.AudioPreview && f.IsCurrentVersion);
@@ -53,10 +53,10 @@ public class LeadSheet
     // Related entities - One-to-One relationships
     public Guid? PricingId { get; private set; }
     public LeadSheetPricing? Pricing { get; private set; }
-    
+
     public Guid? StatisticsId { get; private set; }
     public LeadSheetStatistics? Statistics { get; private set; }
-    
+
     public Guid? CopyrightId { get; private set; }
     public LeadSheetCopyright? Copyright { get; private set; }
 
@@ -165,7 +165,7 @@ public class LeadSheet
 
         Title = title.Trim();
         Description = description?.Trim();
-        
+
         UpdateTimestamp();
     }
 
@@ -191,7 +191,7 @@ public class LeadSheet
         DurationSeconds = durationSeconds;
         ChordProgression = chordProgression?.Trim();
         Form = form?.Trim();
-        
+
         UpdateTimestamp();
     }
 
@@ -200,12 +200,12 @@ public class LeadSheet
     {
         if (pricing == null)
             throw new DomainException("Pricing cannot be null");
-            
+
         PricingId = pricing.Id;
         LicenseType = licenseType;
         UpdateTimestamp();
     }
-    
+
     public void UpdatePricing(decimal basePrice, string currency = "USD", LicenseType licenseType = LicenseType.Personal)
     {
         // This should be handled by the application layer by creating/updating the LeadSheetPricing entity
@@ -235,14 +235,14 @@ public class LeadSheet
             throw new DomainException("Lead sheet file cannot be null");
 
         _files.Add(leadSheetFile);
-        
+
         // Auto-set main file if it's the first PDF
         if (leadSheetFile.FileType == FileType.MainPdf)
         {
-            AddDomainEvent(new LeadSheetFileUploadedEvent(leadSheetFile.FileId, Id, leadSheetFile.FileType.ToString(), 
+            AddDomainEvent(new LeadSheetFileUploadedEvent(leadSheetFile.FileId, Id, leadSheetFile.FileType.ToString(),
                 leadSheetFile.OriginalFileName ?? "unknown", leadSheetFile.MimeType ?? "application/octet-stream", CreatedBy));
         }
-        
+
         UpdateTimestamp();
     }
 
@@ -326,9 +326,6 @@ public class LeadSheet
 
     public void TransitionToPublished()
     {
-        if (Status != LeadSheetStatus.Ready)
-            throw new DomainException($"Cannot publish from {Status} status. Must be Ready first.");
-
         if (!IsComplete)
             throw new DomainException("Cannot publish incomplete leadsheet");
 
@@ -338,7 +335,7 @@ public class LeadSheet
         var previousStatus = Status;
         Status = LeadSheetStatus.Published;
         IsPublished = true;
-        
+
         if (Visibility == Visibility.Draft)
             Visibility = Visibility.Public;
 
@@ -435,7 +432,7 @@ public class LeadSheet
     public bool CanBePublished => IsComplete && !IsPublished;
     public bool CanBeSold => IsComplete && IsPublished && !IsFree;
     public bool IsDiscoverable => IsPublished && (Visibility == Visibility.Public);
-    
+
     // Status workflow properties following UserService pattern
     public bool HasConfirmedFiles => _files.Any(f => f.IsConfirmed && f.IsActive);
     public bool HasTemporaryFiles => _files.Any(f => f.IsTemporary && f.IsActive);
