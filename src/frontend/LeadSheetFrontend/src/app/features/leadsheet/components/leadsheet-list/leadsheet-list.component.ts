@@ -21,6 +21,8 @@ import { LeadsheetService } from '../../../../core/services/leadsheet.service';
 import { FileViewerService } from '../../../../core/services/file-viewer.service';
 import { LeadSheetDto } from '../../../../core/models/leadsheet.models';
 import { LeadSheetStatus, Genre } from '../../../../core/enums/leadsheet.enums';
+import { NotificationService } from '../../../../core/services/notification.service';
+import { MessageBoxService } from '../../../../shared';
 
 @Component({
   selector: 'app-leadsheet-list',
@@ -66,7 +68,9 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private leadsheetService: LeadsheetService,
     private fileViewerService: FileViewerService,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private notificationService: NotificationService,
+    private messageBoxService: MessageBoxService
   ) {
     this.searchForm = this.fb.group({
       search: [''],
@@ -292,39 +296,38 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: () => {
-          this.snackBar.open('Leadsheet published successfully', 'Close', {
-            duration: 3000
-          });
+          this.notificationService.success(`Leadsheet "${leadsheet.title}" published successfully`);
           this.loadLeadsheets(); // Reload to get updated status
         },
         error: (error) => {
           console.error('Error publishing leadsheet:', error);
-          this.snackBar.open('Failed to publish leadsheet', 'Close', {
-            duration: 5000
-          });
+          this.notificationService.error('Failed to publish leadsheet');
         }
       });
   }
 
   onDelete(leadsheet: LeadSheetDto): void {
-    if (confirm(`Are you sure you want to delete "${leadsheet.title}"? This action cannot be undone.`)) {
-      this.leadsheetService.deleteLeadsheet(leadsheet.id)
-        .pipe(takeUntil(this.destroy$))
-        .subscribe({
-          next: () => {
-            this.snackBar.open('Leadsheet deleted successfully', 'Close', {
-              duration: 3000
-            });
-            this.loadLeadsheets(); // Reload list
-          },
-          error: (error) => {
-            console.error('Error deleting leadsheet:', error);
-            this.snackBar.open('Failed to delete leadsheet', 'Close', {
-              duration: 5000
-            });
+        const message = `Are you sure you want to delete "<strong>${leadsheet.title}</strong>"? This action cannot be undone.`;
+
+        this.messageBoxService.showDelete(
+          'Delete Lead Sheet',
+          message
+        ).subscribe(result => {
+          if (result.confirmed) {
+            this.leadsheetService.deleteLeadsheet(leadsheet.id)
+              .pipe(takeUntil(this.destroy$))
+              .subscribe({
+                next: () => {
+                  this.notificationService.success(`Successfully deleted "${leadsheet.title}"`);
+                  this.loadLeadsheets();
+                },
+                error: (error) => {
+                  console.error('Error deleting leadsheet:', error);
+                  this.notificationService.error('Failed to delete lead sheet. Please try again.');
+                }
+              });
           }
         });
-    }
   }
 
   ngOnDestroy(): void {

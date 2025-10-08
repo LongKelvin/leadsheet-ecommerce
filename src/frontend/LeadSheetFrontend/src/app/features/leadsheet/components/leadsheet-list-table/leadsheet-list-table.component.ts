@@ -626,15 +626,22 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
   }
 
   onPublish(leadsheet: LeadSheetDto): void {
+    console.log('🎯 Starting publish for leadsheet:', leadsheet.id);
+    console.log('🎯 Leadsheet object:', leadsheet);
+
     this.leadsheetService.publishLeadsheet(leadsheet.id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: () => {
+        next: (result) => {
+          console.log('✅ Publish completed successfully:', result);
           this.notificationService.success('Leadsheet published successfully');
           this.loadLeadsheets();
         },
         error: (error) => {
-          console.error('Error publishing leadsheet:', error);
+          console.error('❌ Error publishing leadsheet:', error);
+          console.error('❌ Error details - Status:', error.status);
+          console.error('❌ Error details - Message:', error.message);
+          console.error('❌ Error details - URL:', error.url);
           this.notificationService.error('Failed to publish leadsheet');
         }
       });
