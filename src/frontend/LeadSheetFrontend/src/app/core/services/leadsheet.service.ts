@@ -178,12 +178,21 @@ export class LeadsheetService {
 
   // Status Management
   publishLeadsheet(id: string): Observable<LeadSheetDto> {
-    return this.http.patch<LeadSheetDto>(`${this.baseUrl}/${id}/publish`, { publish: true })
-      .pipe(catchError(this.handleError));
+    const url = `${this.baseUrl}/${id}/publish?publish=true`;
+    return this.http.patch<LeadSheetDto>(url, null)
+      .pipe(
+        tap(response => {
+          console.log('publishLeadsheet - Success response:', response);
+        }),
+        catchError(error => {
+          console.error('publishLeadsheet Error - Full error object:', error);
+          return this.handleError(error);
+        })
+      );
   }
 
   unpublishLeadsheet(id: string): Observable<LeadSheetDto> {
-    return this.http.patch<LeadSheetDto>(`${this.baseUrl}/${id}/publish`, { publish: false })
+    return this.http.patch<LeadSheetDto>(`${this.baseUrl}/${id}/publish?publish=false`, null)
       .pipe(catchError(this.handleError));
   }
 
