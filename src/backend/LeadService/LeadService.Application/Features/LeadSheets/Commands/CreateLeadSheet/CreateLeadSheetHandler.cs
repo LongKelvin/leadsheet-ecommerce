@@ -12,7 +12,9 @@ public class CreateLeadSheetHandler : IRequestHandler<CreateLeadSheetCommand, Le
     private readonly ILeadSheetRepository _repository;
     private readonly IMusicalKeyService _musicalKeyService;
 
-    public CreateLeadSheetHandler(ILeadSheetRepository repository, IMusicalKeyService musicalKeyService)
+    public CreateLeadSheetHandler(
+        ILeadSheetRepository repository, 
+        IMusicalKeyService musicalKeyService)
     {
         _repository = repository;
         _musicalKeyService = musicalKeyService;

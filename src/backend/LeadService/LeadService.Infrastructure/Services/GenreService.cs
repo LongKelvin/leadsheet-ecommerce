@@ -1,6 +1,7 @@
 using LeadService.Application.Interfaces;
 using LeadService.Domain.Entities;
 using LeadService.Infrastructure.Persistence;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -161,5 +162,15 @@ public class GenreService : IGenreService
     public async Task<bool> ExistsAsync(string name, CancellationToken cancellationToken = default)
     {
         return await _context.Genres.AnyAsync(g => g.Name == name, cancellationToken);
+    }
+
+    public Task<bool> SetActiveStatusAsync(Guid id, bool isActive, CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<bool> IsGenreInUseAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
     }
 }
