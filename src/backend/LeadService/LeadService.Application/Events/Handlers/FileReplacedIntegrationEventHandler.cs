@@ -1,9 +1,7 @@
-using Microsoft.Extensions.Logging;
-
-using LeadService.Application.Events;
 using LeadService.Application.Constants;
 using LeadService.Domain.Interfaces;
-using LeadService.Domain.Enums;
+
+using Microsoft.Extensions.Logging;
 
 namespace LeadService.Application.Events.Handlers;
 
@@ -53,7 +51,7 @@ public class FileReplacedIntegrationEventHandler
             var leadSheetFile = leadSheet.Files.FirstOrDefault(f => f.FileId == eventData.OldFileId);
             if (leadSheetFile == null)
             {
-                _logger.LogWarning("LeadSheetFile not found for old FileId {OldFileId} in LeadSheet {LeadSheetId}", 
+                _logger.LogWarning("LeadSheetFile not found for old FileId {OldFileId} in LeadSheet {LeadSheetId}",
                     eventData.OldFileId, eventData.EntityId);
                 return;
             }
@@ -67,9 +65,6 @@ public class FileReplacedIntegrationEventHandler
                 eventData.NewContentType
             );
 
-            // Mark upload as completed
-            leadSheetFile.MarkUploadCompleted();
-
             // Save changes
             await _leadSheetRepository.UpdateAsync(leadSheet, cancellationToken);
 
@@ -79,7 +74,7 @@ public class FileReplacedIntegrationEventHandler
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, 
+            _logger.LogError(ex,
                 "Error handling file replacement event for leadsheet. LeadSheetId: {LeadSheetId}, OldFileId: {OldFileId}, NewFileId: {NewFileId}, Purpose: {Purpose}",
                 eventData.EntityId, eventData.OldFileId, eventData.NewFileId, eventData.Purpose);
             throw;

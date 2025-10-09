@@ -94,4 +94,7 @@ public class FileReplacedIntegrationEvent
     
     [JsonPropertyName("newFileSize")]
     public long NewFileSize { get; set; }
+    
+    [JsonPropertyName("reason")]
+    public string? Reason { get; set; }
 }
