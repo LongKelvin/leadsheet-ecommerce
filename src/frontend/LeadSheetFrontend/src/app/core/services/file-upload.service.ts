@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpResponse } from '@angular/common/http';
 import { Observable, throwError, BehaviorSubject, of } from 'rxjs';
-import { catchError, map, finalize, switchMap } from 'rxjs/operators';
+import { catchError, map, finalize, switchMap, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { FileUploadResult, PresignedUploadResponse } from '../models/leadsheet.models';
 import { Genre } from '../enums/leadsheet.enums';
@@ -38,7 +38,7 @@ export interface LeadsheetUploadConfig {
 export class LeadsheetUploadService {
   private readonly fileStorageUrl = `${environment.apiUrl}/api/files`;
   private readonly leadsheetUrl = `${environment.apiUrl}/api/leadsheets`;
-  
+
   // File configuration
   private readonly fileConfigs: Record<string, LeadsheetUploadConfig> = {
     main: {
@@ -85,7 +85,7 @@ export class LeadsheetUploadService {
    */
   validateFile(file: File, fileType: 'main' | 'audio' | 'thumbnail'): { isValid: boolean; error?: string } {
     const config = this.fileConfigs[fileType];
-    
+
     if (!config) {
       return { isValid: false, error: 'Invalid file type configuration' };
     }
@@ -125,7 +125,7 @@ export class LeadsheetUploadService {
       contentType: file.type,
       fileSize: file.size
     };
-    
+
     return this.http.post<PresignedUploadResponse>(`${this.fileStorageUrl}/leadsheet/presign`, request)
       .pipe(catchError(this.handleError));
   }
@@ -136,7 +136,7 @@ export class LeadsheetUploadService {
   uploadFileToPresignedUrl(presignedUrl: string, file: File): Observable<UploadProgress> {
     return new Observable(observer => {
       const xhr = new XMLHttpRequest();
-      
+
       // Reset progress
       this.uploadProgressSubject.next({
         percentage: 0,
@@ -144,7 +144,7 @@ export class LeadsheetUploadService {
         total: file.size,
         status: 'pending'
       });
-      
+
       xhr.upload.addEventListener('progress', (event) => {
         if (event.lengthComputable) {
           const percentage = Math.round((event.loaded / event.total) * 100);
@@ -154,12 +154,12 @@ export class LeadsheetUploadService {
             total: event.total,
             status: 'uploading'
           };
-          
+
           this.uploadProgressSubject.next(progress);
           observer.next(progress);
         }
       });
-      
+
       xhr.addEventListener('load', () => {
         if (xhr.status >= 200 && xhr.status < 300) {
           const completedProgress: UploadProgress = {
@@ -168,7 +168,7 @@ export class LeadsheetUploadService {
             total: file.size,
             status: 'completed'
           };
-          
+
           this.uploadProgressSubject.next(completedProgress);
           observer.next(completedProgress);
           observer.complete();
@@ -180,12 +180,12 @@ export class LeadsheetUploadService {
             status: 'error',
             error: `Upload failed with status: ${xhr.status}`
           };
-          
+
           this.uploadProgressSubject.next(errorProgress);
           observer.error(new Error(`Upload failed with status: ${xhr.status}`));
         }
       });
-      
+
       xhr.addEventListener('error', () => {
         const errorProgress: UploadProgress = {
           percentage: 0,
@@ -194,11 +194,11 @@ export class LeadsheetUploadService {
           status: 'error',
           error: 'Network error during upload'
         };
-        
+
         this.uploadProgressSubject.next(errorProgress);
         observer.error(new Error('Network error during upload'));
       });
-      
+
       xhr.addEventListener('abort', () => {
         const errorProgress: UploadProgress = {
           percentage: 0,
@@ -207,15 +207,15 @@ export class LeadsheetUploadService {
           status: 'error',
           error: 'Upload was cancelled'
         };
-        
+
         this.uploadProgressSubject.next(errorProgress);
         observer.error(new Error('Upload was cancelled'));
       });
-      
+
       xhr.open('PUT', presignedUrl);
       xhr.setRequestHeader('Content-Type', file.type);
       xhr.send(file);
-      
+
       // Return cleanup function
       return () => {
         if (xhr.readyState !== XMLHttpRequest.DONE) {
@@ -240,7 +240,7 @@ export class LeadsheetUploadService {
    */
   async uploadLeadsheetFile(
     leadsheetId: string,
-    file: File, 
+    file: File,
     fileType: 'main' | 'audio' | 'thumbnail'
   ): Promise<FileUploadResult> {
     try {
@@ -331,51 +331,75 @@ export class LeadsheetUploadService {
    */
   replaceLeadsheetFile(leadsheetId: string, file: File, existingFileId: string): Observable<FileUploadResult> {
     console.log('Starting file replacement for leadsheet:', leadsheetId, 'existing file:', existingFileId);
-    
-    // Step 1: Generate presigned URL for file replacement using dedicated endpoint
+
+    // Step 1: Generate presigned URL for file replacement using correct API format
     const replaceRequest = {
       existingFileId: existingFileId,
       newFileName: file.name,
       contentType: file.type,
       fileSize: file.size,
-      metadata: {
+      metadata: JSON.stringify({
         leadsheetId: leadsheetId,
         purpose: 'main'
-      }
+      })
     };
 
-    return this.http.post<PresignedUploadResponse>(`${this.fileStorageUrl}/replace`, replaceRequest)
+    return this.http.post<any>(`${this.fileStorageUrl}/replace`, replaceRequest)
       .pipe(
-        switchMap((response: PresignedUploadResponse) => {
+        switchMap((response: any) => {
           console.log('Got presigned URL for file replacement:', response);
-          
-          // Step 2: Upload the new file to the presigned URL
-          return this.uploadToPresignedUrl(response.uploadUrl, file).pipe(
+          console.log('About to upload file:', {
+            fileName: file.name,
+            fileSize: file.size,
+            fileType: file.type,
+            uploadUrl: response.uploadUrl
+          });
+
+          // Step 2: Upload the new file to the presigned URL using the working method
+          return new Observable(observer => {
+            this.uploadFileToPresignedUrl(response.uploadUrl, file).subscribe({
+              next: (progress) => {
+                if (progress.status === 'completed') {
+                  observer.next({ success: true });
+                  observer.complete();
+                } else if (progress.status === 'error') {
+                  observer.error(new Error(progress.error || 'Upload failed'));
+                }
+              },
+              error: (error) => observer.error(error)
+            });
+          }).pipe(
             switchMap(() => {
+              console.log('File upload to MinIO completed successfully');
+
               // Step 3: Confirm the replacement to complete the workflow
               const confirmRequest = {
-                newFileId: response.fileId,
-                metadata: {
-                  leadsheetId: leadsheetId,
-                  confirmedAt: new Date().toISOString()
-                }
+                newFileId: response.newFileId,
+                leadsheetId: leadsheetId,
+                confirmedAt: new Date().toISOString(),
+                reason: 'User initiated file replacement'
               };
-              
+
+              console.log('Confirming file replacement with:', confirmRequest);
+
               return this.http.post(`${this.fileStorageUrl}/replace/confirm`, confirmRequest).pipe(
                 map(() => ({
-                  fileId: response.fileId,
+                  fileId: response.newFileId,
                   objectKey: response.objectKey,
                   fileName: file.name,
                   contentType: file.type,
                   size: file.size,
-                  downloadUrl: `/api/files/${response.fileId}`, // Construct download URL
+                  downloadUrl: `/api/files/${response.newFileId}`, // Construct download URL
                   uploadedAt: new Date()
                 }))
               );
             })
           );
         }),
-        catchError(this.handleError)
+        catchError((error) => {
+          console.error('File replacement failed:', error);
+          return this.handleError(error);
+        })
       );
   }
 
@@ -383,12 +407,69 @@ export class LeadsheetUploadService {
    * Upload file to a presigned URL
    */
   private uploadToPresignedUrl(presignedUrl: string, file: File): Observable<any> {
+    console.log('Uploading to presigned URL:', {
+      url: presignedUrl,
+      fileName: file.name,
+      fileType: file.type,
+      fileSize: file.size
+    });
+
+    // Create headers with proper Content-Type - this must match what was used to generate the presigned URL
+    const headers = new HttpHeaders({
+      'Content-Type': file.type || 'application/octet-stream'
+    });
+
     // Create a simple PUT request to upload to the presigned URL
     return this.http.put(presignedUrl, file, {
-      headers: {
-        'Content-Type': file.type
-      }
-    });
+      headers,
+      observe: 'response',
+      responseType: 'text' // MinIO returns empty response for successful PUT
+    }).pipe(
+      tap((response: HttpResponse<string>) => {
+        console.log('MinIO upload response:', {
+          status: response.status,
+          statusText: response.statusText
+        });
+      }),
+      map((response: HttpResponse<string>) => {
+        if (response.status === 200 || response.status === 204) {
+          return { success: true };
+        }
+        throw new Error(`Upload failed with status: ${response.status}`);
+      }),
+      catchError((error: HttpErrorResponse) => {
+        console.error('MinIO upload failed:', {
+          status: error.status,
+          statusText: error.statusText,
+          error: error.error,
+          url: error.url
+        });
+
+        // MinIO returns XML error responses, not JSON
+        let errorMessage = 'File upload to storage failed';
+
+        if (error.error && typeof error.error === 'string' && error.error.trim().startsWith('<?xml')) {
+          // Try to extract error message from XML response
+          const parser = new DOMParser();
+          try {
+            const xmlDoc = parser.parseFromString(error.error, 'text/xml');
+            const messageElement = xmlDoc.querySelector('Message');
+            if (messageElement && messageElement.textContent) {
+              errorMessage = `MinIO Error: ${messageElement.textContent}`;
+            } else {
+              errorMessage = 'MinIO returned an XML error response';
+            }
+          } catch (parseError) {
+            console.warn('Could not parse MinIO XML error response:', parseError);
+            errorMessage = 'MinIO upload failed with XML error';
+          }
+        } else if (error.message) {
+          errorMessage = error.message;
+        }
+
+        return throwError(() => new Error(errorMessage));
+      })
+    );
   }
 
   /**
@@ -407,7 +488,7 @@ export class LeadsheetUploadService {
 
   private handleError(error: HttpErrorResponse): Observable<never> {
     let errorMessage = 'An unexpected error occurred';
-    
+
     if (error.error instanceof ErrorEvent) {
       errorMessage = `Network error: ${error.error.message}`;
     } else {
@@ -443,7 +524,7 @@ export class LeadsheetUploadService {
           errorMessage = `Error ${error.status}: ${error.statusText || 'Unknown error'}`;
       }
     }
-    
+
     return throwError(() => new Error(errorMessage));
   }
 }
