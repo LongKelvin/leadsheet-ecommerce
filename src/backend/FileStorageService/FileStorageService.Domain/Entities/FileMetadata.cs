@@ -109,6 +109,14 @@ public sealed class FileMetadata
     }
 
     /// <summary>
+    /// Updates the tags for this file
+    /// </summary>
+    public void UpdateTags(List<string> tags)
+    {
+        Tags = tags ?? [];
+    }
+
+    /// <summary>
     /// Marks the file upload as completed after successful pre-signed URL upload.
     /// Updates status and actual file size for tracking.
     /// </summary>

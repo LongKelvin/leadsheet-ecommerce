@@ -2,7 +2,9 @@ using FileStorageService.Application.DTOs;
 using FileStorageService.Domain.Entities;
 using FileStorageService.Domain.Interfaces;
 using FileStorageService.Domain.ValueObjects;
+
 using MediatR;
+
 using Microsoft.Extensions.Logging;
 
 namespace FileStorageService.Application.Features.Files.ReplaceFile;
@@ -30,7 +32,7 @@ public class ReplaceFileHandler : IRequestHandler<ReplaceFileCommand, ReplaceFil
     {
         _logger.LogInformation("Processing file replacement request for file {ExistingFileId}", request.ExistingFileId);
 
-        // 1. Validate the existing file exists and user has access
+        // Validate the existing file exists and user has access
         var existingFile = await _metadataRepository.GetByIdAsync(Guid.Parse(request.ExistingFileId), cancellationToken);
         if (existingFile == null)
         {
@@ -42,14 +44,14 @@ public class ReplaceFileHandler : IRequestHandler<ReplaceFileCommand, ReplaceFil
             throw new UnauthorizedAccessException("You don't have permission to replace this file");
         }
 
-        // 2. Generate new file ID and object key using existing pattern
+        // Generate new file ID and object key using existing pattern
         var newFileId = Guid.NewGuid();
-        
+
         // Create object key following the same pattern as the existing file
         var extension = Path.GetExtension(request.NewFileName);
         var objectKey = CreateObjectKey(existingFile, newFileId, extension);
 
-        // 3. Generate presigned URL for the new file
+        // Generate presigned URL for the new file
         var presignedUrl = await _fileStorageService.GenerateUploadUrlAsync(
             objectKey,
             new ContentType(request.ContentType),
@@ -57,7 +59,7 @@ public class ReplaceFileHandler : IRequestHandler<ReplaceFileCommand, ReplaceFil
             cancellationToken
         );
 
-        // 4. Create new file metadata with replacement tracking tags
+        // Create new file metadata with replacement tracking tags
         var replacementTags = new List<string>
         {
             "replacement:pending",
@@ -77,13 +79,13 @@ public class ReplaceFileHandler : IRequestHandler<ReplaceFileCommand, ReplaceFil
             objectKey.Value,
             request.ContentType
         );
-        
+
         newFileMetadata.SetNameContentTypeSize(request.NewFileName, request.ContentType, request.FileSize);
 
-        // 5. Save the new file metadata
+        // Save the new file metadata
         await _metadataRepository.SaveAsync(newFileMetadata, cancellationToken);
 
-        _logger.LogInformation("Generated replacement file {NewFileId} for existing file {ExistingFileId}", 
+        _logger.LogInformation("Generated replacement file {NewFileId} for existing file {ExistingFileId}",
             newFileId, request.ExistingFileId);
 
         return new ReplaceFileResponseDto
@@ -105,20 +107,20 @@ public class ReplaceFileHandler : IRequestHandler<ReplaceFileCommand, ReplaceFil
         // Extract pattern from existing file's path and create new one with same structure
         var existingPath = existingFile.Path;
         var pathParts = existingPath.Split('/');
-        
+
         if (pathParts.Length >= 3)
         {
             // Replace the filename part with new file ID
             pathParts[^1] = $"{newFileId}{extension}";
             return new ObjectKey(string.Join("/", pathParts));
         }
-        
+
         // Fallback: create new path based on leadsheet pattern
         if (existingFile.LeadSheetId.HasValue)
         {
             return new ObjectKey($"leadsheets/{existingFile.LeadSheetId}/main/{newFileId}{extension}");
         }
-        
+
         // Default pattern
         return new ObjectKey($"files/{existingFile.OwnerId}/{newFileId}{extension}");
     }

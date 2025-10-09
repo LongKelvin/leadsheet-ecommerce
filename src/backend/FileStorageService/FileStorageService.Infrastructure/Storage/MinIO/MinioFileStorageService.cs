@@ -131,12 +131,14 @@ public class MinioFileStorageService : IFileStorageService
         {
             var objectName = objectKey.Value;
 
+            // Generate presigned URL without headers - the client will set the Content-Type during upload
             var presignedUrl = await _minioClient.PresignedPutObjectAsync(new PresignedPutObjectArgs()
                 .WithBucket(_bucketName)
                 .WithObject(objectName)
                 .WithExpiry((int)validFor.TotalSeconds));
 
-            _logger.LogInformation("Generated presigned upload URL for MinIO: {ObjectName} valid for {ValidFor}", objectName, validFor);
+            _logger.LogInformation("Generated presigned upload URL for MinIO: {ObjectName} for ContentType: {ContentType} valid for {ValidFor}", 
+                objectName, contentType.Value, validFor);
             return presignedUrl;
         }
         catch (Exception ex)

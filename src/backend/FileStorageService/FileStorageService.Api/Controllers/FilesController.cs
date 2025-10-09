@@ -358,9 +358,9 @@ namespace FileStorageService.Api.Controllers
             {
                 return NotFound("The specified file was not found.");
             }
-            catch (UnauthorizedAccessException)
+            catch (UnauthorizedAccessException ex)
             {
-                return Forbid("You don't have permission to replace this file.");
+                return StatusCode(StatusCodes.Status403Forbidden, ex.Message);
             }
         }
 
@@ -383,6 +383,9 @@ namespace FileStorageService.Api.Controllers
                 NewFileId = newFileId,
                 UserId = GetUserIdFromClaims(),
                 AuthToken = GetAuthTokenFromHeader(),
+                LeadsheetId = request.LeadsheetId,
+                ConfirmedAt = request.ConfirmedAt,
+                Reason = request.Reason,
                 Metadata = request.Metadata
             };
 
@@ -397,7 +400,7 @@ namespace FileStorageService.Api.Controllers
             }
             catch (UnauthorizedAccessException ex)
             {
-                return Forbid(ex.Message);
+                return StatusCode(StatusCodes.Status403Forbidden, ex.Message);
             }
             catch (InvalidOperationException ex)
             {
