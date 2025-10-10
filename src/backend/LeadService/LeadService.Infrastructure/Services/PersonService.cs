@@ -32,9 +32,16 @@ public class PersonService : IPersonService
             .FirstOrDefaultAsync(p => p.Name == name, cancellationToken);
     }
 
-    public async Task<IEnumerable<Person>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<Person>> GetAllAsync(bool includeInactive = false, CancellationToken cancellationToken = default)
     {
-        return await _context.People
+        var query = _context.People.AsQueryable();
+        
+        if (!includeInactive)
+        {
+            query = query.Where(p => p.IsActive);
+        }
+        
+        return await query
             .OrderBy(p => p.Name)
             .ToListAsync(cancellationToken);
     }
@@ -92,9 +99,9 @@ public class PersonService : IPersonService
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<Person> CreateAsync(string name, string? bio = null, int? birthYear = null, int? deathYear = null, string? nationality = null, string? website = null, CancellationToken cancellationToken = default)
+    public async Task<Person> CreateAsync(string name, string? bio = null, int? birthYear = null, int? deathYear = null, string? nationality = null, string? website = null, bool isComposer = false, bool isArranger = false, bool isProducer = false, CancellationToken cancellationToken = default)
     {
-        var person = Person.Create(name, bio, birthYear, deathYear, nationality, website);
+        var person = Person.Create(name, bio, birthYear, deathYear, nationality, website, isComposer, isArranger, isProducer);
 
         _context.People.Add(person);
         await _context.SaveChangesAsync(cancellationToken);
@@ -103,7 +110,7 @@ public class PersonService : IPersonService
         return person;
     }
 
-    public async Task<Person> UpdateAsync(Guid id, string name, string? bio = null, int? birthYear = null, int? deathYear = null, string? nationality = null, string? website = null, CancellationToken cancellationToken = default)
+    public async Task<Person> UpdateAsync(Guid id, string name, string? bio = null, int? birthYear = null, int? deathYear = null, string? nationality = null, string? website = null, bool isComposer = false, bool isArranger = false, bool isProducer = false, CancellationToken cancellationToken = default)
     {
         var person = await GetByIdAsync(id, cancellationToken);
         if (person == null)
@@ -111,7 +118,7 @@ public class PersonService : IPersonService
             throw new InvalidOperationException($"Person with ID {id} not found");
         }
 
-        person.UpdateInfo(name, bio, birthYear, deathYear, nationality, website);
+        person.UpdateInfo(name, bio, birthYear, deathYear, nationality, website, isComposer, isArranger, isProducer);
         await _context.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Updated person {PersonName} with ID {PersonId}", name, person.Id);
@@ -144,5 +151,26 @@ public class PersonService : IPersonService
     public async Task<bool> ExistsAsync(string name, CancellationToken cancellationToken = default)
     {
         return await _context.People.AnyAsync(p => p.Name == name, cancellationToken);
+    }
+
+    public async Task<bool> SetActiveStatusAsync(Guid id, bool isActive, CancellationToken cancellationToken = default)
+    {
+        var person = await GetByIdAsync(id, cancellationToken);
+        if (person == null)
+        {
+            return false;
+        }
+
+        person.SetActiveStatus(isActive);
+        await _context.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Set active status for person {PersonName} with ID {PersonId} to {IsActive}", person.Name, id, isActive);
+        return true;
+    }
+
+    public async Task<bool> IsPersonInUseAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        // Check if person is used by any lead sheets
+        return await _context.LeadSheetPeople.AnyAsync(lsp => lsp.PersonId == id, cancellationToken);
     }
 }
