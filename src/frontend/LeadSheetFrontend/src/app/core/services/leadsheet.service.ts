@@ -10,8 +10,6 @@ import {
   CreateDraftLeadSheetResponse,
   LeadSheetDto as ApiLeadSheetDto,
   UpdateLeadSheetDto,
-  Genre as ApiGenre,
-  Category,
   DifficultyLevel as ApiDifficultyLevel,
   LicenseType,
   LeadSheetStatus as ApiLeadSheetStatus
@@ -42,12 +40,11 @@ export class LeadsheetService {
     // Convert frontend request to backend DTO
     const dto = new CreateDraftLeadSheetDto({
       title: request.title,
-      composer: request.composer,
-      arranger: request.arranger,
-      lyricist: undefined, // Not in frontend model yet
-      genre: this.mapGenre(request.genreId),
-      category: Category.Jazz, // Default for now, will add to frontend model
-      keySignature: request.musicalKeyId,
+      composerId: request.composerId, // Use the selected musician ID
+      arrangerId: request.arrangerId, // Use the selected musician ID  
+      lyricistId: undefined, // Not in frontend model yet
+      genreId: request.genreId,
+      musicalKeyId: request.musicalKeyId,
       difficulty: this.mapDifficulty(request.difficulty),
       tempo: request.tempo,
       timeSignature: request.timeSignature || '4/4',
@@ -140,18 +137,17 @@ export class LeadsheetService {
     // Convert frontend request to backend DTO
     const dto = new UpdateLeadSheetDto({
       title: request.title,
-      composer: request.composer,
-      arranger: request.arranger,
-      genre: this.mapGenre(request.genreId),
-      keySignature: request.musicalKeyId,
+      composerId: request.composerId, // Use the selected musician ID
+      arrangerId: request.arrangerId, // Use the selected musician ID
+      genreId: request.genreId,
+      musicalKeyId: request.musicalKeyId,
       difficulty: this.mapDifficulty(request.difficulty),
       tempo: request.tempo,
       timeSignature: request.timeSignature,
       description: request.description,
       price: request.price,
       // Add default values for fields not in frontend request
-      lyricist: undefined,
-      category: Category.Jazz, // Default
+      lyricistId: undefined,
       durationSeconds: undefined,
       chordProgression: undefined,
       form: undefined,
@@ -232,30 +228,8 @@ export class LeadsheetService {
   }
 
   // Mapping methods for enum conversion
-  private mapGenre(frontendGenre: string): ApiGenre {
-    // Map string to enum value
-    switch (frontendGenre.toLowerCase()) {
-      case 'jazz': return ApiGenre.Jazz;
-      case 'classical': return ApiGenre.Classical;
-      case 'pop': return ApiGenre.Pop;
-      case 'rock': return ApiGenre.Rock;
-      case 'blues': return ApiGenre.Blues;
-      case 'country': return ApiGenre.Country;
-      case 'folk': return ApiGenre.Folk;
-      case 'rnb': return ApiGenre.RnB;
-      case 'gospel': return ApiGenre.Gospel;
-      case 'latin': return ApiGenre.Latin;
-      case 'funk': return ApiGenre.Funk;
-      case 'fusion': return ApiGenre.Fusion;
-      case 'swing': return ApiGenre.Swing;
-      case 'bebop': return ApiGenre.Bebop;
-      case 'bigband': return ApiGenre.BigBand;
-      case 'contemporary': return ApiGenre.Contemporary;
-      case 'traditional': return ApiGenre.Traditional;
-      default: return ApiGenre.Other;
-    }
-  }
-
+  // Note: mapGenre() removed - now using reference data IDs directly
+  
   private mapDifficulty(frontendDifficulty: string): ApiDifficultyLevel {
     // Map string to enum value
     switch (frontendDifficulty.toLowerCase()) {
