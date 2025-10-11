@@ -139,6 +139,11 @@
                 <span *ngSwitchCase="'genre'" class="genre-badge">
                   {{ item[column.key] }}
                 </span>
+                
+                <!-- Genre Name (new field) -->
+                <span *ngSwitchCase="'genreName'" class="genre-badge">
+                  {{ item[column.key] }}
+                </span>
 
                 <!-- File Status Example -->
                 <div *ngSwitchCase="'hasFiles'" class="file-status">
