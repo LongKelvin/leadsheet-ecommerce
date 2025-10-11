@@ -169,6 +169,7 @@ namespace LeadService.Infrastructure.Migrations
                         .HasColumnName("updated_at");
 
                     b.Property<int>("Version")
+                        .IsConcurrencyToken()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
                         .HasDefaultValue(1)
@@ -774,6 +775,30 @@ namespace LeadService.Infrastructure.Migrations
                     b.Property<int?>("DeathYear")
                         .HasColumnType("integer")
                         .HasColumnName("death_year");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsArranger")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_arranger");
+
+                    b.Property<bool>("IsComposer")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_composer");
+
+                    b.Property<bool>("IsProducer")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_producer");
 
                     b.Property<string>("Name")
                         .IsRequired()

@@ -40,6 +40,27 @@ public class PersonConfiguration : IEntityTypeConfiguration<Person>
             .HasColumnName("website")
             .HasMaxLength(500);
 
+        // Role Properties
+        builder.Property(x => x.IsComposer)
+            .HasColumnName("is_composer")
+            .IsRequired()
+            .HasDefaultValue(false);
+
+        builder.Property(x => x.IsArranger)
+            .HasColumnName("is_arranger")
+            .IsRequired()
+            .HasDefaultValue(false);
+
+        builder.Property(x => x.IsProducer)
+            .HasColumnName("is_producer")
+            .IsRequired()
+            .HasDefaultValue(false);
+
+        builder.Property(x => x.IsActive)
+            .HasColumnName("is_active")
+            .IsRequired()
+            .HasDefaultValue(true);
+
         // Metadata
         builder.Property(x => x.CreatedAt)
             .HasColumnName("created_at")

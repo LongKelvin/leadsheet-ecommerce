@@ -125,6 +125,84 @@
       }
     },
     {
+      "DownstreamPathTemplate": "/api/Genres/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${LEAD_SERVICE_HOST}",
+          "Port": "${LEAD_SERVICE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/Genres/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "PATCH", "DELETE" ],
+      "AddHeadersToRequest": {
+        "X-Forwarded-Host": "Claims[host]",
+        "X-Forwarded-Proto": "Claims[scheme]"
+      },
+      "AddHeadersToDownstream": {
+        "Authorization": "Claims[Authorization]"
+      },
+      "RateLimitOptions": {
+        "ClientWhitelist": [],
+        "EnableRateLimiting": true,
+        "Period": "1m",
+        "PeriodTimespan": 60,
+        "Limit": 100
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/api/MusicalKeys/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${LEAD_SERVICE_HOST}",
+          "Port": "${LEAD_SERVICE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/MusicalKeys/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "PATCH", "DELETE" ],
+      "AddHeadersToRequest": {
+        "X-Forwarded-Host": "Claims[host]",
+        "X-Forwarded-Proto": "Claims[scheme]"
+      },
+      "AddHeadersToDownstream": {
+        "Authorization": "Claims[Authorization]"
+      },
+      "RateLimitOptions": {
+        "ClientWhitelist": [],
+        "EnableRateLimiting": true,
+        "Period": "1m",
+        "PeriodTimespan": 60,
+        "Limit": 100
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/api/Musicians/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${LEAD_SERVICE_HOST}",
+          "Port": "${LEAD_SERVICE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/Musicians/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "PATCH", "DELETE" ],
+      "AddHeadersToRequest": {
+        "X-Forwarded-Host": "Claims[host]",
+        "X-Forwarded-Proto": "Claims[scheme]"
+      },
+      "AddHeadersToDownstream": {
+        "Authorization": "Claims[Authorization]"
+      },
+      "RateLimitOptions": {
+        "ClientWhitelist": [],
+        "EnableRateLimiting": true,
+        "Period": "1m",
+        "PeriodTimespan": 60,
+        "Limit": 100
+      }
+    },
+    {
       "DownstreamPathTemplate": "/api/orders/{everything}",
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
