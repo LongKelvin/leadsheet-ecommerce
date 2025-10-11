@@ -146,8 +146,10 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
   private createForm(): FormGroup {
     return this.fb.group({
       title: ['', [Validators.required, Validators.minLength(1), Validators.maxLength(255)]],
-      composer: ['', [Validators.required, Validators.minLength(1), Validators.maxLength(255)]],
-      arranger: [''], // Optional arranger field
+      composer: ['', [Validators.required, Validators.minLength(1), Validators.maxLength(255)]], // Display name
+      composerId: ['', [Validators.required]], // Required selected musician ID
+      arranger: [''], // Optional arranger display name
+      arrangerId: [''], // Optional arranger ID
       genreId: ['', [Validators.required]], // Changed to genreId for API
       musicalKeyId: ['', [Validators.required]], // Changed to musicalKeyId for API
       difficulty: ['', [Validators.required]],
@@ -193,6 +195,7 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
       const createRequest: CreateDraftLeadSheetRequest = {
         title: formValue.title,
         composer: formValue.composer,
+        composerId: formValue.composerId, // Required musician ID
         genreId: formValue.genreId, // Use genreId instead of genre string
         musicalKeyId: formValue.musicalKeyId, // Use musicalKeyId instead of keySignature string
         difficulty: formValue.difficulty,
@@ -200,6 +203,7 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
         price: formValue.price,
         description: formValue.description || undefined,
         arranger: formValue.arranger || undefined, // Use form value for arranger
+        arrangerId: formValue.arrangerId || undefined, // Optional musician ID
         timeSignature: '4/4',
         tags: []
       };
@@ -568,14 +572,20 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
   }
 
   onComposerSelect(composer: MusicianDto): void {
-    this.leadsheetForm.patchValue({ composer: composer.name });
+    this.leadsheetForm.patchValue({ 
+      composer: composer.name,
+      composerId: composer.id 
+    });
     this.composerSearchTerm = composer.name || '';
     // Clear the filtered list to hide dropdown
     this.filteredComposers$ = this.composers$.pipe(map(() => []));
   }
 
   onArrangerSelect(arranger: MusicianDto): void {
-    this.leadsheetForm.patchValue({ arranger: arranger.name });
+    this.leadsheetForm.patchValue({ 
+      arranger: arranger.name,
+      arrangerId: arranger.id 
+    });
     this.arrangerSearchTerm = arranger.name || '';
     // Clear the filtered list to hide dropdown
     this.filteredArrangers$ = this.arrangers$.pipe(map(() => []));
