@@ -11,12 +11,11 @@ namespace LeadService.Application.Features.LeadSheets.Commands.CreateLeadSheetWi
 public record CreateLeadSheetWithUploadCommand : IRequest<CreateLeadSheetWithUploadResponse>
 {
     public string Title { get; init; } = string.Empty;
-    public string Composer { get; init; } = string.Empty;
-    public string? Arranger { get; init; }
-    public string? Lyricist { get; init; }
-    public Genre Genre { get; init; }
-    public Category Category { get; init; }
-    public string KeySignature { get; init; } = string.Empty;
+    public Guid ComposerId { get; init; }
+    public Guid? ArrangerId { get; init; }
+    public Guid? LyricistId { get; init; }
+    public Guid GenreId { get; init; }
+    public Guid MusicalKeyId { get; init; }
     public DifficultyLevel Difficulty { get; init; }
     public int? Tempo { get; init; }
     public string? TimeSignature { get; init; }

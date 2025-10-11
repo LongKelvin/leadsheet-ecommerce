@@ -252,6 +252,48 @@ public class LeadSheet
         UpdateTimestamp();
     }
 
+    // People Management
+    public void AddPerson(LeadSheetPerson leadSheetPerson)
+    {
+        if (leadSheetPerson == null)
+            throw new DomainException("Lead sheet person cannot be null");
+
+        _people.Add(leadSheetPerson);
+        UpdateTimestamp();
+    }
+
+    public void RemovePerson(LeadSheetPerson leadSheetPerson)
+    {
+        if (leadSheetPerson == null)
+            return;
+
+        if (_people.Remove(leadSheetPerson))
+        {
+            UpdateTimestamp();
+        }
+    }
+
+    // Genres Management
+    public void AddGenre(LeadSheetGenre leadSheetGenre)
+    {
+        if (leadSheetGenre == null)
+            throw new DomainException("Lead sheet genre cannot be null");
+
+        _genres.Add(leadSheetGenre);
+        UpdateTimestamp();
+    }
+
+    public void RemoveGenre(LeadSheetGenre leadSheetGenre)
+    {
+        if (leadSheetGenre == null)
+            return;
+
+        if (_genres.Remove(leadSheetGenre))
+        {
+            UpdateTimestamp();
+        }
+    }
+
     // Tags Management
     public void AddTag(LeadSheetTag leadSheetTag)
     {

@@ -5,12 +5,11 @@ namespace LeadService.Application.DTOs;
 public class CreateLeadSheetDto
 {
     public string Title { get; set; } = string.Empty;
-    public string Composer { get; set; } = string.Empty;
-    public string? Arranger { get; set; }
-    public string? Lyricist { get; set; }
-    public Genre Genre { get; set; }
-    public Category Category { get; set; } = Category.Jazz; // Default category
-    public string KeySignature { get; set; } = string.Empty;
+    public Guid ComposerId { get; set; }
+    public Guid? ArrangerId { get; set; }
+    public Guid? LyricistId { get; set; }
+    public Guid GenreId { get; set; }
+    public Guid MusicalKeyId { get; set; }
     public int? Tempo { get; set; }
     public string? TimeSignature { get; set; }
     public DifficultyLevel Difficulty { get; set; }
@@ -26,12 +25,11 @@ public class CreateLeadSheetDto
 public class UpdateLeadSheetDto
 {
     public string Title { get; set; } = string.Empty;
-    public string Composer { get; set; } = string.Empty;
-    public string? Arranger { get; set; }
-    public string? Lyricist { get; set; }
-    public Genre Genre { get; set; }
-    public Category Category { get; set; }
-    public string KeySignature { get; set; } = string.Empty;
+    public Guid ComposerId { get; set; }
+    public Guid? ArrangerId { get; set; }
+    public Guid? LyricistId { get; set; }
+    public Guid GenreId { get; set; }
+    public Guid MusicalKeyId { get; set; }
     public int? Tempo { get; set; }
     public string? TimeSignature { get; set; }
     public DifficultyLevel Difficulty { get; set; }

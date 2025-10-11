@@ -8,31 +8,13 @@ public static class LeadSheetMapper
 {
     public static LeadSheetDto ToDto(LeadSheet leadSheet)
     {
-        // Extract person data from normalized relationships (no DisplayOrder property available)
-        var composers = leadSheet.People?.Where(p => p.Role == PersonRole.Composer)
-            .Where(p => p.IsPrimary) // Primary first
-            .Select(p => p.Person.Name)
-            .Union(leadSheet.People?.Where(p => p.Role == PersonRole.Composer)
-                .Where(p => !p.IsPrimary)
-                .Select(p => p.Person.Name) ?? Enumerable.Empty<string>())
-            .ToList() ?? new List<string>();
-        var arrangers = leadSheet.People?.Where(p => p.Role == PersonRole.Arranger)
-            .Where(p => p.IsPrimary) // Primary first
-            .Select(p => p.Person.Name)
-            .Union(leadSheet.People?.Where(p => p.Role == PersonRole.Arranger)
-                .Where(p => !p.IsPrimary)
-                .Select(p => p.Person.Name) ?? Enumerable.Empty<string>())
-            .ToList() ?? new List<string>();
-        var lyricists = leadSheet.People?.Where(p => p.Role == PersonRole.Lyricist)
-            .Where(p => p.IsPrimary) // Primary first
-            .Select(p => p.Person.Name)
-            .Union(leadSheet.People?.Where(p => p.Role == PersonRole.Lyricist)
-                .Where(p => !p.IsPrimary)
-                .Select(p => p.Person.Name) ?? Enumerable.Empty<string>())
-            .ToList() ?? new List<string>();
+        // Extract person data from normalized relationships
+        var primaryComposer = leadSheet.People?.FirstOrDefault(p => p.Role == PersonRole.Composer && p.IsPrimary);
+        var primaryArranger = leadSheet.People?.FirstOrDefault(p => p.Role == PersonRole.Arranger && p.IsPrimary);
+        var primaryLyricist = leadSheet.People?.FirstOrDefault(p => p.Role == PersonRole.Lyricist && p.IsPrimary);
 
         // Extract primary genre from normalized relationships
-        var primaryGenre = leadSheet.Genres?.FirstOrDefault(g => g.IsPrimary)?.Genre?.Name ?? string.Empty;
+        var primaryGenre = leadSheet.Genres?.FirstOrDefault(g => g.IsPrimary);
 
         // Extract main files from normalized relationships
         var mainFile = leadSheet.Files?.FirstOrDefault(f => f.FileType == FileType.MainPdf);
@@ -43,11 +25,18 @@ public static class LeadSheetMapper
         {
             Id = leadSheet.Id,
             Title = leadSheet.Title,
-            Composer = string.Join(", ", composers),
-            Arranger = string.Join(", ", arrangers),
-            Lyricist = string.Join(", ", lyricists),
-            Genre = Enum.TryParse<Domain.Enums.Genre>(primaryGenre, out var genreEnum) ? genreEnum : Domain.Enums.Genre.Other,
-            KeySignature = leadSheet.MusicalKey?.Name ?? string.Empty,
+            
+            // Reference data with IDs and names
+            ComposerId = primaryComposer?.PersonId,
+            ComposerName = primaryComposer?.Person?.Name,
+            ArrangerId = primaryArranger?.PersonId,
+            ArrangerName = primaryArranger?.Person?.Name,
+            LyricistId = primaryLyricist?.PersonId,
+            LyricistName = primaryLyricist?.Person?.Name,
+            GenreId = primaryGenre?.GenreId,
+            GenreName = primaryGenre?.Genre?.Name,
+            MusicalKeyId = leadSheet.MusicalKeyId,
+            MusicalKeyName = leadSheet.MusicalKey?.Name,
             Tempo = leadSheet.Tempo,
             TimeSignature = leadSheet.TimeSignature,
             Difficulty = leadSheet.Difficulty,

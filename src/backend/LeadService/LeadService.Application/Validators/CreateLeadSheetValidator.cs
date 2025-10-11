@@ -13,31 +13,17 @@ public class CreateLeadSheetValidator : AbstractValidator<CreateLeadSheetCommand
             .MaximumLength(200)
             .WithMessage("Title cannot exceed 200 characters");
 
-        RuleFor(x => x.Composer)
+        RuleFor(x => x.ComposerId)
             .NotEmpty()
-            .WithMessage("Composer is required")
-            .MaximumLength(100)
-            .WithMessage("Composer cannot exceed 100 characters");
+            .WithMessage("Composer is required");
 
-        RuleFor(x => x.Arranger)
-            .MaximumLength(100)
-            .WithMessage("Arranger cannot exceed 100 characters")
-            .When(x => !string.IsNullOrEmpty(x.Arranger));
-
-        RuleFor(x => x.Lyricist)
-            .MaximumLength(100)
-            .WithMessage("Lyricist cannot exceed 100 characters")
-            .When(x => !string.IsNullOrEmpty(x.Lyricist));
-
-        RuleFor(x => x.Genre)
-            .IsInEnum()
-            .WithMessage("Invalid genre selected");
-
-        RuleFor(x => x.KeySignature)
+        RuleFor(x => x.GenreId)
             .NotEmpty()
-            .WithMessage("Key signature is required")
-            .Must(BeValidKeySignature)
-            .WithMessage("Invalid key signature");
+            .WithMessage("Genre is required");
+
+        RuleFor(x => x.MusicalKeyId)
+            .NotEmpty()
+            .WithMessage("Musical key is required");
 
         RuleFor(x => x.Difficulty)
             .IsInEnum()
@@ -100,7 +86,7 @@ public class CreateLeadSheetValidator : AbstractValidator<CreateLeadSheetCommand
         var validKeys = new[]
         {
             "C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B",
-            "C Major", "C# Major", "Db Major", "D Major", "D# Major", "Eb Major", "E Major", "F Major", 
+            "C Major", "C# Major", "Db Major", "D Major", "D# Major", "Eb Major", "E Major", "F Major",
             "F# Major", "Gb Major", "G Major", "G# Major", "Ab Major", "A Major", "A# Major", "Bb Major", "B Major",
             "C Minor", "C# Minor", "Db Minor", "D Minor", "D# Minor", "Eb Minor", "E Minor", "F Minor",
             "F# Minor", "Gb Minor", "G Minor", "G# Minor", "Ab Minor", "A Minor", "A# Minor", "Bb Minor", "B Minor",

@@ -10,13 +10,19 @@ namespace LeadService.Application.Features.LeadSheets.Commands.UpdateLeadSheet;
 public class UpdateLeadSheetHandler : IRequestHandler<UpdateLeadSheetCommand, LeadSheetDto>
 {
     private readonly ILeadSheetRepository _repository;
+    private readonly IPersonService _personService;
+    private readonly IGenreService _genreService;
     private readonly IMusicalKeyService _musicalKeyService;
 
     public UpdateLeadSheetHandler(
-        ILeadSheetRepository repository, 
+        ILeadSheetRepository repository,
+        IPersonService personService,
+        IGenreService genreService,
         IMusicalKeyService musicalKeyService)
     {
         _repository = repository;
+        _personService = personService;
+        _genreService = genreService;
         _musicalKeyService = musicalKeyService;
     }
 
@@ -26,9 +32,18 @@ public class UpdateLeadSheetHandler : IRequestHandler<UpdateLeadSheetCommand, Le
         if (leadSheet == null)
             throw new LeadSheetNotFoundException(request.Id);
 
-        // Get musical key ID from the key signature using service
-        var musicalKey = await _musicalKeyService.GetByKeySignatureAsync(request.KeySignature, cancellationToken);
-        var musicalKeyId = musicalKey?.Id ?? Guid.Empty;
+        // Validate reference data exists
+        var composer = await _personService.GetByIdAsync(request.ComposerId, cancellationToken);
+        if (composer == null)
+            throw new DomainException($"Composer with ID {request.ComposerId} not found");
+
+        var genre = await _genreService.GetByIdAsync(request.GenreId, cancellationToken);
+        if (genre == null)
+            throw new DomainException($"Genre with ID {request.GenreId} not found");
+
+        var musicalKey = await _musicalKeyService.GetByIdAsync(request.MusicalKeyId, cancellationToken);
+        if (musicalKey == null)
+            throw new DomainException($"Musical key with ID {request.MusicalKeyId} not found");
 
         // Update basic information
         leadSheet.UpdateBasicInfo(
@@ -37,7 +52,7 @@ public class UpdateLeadSheetHandler : IRequestHandler<UpdateLeadSheetCommand, Le
 
         // Update musical properties
         leadSheet.UpdateMusicalProperties(
-            musicalKeyId: musicalKeyId,
+            musicalKeyId: request.MusicalKeyId,
             difficulty: request.Difficulty,
             tempo: request.Tempo,
             timeSignature: request.TimeSignature,
@@ -51,10 +66,14 @@ public class UpdateLeadSheetHandler : IRequestHandler<UpdateLeadSheetCommand, Le
             currency: request.Currency,
             licenseType: request.LicenseType);
 
+        // TODO: Update person relationships (composer, arranger, lyricist) if needed
+        // This would require additional logic to manage LeadSheetPerson entities
+
+        // TODO: Update genre relationships if needed
+        // This would require additional logic to manage LeadSheetGenre entities
+
         var updatedLeadSheet = await _repository.UpdateAsync(leadSheet, cancellationToken);
 
         return LeadSheetMapper.ToDto(updatedLeadSheet);
     }
-    
-
 }

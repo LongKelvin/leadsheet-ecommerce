@@ -1,6 +1,7 @@
 using LeadService.Application.DTOs;
 using LeadService.Application.Interfaces;
 using LeadService.Domain.Entities;
+using LeadService.Domain.Enums;
 using LeadService.Domain.Exceptions;
 using LeadService.Domain.Interfaces;
 using MediatR;
@@ -16,42 +17,50 @@ namespace LeadService.Application.Features.LeadSheets.Commands.CreateDraftLeadSh
 public class CreateDraftLeadSheetHandler : IRequestHandler<CreateDraftLeadSheetCommand, CreateDraftLeadSheetResponse>
 {
     private readonly ILeadSheetRepository _leadSheetRepository;
+    private readonly IPersonService _personService;
+    private readonly IGenreService _genreService;
     private readonly IMusicalKeyService _musicalKeyService;
     private readonly ILogger<CreateDraftLeadSheetHandler> _logger;
 
     public CreateDraftLeadSheetHandler(
         ILeadSheetRepository leadSheetRepository,
+        IPersonService personService,
+        IGenreService genreService,
         IMusicalKeyService musicalKeyService,
         ILogger<CreateDraftLeadSheetHandler> logger)
     {
         _leadSheetRepository = leadSheetRepository;
+        _personService = personService;
+        _genreService = genreService;
         _musicalKeyService = musicalKeyService;
         _logger = logger;
     }
 
     public async Task<CreateDraftLeadSheetResponse> Handle(CreateDraftLeadSheetCommand request, CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Creating Draft LeadSheet: {Title} by {Composer} for user {UserId}",
-            request.Title, request.Composer, request.CreatedBy);
+        _logger.LogInformation("Creating Draft LeadSheet: {Title} with composer ID {ComposerId} for user {UserId}",
+            request.Title, request.ComposerId, request.CreatedBy);
 
         try
         {
-            // Resolve the musical key ID
-            var musicalKey = await _musicalKeyService.GetByKeySignatureAsync(request.KeySignature, cancellationToken);
-            if (musicalKey == null)
-            {
-                _logger.LogWarning("Musical key '{KeySignature}' not found, using default C Major", request.KeySignature);
-                musicalKey = await _musicalKeyService.GetByKeySignatureAsync("C Major", cancellationToken);
-            }
+            // Validate reference data exists
+            var composer = await _personService.GetByIdAsync(request.ComposerId, cancellationToken);
+            if (composer == null)
+                throw new DomainException($"Composer with ID {request.ComposerId} not found");
 
-            var musicalKeyId = musicalKey?.Id ?? throw new DomainException("Unable to resolve musical key. Please ensure musical keys are properly seeded in the database.");
-            
+            var genre = await _genreService.GetByIdAsync(request.GenreId, cancellationToken);
+            if (genre == null)
+                throw new DomainException($"Genre with ID {request.GenreId} not found");
+
+            var musicalKey = await _musicalKeyService.GetByIdAsync(request.MusicalKeyId, cancellationToken);
+            if (musicalKey == null)
+                throw new DomainException($"Musical key with ID {request.MusicalKeyId} not found");
+
             // Create LeadSheet entity in Draft status
-            // No file operations - eliminates concurrency issues
             var leadSheet = LeadSheet.Create(
                 request.Title,
-                request.Composer,
-                musicalKeyId,
+                composer.Name, // Use composer name from Person entity
+                request.MusicalKeyId,
                 request.Difficulty,
                 request.CreatedBy,
                 request.Description,
@@ -59,13 +68,58 @@ public class CreateDraftLeadSheetHandler : IRequestHandler<CreateDraftLeadSheetC
                 request.Currency,
                 request.LicenseType);
 
+            // Add composer relationship
+            var composerRelation = LeadSheetPerson.Create(
+                leadSheet.Id, 
+                request.ComposerId, 
+                PersonRole.Composer, 
+                isPrimary: true);
+            leadSheet.AddPerson(composerRelation);
+
+            // Add primary genre relationship
+            var genreRelation = LeadSheetGenre.CreatePrimary(
+                leadSheet.Id, 
+                request.GenreId, 
+                request.CreatedBy);
+            leadSheet.AddGenre(genreRelation);
+
+            // Add arranger if provided
+            if (request.ArrangerId.HasValue)
+            {
+                var arranger = await _personService.GetByIdAsync(request.ArrangerId.Value, cancellationToken);
+                if (arranger != null)
+                {
+                    var arrangerRelation = LeadSheetPerson.Create(
+                        leadSheet.Id, 
+                        request.ArrangerId.Value, 
+                        PersonRole.Arranger, 
+                        isPrimary: true);
+                    leadSheet.AddPerson(arrangerRelation);
+                }
+            }
+
+            // Add lyricist if provided
+            if (request.LyricistId.HasValue)
+            {
+                var lyricist = await _personService.GetByIdAsync(request.LyricistId.Value, cancellationToken);
+                if (lyricist != null)
+                {
+                    var lyricistRelation = LeadSheetPerson.Create(
+                        leadSheet.Id, 
+                        request.LyricistId.Value, 
+                        PersonRole.Lyricist, 
+                        isPrimary: true);
+                    leadSheet.AddPerson(lyricistRelation);
+                }
+            }
+
             // Update musical properties if provided
             if (request.Tempo.HasValue || !string.IsNullOrWhiteSpace(request.TimeSignature) || 
                 request.DurationSeconds.HasValue || !string.IsNullOrWhiteSpace(request.ChordProgression) || 
                 !string.IsNullOrWhiteSpace(request.Form))
             {
                 leadSheet.UpdateMusicalProperties(
-                    musicalKeyId: musicalKeyId, // Use the resolved key ID
+                    musicalKeyId: request.MusicalKeyId,
                     difficulty: request.Difficulty,
                     tempo: request.Tempo,
                     timeSignature: request.TimeSignature,
@@ -85,7 +139,9 @@ public class CreateDraftLeadSheetHandler : IRequestHandler<CreateDraftLeadSheetC
             {
                 Id = leadSheet.Id,
                 Title = leadSheet.Title,
-                Composer = request.Composer, // Use the requested composer name
+                ComposerName = composer.Name,
+                GenreName = genre.Name,
+                MusicalKeyName = musicalKey.Name,
                 Status = leadSheet.Status,
                 CreatedAt = leadSheet.CreatedAt,
                 CreatedBy = leadSheet.CreatedBy,

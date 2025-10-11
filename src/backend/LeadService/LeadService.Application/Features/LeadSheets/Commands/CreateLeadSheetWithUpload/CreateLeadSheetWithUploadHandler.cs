@@ -5,6 +5,7 @@ using LeadService.Application.Interfaces;
 using LeadService.Application.Mappers;
 using LeadService.Domain.Entities;
 using LeadService.Domain.Enums;
+using LeadService.Domain.Exceptions;
 using LeadService.Domain.Interfaces;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -19,6 +20,8 @@ public class CreateLeadSheetWithUploadHandler : IRequestHandler<CreateLeadSheetW
 {
     private readonly ILeadSheetRepository _repository;
     private readonly IFileStorageClient _fileStorageClient;
+    private readonly IPersonService _personService;
+    private readonly IGenreService _genreService;
     private readonly IMusicalKeyService _musicalKeyService;
     private readonly ILogger<CreateLeadSheetWithUploadHandler> _logger;
 
@@ -48,11 +51,15 @@ public class CreateLeadSheetWithUploadHandler : IRequestHandler<CreateLeadSheetW
     public CreateLeadSheetWithUploadHandler(
         ILeadSheetRepository repository,
         IFileStorageClient fileStorageClient,
+        IPersonService personService,
+        IGenreService genreService,
         IMusicalKeyService musicalKeyService,
         ILogger<CreateLeadSheetWithUploadHandler> logger)
     {
         _repository = repository;
         _fileStorageClient = fileStorageClient;
+        _personService = personService;
+        _genreService = genreService;
         _musicalKeyService = musicalKeyService;
         _logger = logger;
     }
@@ -61,14 +68,24 @@ public class CreateLeadSheetWithUploadHandler : IRequestHandler<CreateLeadSheetW
     {
         try
         {
-            // 1. Create leadsheet in Draft status (metadata only - NO FILE OPERATIONS)
-            var musicalKey = await _musicalKeyService.GetByKeySignatureAsync(request.KeySignature, cancellationToken);
-            var musicalKeyId = musicalKey?.Id ?? Guid.Empty;
+            // 1. Validate reference data exists
+            var composer = await _personService.GetByIdAsync(request.ComposerId, cancellationToken);
+            if (composer == null)
+                throw new DomainException($"Composer with ID {request.ComposerId} not found");
+
+            var genre = await _genreService.GetByIdAsync(request.GenreId, cancellationToken);
+            if (genre == null)
+                throw new DomainException($"Genre with ID {request.GenreId} not found");
+
+            var musicalKey = await _musicalKeyService.GetByIdAsync(request.MusicalKeyId, cancellationToken);
+            if (musicalKey == null)
+                throw new DomainException($"Musical key with ID {request.MusicalKeyId} not found");
             
+            // 2. Create leadsheet in Draft status (metadata only - NO FILE OPERATIONS)
             var leadSheet = LeadSheet.Create(
                 title: request.Title,
-                composerName: request.Composer,
-                musicalKeyId: musicalKeyId,
+                composerName: composer.Name, // Use composer name from Person entity
+                musicalKeyId: request.MusicalKeyId,
                 difficulty: request.Difficulty,
                 createdBy: request.CreatedBy,
                 description: request.Description,
@@ -82,7 +99,7 @@ public class CreateLeadSheetWithUploadHandler : IRequestHandler<CreateLeadSheetW
                 !string.IsNullOrWhiteSpace(request.Form))
             {
                 leadSheet.UpdateMusicalProperties(
-                    musicalKeyId: musicalKeyId,
+                    musicalKeyId: request.MusicalKeyId,
                     difficulty: request.Difficulty,
                     tempo: request.Tempo,
                     timeSignature: request.TimeSignature,
