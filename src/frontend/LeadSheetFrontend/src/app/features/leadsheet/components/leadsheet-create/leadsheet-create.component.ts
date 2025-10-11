@@ -1,8 +1,8 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Subject, takeUntil, BehaviorSubject } from 'rxjs';
+import { Subject, takeUntil, BehaviorSubject, Observable, map } from 'rxjs';
 
 import { LeadsheetService } from '../../../../core/services/leadsheet.service';
 import { LeadsheetUploadService } from '../../../../core/services/file-upload.service';
@@ -10,6 +10,10 @@ import { FileViewerService } from '../../../../core/services/file-viewer.service
 import { NotificationService } from '../../../../core/services/notification.service';
 import { CreateDraftLeadSheetRequest } from '../../../../core/models/leadsheet.models';
 import { Genre, DifficultyLevel } from '../../../../core/enums/leadsheet.enums';
+
+// Import generated API clients
+import { GenresApiClient, MusicalKeysApiClient, MusiciansApiClient } from '../../../../api/reference-data-client';
+import { GenreDto, MusicalKeyDto, MusicianDto, CreateMusicianCommand } from '../../../../api/reference-data-client';
 
 // Step tracking types
 type StepType = 'form' | 'upload' | 'complete';
@@ -42,7 +46,8 @@ interface UploadErrors {
   styleUrls: ['./leadsheet-create.component.css'],
   imports: [
     CommonModule,
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    FormsModule
   ]
 })
 export class LeadsheetCreateComponent implements OnInit, OnDestroy {
@@ -69,41 +74,37 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
   // Success state
   createdLeadsheet?: any;
 
-  // Enum options for dropdowns
-  genreOptions = [
-    { value: 'jazz', label: 'Jazz' },
-    { value: 'classical', label: 'Classical' },
-    { value: 'pop', label: 'Pop' },
-    { value: 'rock', label: 'Rock' },
-    { value: 'blues', label: 'Blues' },
-    { value: 'country', label: 'Country' },
-    { value: 'folk', label: 'Folk' },
-    { value: 'rnb', label: 'R&B' },
-    { value: 'gospel', label: 'Gospel' },
-    { value: 'latin', label: 'Latin' },
-    { value: 'funk', label: 'Funk' },
-    { value: 'fusion', label: 'Fusion' },
-    { value: 'swing', label: 'Swing' },
-    { value: 'bebop', label: 'Bebop' },
-    { value: 'bigband', label: 'Big Band' },
-    { value: 'contemporary', label: 'Contemporary' },
-    { value: 'traditional', label: 'Traditional' },
-    { value: 'other', label: 'Other' }
-  ];
+  // Observable streams for reference data
+  genres$: Observable<GenreDto[]>;
+  musicalKeys$: Observable<MusicalKeyDto[]>;
+  composers$: Observable<MusicianDto[]>;
+  arrangers$: Observable<MusicianDto[]>;
+  
+  // Search functionality
+  composerSearchTerm = '';
+  arrangerSearchTerm = '';
+  filteredComposers$?: Observable<MusicianDto[]>;
+  filteredArrangers$?: Observable<MusicianDto[]>;
+  
+  // Modal state for creating new musicians
+  showCreateMusicianModal = false;
+  createMusicianType: 'composer' | 'arranger' = 'composer';
+  isCreatingMusician = false;
+  
+  // Modal form data
+  musicianName = '';
+  musicianBio = '';
+  musicianNationality = '';
+  
+  // Modal form reference for validation
+  createMusicianForm: any = { valid: true };
 
+  // Legacy difficulty options (until API is implemented)
   difficultyOptions = [
     { value: 'beginner', label: 'Beginner' },
     { value: 'intermediate', label: 'Intermediate' },
     { value: 'advanced', label: 'Advanced' },
     { value: 'professional', label: 'Professional' }
-  ];
-
-  keySignatureOptions = [
-    'C Major', 'G Major', 'D Major', 'A Major', 'E Major', 'B Major', 'F# Major',
-    'C# Major', 'F Major', 'Bb Major', 'Eb Major', 'Ab Major', 'Db Major', 'Gb Major',
-    'Cb Major', 'A Minor', 'E Minor', 'B Minor', 'F# Minor', 'C# Minor', 'G# Minor',
-    'D# Minor', 'A# Minor', 'D Minor', 'G Minor', 'C Minor', 'F Minor', 'Bb Minor',
-    'Eb Minor', 'Ab Minor'
   ];
 
   constructor(
@@ -112,9 +113,25 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
     private leadsheetService: LeadsheetService,
     private uploadService: LeadsheetUploadService,
     private fileViewerService: FileViewerService,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
+    private genresApi: GenresApiClient,
+    private musicalKeysApi: MusicalKeysApiClient,
+    private musiciansApi: MusiciansApiClient
   ) {
     this.leadsheetForm = this.createForm();
+    
+    // Initialize observable streams for reference data
+    this.genres$ = this.genresApi.getGenres(false); // Only active genres
+    this.musicalKeys$ = this.musicalKeysApi.getMusicalKeys(false); // Only active keys
+    
+    // Load all musicians for search functionality
+    const allMusicians$ = this.musiciansApi.getMusicians(false);
+    this.composers$ = allMusicians$;
+    this.arrangers$ = allMusicians$;
+    
+    // Initialize filtered observables (will be set up in ngOnInit)
+    this.filteredComposers$ = allMusicians$;
+    this.filteredArrangers$ = allMusicians$;
   }
 
   ngOnInit(): void {
@@ -130,8 +147,9 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
     return this.fb.group({
       title: ['', [Validators.required, Validators.minLength(1), Validators.maxLength(255)]],
       composer: ['', [Validators.required, Validators.minLength(1), Validators.maxLength(255)]],
-      genre: ['', [Validators.required]],
-      keySignature: ['', [Validators.required]],
+      arranger: [''], // Optional arranger field
+      genreId: ['', [Validators.required]], // Changed to genreId for API
+      musicalKeyId: ['', [Validators.required]], // Changed to musicalKeyId for API
       difficulty: ['', [Validators.required]],
       tempo: [null, [Validators.min(40), Validators.max(300)]],
       price: [null, [Validators.required, Validators.min(0), Validators.max(999.99)]],
@@ -175,13 +193,13 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
       const createRequest: CreateDraftLeadSheetRequest = {
         title: formValue.title,
         composer: formValue.composer,
-        genre: formValue.genre,
-        keySignature: formValue.keySignature,
+        genreId: formValue.genreId, // Use genreId instead of genre string
+        musicalKeyId: formValue.musicalKeyId, // Use musicalKeyId instead of keySignature string
         difficulty: formValue.difficulty,
         tempo: formValue.tempo,
         price: formValue.price,
         description: formValue.description || undefined,
-        arranger: undefined,
+        arranger: formValue.arranger || undefined, // Use form value for arranger
         timeSignature: '4/4',
         tags: []
       };
@@ -510,6 +528,124 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
     }
   }
 
+
+  // Helper methods for template conditions
+  shouldShowCreateComposerOption(): boolean {
+    return !!(this.composerSearchTerm && this.filteredComposers$);
+  }
+
+  shouldShowCreateArrangerOption(): boolean {
+    return !!(this.arrangerSearchTerm && this.filteredArrangers$);
+  }
+
+  // Search functionality
+  onComposerSearch(searchTerm: string): void {
+    this.composerSearchTerm = searchTerm;
+    // Update the form value as user types
+    this.leadsheetForm.patchValue({ composer: searchTerm });
+    this.filteredComposers$ = this.composers$.pipe(
+      map(musicians => this.filterMusicians(musicians, searchTerm))
+    );
+  }
+
+  onArrangerSearch(searchTerm: string): void {
+    this.arrangerSearchTerm = searchTerm;
+    // Update the form value as user types
+    this.leadsheetForm.patchValue({ arranger: searchTerm });
+    this.filteredArrangers$ = this.arrangers$.pipe(
+      map(musicians => this.filterMusicians(musicians, searchTerm))
+    );
+  }
+
+  private filterMusicians(musicians: MusicianDto[], searchTerm: string): MusicianDto[] {
+    if (!searchTerm.trim()) {
+      return musicians;
+    }
+    
+    return musicians.filter(musician => 
+      musician.name?.toLowerCase().includes(searchTerm.toLowerCase()) ?? false
+    );
+  }
+
+  onComposerSelect(composer: MusicianDto): void {
+    this.leadsheetForm.patchValue({ composer: composer.name });
+    this.composerSearchTerm = composer.name || '';
+    // Clear the filtered list to hide dropdown
+    this.filteredComposers$ = this.composers$.pipe(map(() => []));
+  }
+
+  onArrangerSelect(arranger: MusicianDto): void {
+    this.leadsheetForm.patchValue({ arranger: arranger.name });
+    this.arrangerSearchTerm = arranger.name || '';
+    // Clear the filtered list to hide dropdown
+    this.filteredArrangers$ = this.arrangers$.pipe(map(() => []));
+  }
+
+  // Create new musician functionality
+  showCreateComposerModal(): void {
+    this.createMusicianType = 'composer';
+    this.musicianName = this.composerSearchTerm;
+    this.musicianBio = '';
+    this.musicianNationality = '';
+    this.showCreateMusicianModal = true;
+  }
+
+  showCreateArrangerModal(): void {
+    this.createMusicianType = 'arranger';
+    this.musicianName = this.arrangerSearchTerm;
+    this.musicianBio = '';
+    this.musicianNationality = '';
+    this.showCreateMusicianModal = true;
+  }
+
+  hideCreateMusicianModal(): void {
+    this.showCreateMusicianModal = false;
+    this.isCreatingMusician = false;
+  }
+
+  async createNewMusician(musicianData: { name: string; bio?: string; nationality?: string }): Promise<void> {
+    this.isCreatingMusician = true;
+    
+    try {
+      // Create the command object properly
+      const command = new CreateMusicianCommand({
+        name: musicianData.name,
+        bio: musicianData.bio,
+        nationality: musicianData.nationality,
+        isComposer: this.createMusicianType === 'composer',
+        isArranger: this.createMusicianType === 'arranger',
+        isProducer: false
+      });
+
+      const newMusician = await this.musiciansApi.createMusician(command).toPromise();
+      
+      if (newMusician && newMusician.name) {
+        // Update the form with the new musician
+        if (this.createMusicianType === 'composer') {
+          this.leadsheetForm.patchValue({ composer: newMusician.name });
+          this.composerSearchTerm = newMusician.name;
+        } else {
+          this.leadsheetForm.patchValue({ arranger: newMusician.name });
+          this.arrangerSearchTerm = newMusician.name;
+        }
+        
+        // Refresh the musicians list
+        const allMusicians$ = this.musiciansApi.getMusicians(false);
+        this.composers$ = allMusicians$;
+        this.arrangers$ = allMusicians$;
+        this.filteredComposers$ = allMusicians$;
+        this.filteredArrangers$ = allMusicians$;
+        
+        this.notificationService.showSuccess(`${this.createMusicianType} created successfully!`);
+        this.hideCreateMusicianModal();
+      }
+    } catch (error) {
+      console.error('Error creating musician:', error);
+      this.notificationService.showError('Failed to create musician. Please try again.');
+    } finally {
+      this.isCreatingMusician = false;
+    }
+  }
 
   // Utility methods
   formatFileSize(bytes: number): string {

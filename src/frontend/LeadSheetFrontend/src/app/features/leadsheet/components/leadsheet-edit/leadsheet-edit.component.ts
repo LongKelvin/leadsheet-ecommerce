@@ -370,8 +370,8 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
     const updateData: UpdateLeadSheetRequest = {
       title: this.leadsheetForm.value.title,
       composer: this.leadsheetForm.value.composer,
-      genre: this.leadsheetForm.value.genre,
-      keySignature: this.leadsheetForm.value.keySignature,
+      genreId: this.leadsheetForm.value.genreId,
+      musicalKeyId: this.leadsheetForm.value.musicalKeyId,
       difficulty: this.leadsheetForm.value.difficulty,
       tempo: this.leadsheetForm.value.tempo,
       price: this.leadsheetForm.value.price,

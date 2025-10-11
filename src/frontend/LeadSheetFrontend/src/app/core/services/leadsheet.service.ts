@@ -45,9 +45,9 @@ export class LeadsheetService {
       composer: request.composer,
       arranger: request.arranger,
       lyricist: undefined, // Not in frontend model yet
-      genre: this.mapGenre(request.genre),
+      genre: this.mapGenre(request.genreId),
       category: Category.Jazz, // Default for now, will add to frontend model
-      keySignature: request.keySignature,
+      keySignature: request.musicalKeyId,
       difficulty: this.mapDifficulty(request.difficulty),
       tempo: request.tempo,
       timeSignature: request.timeSignature || '4/4',
@@ -142,8 +142,8 @@ export class LeadsheetService {
       title: request.title,
       composer: request.composer,
       arranger: request.arranger,
-      genre: this.mapGenre(request.genre),
-      keySignature: request.keySignature,
+      genre: this.mapGenre(request.genreId),
+      keySignature: request.musicalKeyId,
       difficulty: this.mapDifficulty(request.difficulty),
       tempo: request.tempo,
       timeSignature: request.timeSignature,

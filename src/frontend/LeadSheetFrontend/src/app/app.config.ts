@@ -7,6 +7,12 @@ import { provideClientHydration, withEventReplay } from '@angular/platform-brows
 import { AuthApiClient, API_BASE_URL as AUTH_API_BASE_URL } from './api/auth-client';
 import { UserApiClient, API_BASE_URL as USER_API_BASE_URL } from './api/user-client';
 import { LeadSheetsApiClient, API_BASE_URL as LEADSHEET_API_BASE_URL } from './api/leadsheet-client';
+import { 
+  GenresApiClient, 
+  MusicalKeysApiClient, 
+  MusiciansApiClient, 
+  API_BASE_URL as REFERENCE_DATA_API_BASE_URL 
+} from './api/reference-data-client';
 
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -31,5 +37,11 @@ export const appConfig: ApplicationConfig = {
 
     LeadSheetsApiClient,
     { provide: LEADSHEET_API_BASE_URL, useValue: environment.apiUrl },
+
+    // Reference Data API clients
+    GenresApiClient,
+    MusicalKeysApiClient,
+    MusiciansApiClient,
+    { provide: REFERENCE_DATA_API_BASE_URL, useValue: environment.apiUrl },
   ]
 };

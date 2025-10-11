@@ -145,8 +145,8 @@ export interface CreateDraftLeadSheetRequest {
   title: string;
   composer: string;
   arranger?: string;
-  genre: string; // Will be mapped to Genre enum in service
-  keySignature: string;
+  genreId: string; // Use genre ID instead of string
+  musicalKeyId: string; // Use musical key ID instead of keySignature string
   tempo?: number;
   timeSignature?: string;
   difficulty: string; // Will be mapped to DifficultyLevel enum in service
@@ -168,8 +168,8 @@ export interface UpdateLeadSheetRequest {
   title: string;
   composer: string;
   arranger?: string;
-  genre: string;
-  keySignature: string;
+  genreId: string; // Use genre ID instead of string
+  musicalKeyId: string; // Use musical key ID instead of keySignature string
   tempo?: number;
   timeSignature?: string;
   difficulty: string;
@@ -210,8 +210,8 @@ export interface PresignedUploadResponse {
 export interface CreateLeadSheetWithUploadRequest {
   title: string;
   composer: string;
-  genre: string;
-  keySignature: string;
+  genreId: string; // Use genre ID instead of string
+  musicalKeyId: string; // Use musical key ID instead of keySignature string
   difficulty: string;
   price: number;
   description?: string;
