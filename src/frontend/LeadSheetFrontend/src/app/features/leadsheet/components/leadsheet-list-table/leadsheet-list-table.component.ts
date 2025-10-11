@@ -67,13 +67,13 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
       width: '200px'
     },
     {
-      key: 'composer',
+      key: 'composerName',
       label: 'Composer',
       sortable: true,
       width: '150px'
     },
     {
-      key: 'genre',
+      key: 'genreName',
       label: 'Genre',
       sortable: true,
       width: '120px',
@@ -300,7 +300,7 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
       const searchTerm = formValue.search.toLowerCase();
       filtered = filtered.filter(item =>
         item.title.toLowerCase().includes(searchTerm) ||
-        item.composer.toLowerCase().includes(searchTerm) ||
+        (item.composerName?.toLowerCase().includes(searchTerm) || item.composer?.toLowerCase().includes(searchTerm)) ||
         (item.description?.toLowerCase().includes(searchTerm) || false) ||
         item.tags.some((tag: string) => tag.toLowerCase().includes(searchTerm))
       );
@@ -313,7 +313,7 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
 
     // Apply genre filter
     if (formValue.genre && formValue.genre !== 'all') {
-      filtered = filtered.filter(item => item.genre === formValue.genre);
+      filtered = filtered.filter(item => item.genreName === formValue.genre);
     }
 
     // Apply file status filter
@@ -477,7 +477,7 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
         id: leadsheet.id,
         mainFileId: leadsheet.mainFileId,
         title: leadsheet.title,
-        composer: leadsheet.composer || 'Unknown'
+        composer: leadsheet.composerName || 'Unknown'
       });
       this.notificationService.info('Download started');
     } catch (error) {
@@ -671,7 +671,7 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
       this.viewingFileIds.add(leadsheet.mainFileId);
 
       // Use the FileViewerService to view/open the PDF
-      const fileName = `${leadsheet.title}_${leadsheet.composer || 'Unknown'}.pdf`;
+      const fileName = `${leadsheet.title}_${leadsheet.composerName || 'Unknown'}.pdf`;
       const viewerWindow = await this.fileViewerService.viewPdf(
         leadsheet.mainFileId,
         fileName,
@@ -701,8 +701,8 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
     data.forEach(item => {
       const row = [
         `"${item.title}"`,
-        `"${item.composer}"`,
-        `"${item.genre}"`,
+        `"${item.composerName || item.composer}"`,
+        `"${item.genreName}"`,
         `"${item.status}"`,
         `"${this.formatPrice(item.price)}"`,
         `"${item.hasConfirmedFiles ? 'Yes' : 'No'}"`,

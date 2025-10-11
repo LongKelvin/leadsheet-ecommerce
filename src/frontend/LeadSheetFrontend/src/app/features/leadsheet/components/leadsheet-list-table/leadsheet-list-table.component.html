@@ -166,9 +166,9 @@
       <!-- Custom column templates using content projection -->
       <ng-template #customCell let-column="column" let-row="row">
         <!-- Genre Column -->
-        <div *ngIf="column.key === 'genre'" class="genre-cell">
-          <mat-chip class="genre-chip" [class]="'genre-' + row.genre.toLowerCase()">
-            {{ row.genre }}
+        <div *ngIf="column.key === 'genreName'" class="genre-cell">
+          <mat-chip class="genre-chip" [class]="'genre-' + row.genreName.toLowerCase()">
+            {{ row.genreName }}
           </mat-chip>
         </div>
 

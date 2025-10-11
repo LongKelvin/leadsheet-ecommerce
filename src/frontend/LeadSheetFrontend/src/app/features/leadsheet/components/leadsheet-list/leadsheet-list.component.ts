@@ -126,7 +126,7 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
 
     this.filteredLeadsheets = this.leadsheets.filter(leadsheet => {
       const matchesSearch = leadsheet.title.toLowerCase().includes(searchTerm) ||
-                           leadsheet.composer.toLowerCase().includes(searchTerm) ||
+                           (leadsheet.composer?.toLowerCase().includes(searchTerm) || leadsheet.composerName?.toLowerCase().includes(searchTerm)) ||
                            leadsheet.description?.toLowerCase().includes(searchTerm) ||
                            leadsheet.tags.some(tag => tag.toLowerCase().includes(searchTerm));
 
@@ -155,7 +155,7 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
       // Open PDF in a new window/tab for better viewing experience
       await this.fileViewerService.viewPdf(
         leadsheet.mainFileId,
-        `${leadsheet.title} - ${leadsheet.composer} (Sheet Music)`,
+        `${leadsheet.title} - ${leadsheet.composer || leadsheet.composerName} (Sheet Music)`,
         {
           windowFeatures: 'width=1200,height=800,scrollbars=yes,resizable=yes,toolbar=yes,menubar=yes,location=yes',
           fallbackToDownload: true
@@ -189,7 +189,7 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
       this.viewingFileIds.add(leadsheet.mainFileId);
       await this.fileViewerService.viewPdf(
         leadsheet.mainFileId,
-        `${leadsheet.title} - ${leadsheet.composer}.pdf`,
+        `${leadsheet.title} - ${leadsheet.composer || leadsheet.composerName}.pdf`,
         { fallbackToDownload: true }
       );
     } catch (error) {
@@ -215,7 +215,7 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
     try {
       await this.fileViewerService.downloadFile(
         leadsheet.mainFileId,
-        `${leadsheet.title} - ${leadsheet.composer}.pdf`
+        `${leadsheet.title} - ${leadsheet.composer || leadsheet.composerName}.pdf`
       );
       this.snackBar.open('Download started', 'Close', {
         duration: 2000
