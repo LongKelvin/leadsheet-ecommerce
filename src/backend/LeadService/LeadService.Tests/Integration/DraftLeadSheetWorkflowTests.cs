@@ -8,7 +8,6 @@ using LeadService.Domain.Enums;
 using LeadService.Domain.Interfaces;
 using LeadService.Domain.Entities;
 using LeadService.Domain.Exceptions;
-using Genre = LeadService.Domain.Enums.Genre;
 
 namespace LeadService.Tests.Integration;
 
@@ -19,6 +18,8 @@ namespace LeadService.Tests.Integration;
 public class DraftLeadSheetWorkflowTests
 {
     private readonly Mock<ILeadSheetRepository> _mockRepository;
+    private readonly Mock<IPersonService> _mockPersonService;
+    private readonly Mock<IGenreService> _mockGenreService;
     private readonly Mock<IMusicalKeyService> _mockMusicalKeyService;
     private readonly Mock<ILogger<CreateDraftLeadSheetHandler>> _mockLogger;
     private readonly CreateDraftLeadSheetHandler _handler;
@@ -26,9 +27,16 @@ public class DraftLeadSheetWorkflowTests
     public DraftLeadSheetWorkflowTests()
     {
         _mockRepository = new Mock<ILeadSheetRepository>();
+        _mockPersonService = new Mock<IPersonService>();
+        _mockGenreService = new Mock<IGenreService>();
         _mockMusicalKeyService = new Mock<IMusicalKeyService>();
         _mockLogger = new Mock<ILogger<CreateDraftLeadSheetHandler>>();
-        _handler = new CreateDraftLeadSheetHandler(_mockRepository.Object, _mockMusicalKeyService.Object, _mockLogger.Object);
+        _handler = new CreateDraftLeadSheetHandler(
+            _mockRepository.Object, 
+            _mockPersonService.Object,
+            _mockGenreService.Object,
+            _mockMusicalKeyService.Object, 
+            _mockLogger.Object);
     }
 
     [Fact]
@@ -36,13 +44,16 @@ public class DraftLeadSheetWorkflowTests
     {
         // Arrange
         var userId = Guid.NewGuid();
+        var composerId = Guid.NewGuid();
+        var genreId = Guid.NewGuid();
+        var musicalKeyId = Guid.NewGuid();
+        
         var command = new CreateDraftLeadSheetCommand
         {
             Title = "Test LeadSheet",
-            Composer = "Test Composer",
-            Genre = Genre.Jazz,
-            Category = Category.Jazz,
-            KeySignature = "C Major",
+            ComposerId = composerId,
+            GenreId = genreId,
+            MusicalKeyId = musicalKeyId,
             Difficulty = DifficultyLevel.Intermediate,
             Price = 9.99m,
             Currency = "USD",
@@ -50,9 +61,17 @@ public class DraftLeadSheetWorkflowTests
             CreatedBy = userId
         };
 
-        // Setup musical key mock
+        // Setup reference data mocks
+        var composer = Person.Create("Test Composer", isComposer: true);
+        _mockPersonService.Setup(p => p.GetByIdAsync(composerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(composer);
+
+        var genre = Domain.Entities.Genre.Create("Jazz");
+        _mockGenreService.Setup(g => g.GetByIdAsync(genreId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(genre);
+
         var musicalKey = MusicalKey.Create("C", "Major", 0);
-        _mockMusicalKeyService.Setup(m => m.GetByKeySignatureAsync("C Major", It.IsAny<CancellationToken>()))
+        _mockMusicalKeyService.Setup(m => m.GetByIdAsync(musicalKeyId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(musicalKey);
 
         LeadSheet? capturedLeadSheet = null;
@@ -66,7 +85,9 @@ public class DraftLeadSheetWorkflowTests
         // Assert
         Assert.NotNull(result);
         Assert.Equal(command.Title, result.Title);
-        Assert.Equal(command.Composer, result.Composer);
+        Assert.Equal("Test Composer", result.ComposerName);
+        Assert.Equal("Jazz", result.GenreName);
+        Assert.Equal("C Major", result.MusicalKeyName);
         Assert.Equal(LeadSheetStatus.Draft, result.Status);
         Assert.Equal(userId, result.CreatedBy);
         Assert.Contains("Use leadSheetId", result.NextSteps);
@@ -87,6 +108,10 @@ public class DraftLeadSheetWorkflowTests
         // Arrange
         var command1 = CreateTestCommand();
         var command2 = CreateTestCommand();
+
+        // Setup mocks for both commands
+        SetupMocks(command1.ComposerId, command1.GenreId, command1.MusicalKeyId);
+        SetupMocks(command2.ComposerId, command2.GenreId, command2.MusicalKeyId);
 
         _mockRepository.Setup(x => x.AddAsync(It.IsAny<LeadSheet>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((LeadSheet ls, CancellationToken ct) => ls);
@@ -111,8 +136,26 @@ public class DraftLeadSheetWorkflowTests
         var command = CreateTestCommand();
         command.Title = invalidTitle!;
 
+        // Setup mocks (even though they shouldn't be reached due to validation)
+        SetupMocks(command.ComposerId, command.GenreId, command.MusicalKeyId);
+
         // Act & Assert
         await Assert.ThrowsAsync<DomainException>(() => _handler.Handle(command, CancellationToken.None));
+    }
+
+    private void SetupMocks(Guid composerId, Guid genreId, Guid musicalKeyId)
+    {
+        var composer = Person.Create("Test Composer", isComposer: true);
+        _mockPersonService.Setup(p => p.GetByIdAsync(composerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(composer);
+
+        var genre = Domain.Entities.Genre.Create("Jazz");
+        _mockGenreService.Setup(g => g.GetByIdAsync(genreId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(genre);
+
+        var musicalKey = MusicalKey.Create("C", "Major", 0);
+        _mockMusicalKeyService.Setup(m => m.GetByIdAsync(musicalKeyId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(musicalKey);
     }
 
     private static CreateDraftLeadSheetCommand CreateTestCommand()
@@ -120,10 +163,9 @@ public class DraftLeadSheetWorkflowTests
         return new CreateDraftLeadSheetCommand
         {
             Title = "Test LeadSheet",
-            Composer = "Test Composer",
-            Genre = Genre.Jazz,
-            Category = Category.Jazz,
-            KeySignature = "C Major",
+            ComposerId = Guid.NewGuid(),
+            GenreId = Guid.NewGuid(),
+            MusicalKeyId = Guid.NewGuid(),
             Difficulty = DifficultyLevel.Intermediate,
             Price = 9.99m,
             Currency = "USD",
