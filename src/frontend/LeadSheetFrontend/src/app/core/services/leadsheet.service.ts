@@ -134,18 +134,31 @@ export class LeadsheetService {
   }
 
   updateLeadsheet(id: string, request: UpdateLeadSheetRequest): Observable<LeadSheetDto> {
+    // Validate required GUID fields before sending to backend
+    if (!request.composerId || !this.isValidGuid(request.composerId)) {
+      return throwError(() => new Error('A valid composer must be selected.'));
+    }
+    
+    if (!request.genreId || !this.isValidGuid(request.genreId)) {
+      return throwError(() => new Error('A valid genre must be selected.'));
+    }
+    
+    if (!request.musicalKeyId || !this.isValidGuid(request.musicalKeyId)) {
+      return throwError(() => new Error('A valid musical key must be selected.'));
+    }
+
     // Convert frontend request to backend DTO
     const dto = new UpdateLeadSheetDto({
-      title: request.title,
-      composerId: request.composerId, // Use the selected musician ID
-      arrangerId: request.arrangerId, // Use the selected musician ID
-      genreId: request.genreId,
-      musicalKeyId: request.musicalKeyId,
+      title: request.title?.trim() || '',
+      composerId: request.composerId, // Validated GUID
+      arrangerId: (request.arrangerId && this.isValidGuid(request.arrangerId)) ? request.arrangerId : undefined,
+      genreId: request.genreId, // Validated GUID
+      musicalKeyId: request.musicalKeyId, // Validated GUID
       difficulty: this.mapDifficulty(request.difficulty),
-      tempo: request.tempo,
-      timeSignature: request.timeSignature,
-      description: request.description,
-      price: request.price,
+      tempo: request.tempo || undefined,
+      timeSignature: request.timeSignature || undefined,
+      description: request.description?.trim() || undefined,
+      price: parseFloat(request.price?.toString() || '0'),
       // Add default values for fields not in frontend request
       lyricistId: undefined,
       durationSeconds: undefined,
@@ -155,16 +168,44 @@ export class LeadsheetService {
       licenseType: LicenseType.Personal
     });
 
+    console.log('Sending validated update DTO to backend:', dto);
+
     return this.leadsheetApiClient.updateLeadSheet(id, dto).pipe(
       map(apiDto => LeadSheetMapper.mapFromApi(apiDto)),
       tap((response) => {
         console.log('Successfully updated leadsheet:', response);
       }),
       catchError((error) => {
-        console.error('Error updating leadsheet:', error);
-        return throwError(() => new Error('Failed to update leadsheet. Please try again.'));
+        console.error('Error updating leadsheet - Full error:', error);
+        
+        // Extract validation errors from backend response
+        let errorMessage = 'Failed to update leadsheet.';
+        if (error.error && error.error.errors) {
+          const validationErrors = [];
+          for (const [field, messages] of Object.entries(error.error.errors)) {
+            if (Array.isArray(messages)) {
+              validationErrors.push(`${field}: ${messages.join(', ')}`);
+            }
+          }
+          if (validationErrors.length > 0) {
+            errorMessage = `Validation errors: ${validationErrors.join('; ')}`;
+          }
+        } else if (error.error && error.error.message) {
+          errorMessage = error.error.message;
+        }
+        
+        return throwError(() => new Error(errorMessage));
       })
     );
+  }
+
+  // GUID validation helper
+  private isValidGuid(guid: string): boolean {
+    if (!guid || guid === '00000000-0000-0000-0000-000000000000') {
+      return false;
+    }
+    const guidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    return guidRegex.test(guid);
   }
 
   deleteLeadsheet(id: string): Observable<void> {
@@ -230,8 +271,20 @@ export class LeadsheetService {
   // Mapping methods for enum conversion
   // Note: mapGenre() removed - now using reference data IDs directly
   
-  private mapDifficulty(frontendDifficulty: string): ApiDifficultyLevel {
-    // Map string to enum value
+  private mapDifficulty(frontendDifficulty: string | number): ApiDifficultyLevel {
+    // Handle both string and number inputs
+    if (typeof frontendDifficulty === 'number') {
+      // Map number values directly to enum
+      switch (frontendDifficulty) {
+        case 1: return ApiDifficultyLevel.Beginner;
+        case 2: return ApiDifficultyLevel.Intermediate;
+        case 3: return ApiDifficultyLevel.Advanced;
+        case 4: return ApiDifficultyLevel.Professional;
+        default: return ApiDifficultyLevel.Beginner;
+      }
+    }
+    
+    // Handle string values (legacy support)
     switch (frontendDifficulty.toLowerCase()) {
       case 'beginner': return ApiDifficultyLevel.Beginner;
       case 'intermediate': return ApiDifficultyLevel.Intermediate;
