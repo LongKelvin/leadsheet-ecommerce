@@ -84,7 +84,8 @@ public static class LeadSheetMapper
             Status = leadSheet.Status,
             
             Price = leadSheet.CurrentPrice,
-            Currency = leadSheet.Pricing?.Currency ?? "USD",
+            Currency = leadSheet.Pricing?.Currency?.Code ?? "USD",
+            CurrencyInfo = leadSheet.Pricing?.Currency != null ? CurrencyMapper.ToDto(leadSheet.Pricing.Currency) : null,
             IsPublished = leadSheet.IsPublished,
             IsFree = leadSheet.IsFree,
             LicenseType = leadSheet.LicenseType,

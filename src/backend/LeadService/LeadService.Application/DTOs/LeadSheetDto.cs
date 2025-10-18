@@ -41,7 +41,8 @@ public class LeadSheetDto
     
     // Business properties
     public decimal Price { get; set; }
-    public string Currency { get; set; } = "USD";
+    public string Currency { get; set; } = "USD"; // Keep for backward compatibility
+    public CurrencyDto? CurrencyInfo { get; set; } // New detailed currency information
     public bool IsPublished { get; set; }
     public bool IsFree { get; set; }
     public LicenseType LicenseType { get; set; }
