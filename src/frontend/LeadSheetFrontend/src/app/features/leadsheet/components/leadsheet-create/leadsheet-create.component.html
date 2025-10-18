@@ -186,8 +186,8 @@
                   class="form-select"
                   aria-describedby="difficulty-error">
                   <option value="">Select difficulty</option>
-                  @for (difficulty of difficultyOptions; track difficulty.value) {
-                    <option [value]="difficulty.value">{{ difficulty.label }}</option>
+                  @for (level of difficultyLevels; track level.value) {
+                    <option [value]="level.value" [title]="level.description">{{ level.label }}</option>
                   }
                 </select>
                 @if (isFieldInvalid('difficulty')) {

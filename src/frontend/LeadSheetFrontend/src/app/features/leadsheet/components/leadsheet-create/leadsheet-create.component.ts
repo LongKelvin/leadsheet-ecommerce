@@ -8,14 +8,15 @@ import { LeadsheetService } from '../../../../core/services/leadsheet.service';
 import { LeadsheetUploadService } from '../../../../core/services/file-upload.service';
 import { FileViewerService } from '../../../../core/services/file-viewer.service';
 import { NotificationService } from '../../../../core/services/notification.service';
+import { DifficultyLevelService, DifficultyLevel } from '../../../../core/services/difficulty-level.service';
 import { CreateDraftLeadSheetRequest } from '../../../../core/models/leadsheet.models';
-import { Genre, DifficultyLevel } from '../../../../core/enums/leadsheet.enums';
+import { Genre } from '../../../../core/enums/leadsheet.enums';
 
 // Import generated API clients
 import { GenresApiClient, MusicalKeysApiClient, MusiciansApiClient } from '../../../../api/reference-data-client';
 import { GenreDto, MusicalKeyDto, MusicianDto, CreateMusicianCommand } from '../../../../api/reference-data-client';
 
-// Step tracking types
+
 type StepType = 'form' | 'upload' | 'complete';
 
 interface SubmissionState {
@@ -57,13 +58,13 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
     progress: 0
   });
 
-  // Public observables
+
   submissionState$ = this.submissionStateSubject.asObservable();
 
-  // Form setup
+
   leadsheetForm: FormGroup;
   
-  // Upload state
+
   uploadedFiles: UploadedFiles = {};
   uploadProgress: UploadProgress = { pdf: null, audio: null };
   uploadErrors: UploadErrors = {};
@@ -71,10 +72,10 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
   isCreating = false;
   isUploading = false;
   
-  // Success state
+
   createdLeadsheet?: any;
 
-  // Observable streams for reference data
+
   genres$: Observable<GenreDto[]>;
   musicalKeys$: Observable<MusicalKeyDto[]>;
   composers$: Observable<MusicianDto[]>;
@@ -86,26 +87,21 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
   filteredComposers$?: Observable<MusicianDto[]>;
   filteredArrangers$?: Observable<MusicianDto[]>;
   
-  // Modal state for creating new musicians
+
   showCreateMusicianModal = false;
   createMusicianType: 'composer' | 'arranger' = 'composer';
   isCreatingMusician = false;
   
-  // Modal form data
+
   musicianName = '';
   musicianBio = '';
   musicianNationality = '';
   
-  // Modal form reference for validation
+
   createMusicianForm: any = { valid: true };
 
-  // Legacy difficulty options (until API is implemented)
-  difficultyOptions = [
-    { value: 'beginner', label: 'Beginner' },
-    { value: 'intermediate', label: 'Intermediate' },
-    { value: 'advanced', label: 'Advanced' },
-    { value: 'professional', label: 'Professional' }
-  ];
+
+  difficultyLevels: DifficultyLevel[] = [];
 
   constructor(
     private fb: FormBuilder,
@@ -116,26 +112,30 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private genresApi: GenresApiClient,
     private musicalKeysApi: MusicalKeysApiClient,
-    private musiciansApi: MusiciansApiClient
+    private musiciansApi: MusiciansApiClient,
+    private difficultyLevelService: DifficultyLevelService
   ) {
     this.leadsheetForm = this.createForm();
     
-    // Initialize observable streams for reference data
-    this.genres$ = this.genresApi.getGenres(false); // Only active genres
-    this.musicalKeys$ = this.musicalKeysApi.getMusicalKeys(false); // Only active keys
+
+    this.genres$ = this.genresApi.getGenres(false);
+    this.musicalKeys$ = this.musicalKeysApi.getMusicalKeys(false);
     
-    // Load all musicians for search functionality
+
     const allMusicians$ = this.musiciansApi.getMusicians(false);
     this.composers$ = allMusicians$;
     this.arrangers$ = allMusicians$;
     
-    // Initialize filtered observables (will be set up in ngOnInit)
+
     this.filteredComposers$ = allMusicians$;
     this.filteredArrangers$ = allMusicians$;
+    
+
+    this.difficultyLevels = this.difficultyLevelService.getDifficultyLevels();
   }
 
   ngOnInit(): void {
-    // Component initialization
+
   }
 
   ngOnDestroy(): void {
@@ -146,8 +146,8 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
   private createForm(): FormGroup {
     return this.fb.group({
       title: ['', [Validators.required, Validators.minLength(1), Validators.maxLength(255)]],
-      composer: ['', [Validators.required, Validators.minLength(1), Validators.maxLength(255)]], // Display name
-      composerId: ['', [Validators.required]], // Required selected musician ID
+      composer: ['', [Validators.required, Validators.minLength(1), Validators.maxLength(255)]],
+      composerId: ['', [Validators.required]],
       arranger: [''], // Optional arranger display name
       arrangerId: [''], // Optional arranger ID
       genreId: ['', [Validators.required]], // Changed to genreId for API
@@ -540,6 +540,15 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
 
   shouldShowCreateArrangerOption(): boolean {
     return !!(this.arrangerSearchTerm && this.filteredArrangers$);
+  }
+
+  // Difficulty level helper methods
+  getDifficultyLabel(value: number): string {
+    return this.difficultyLevelService.getDifficultyLabel(value);
+  }
+
+  getDifficultyDescription(value: number): string {
+    return this.difficultyLevelService.getDifficultyDescription(value);
   }
 
   // Search functionality

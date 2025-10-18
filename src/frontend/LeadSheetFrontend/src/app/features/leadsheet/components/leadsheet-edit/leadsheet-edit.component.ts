@@ -10,8 +10,9 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { FileViewerService } from '../../../../core/services/file-viewer.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { LeadSheetDto, FileUploadResult, UpdateLeadSheetRequest } from '../../../../core/models/leadsheet.models';
+import { DifficultyLevelService, DifficultyLevel } from '../../../../core/services/difficulty-level.service';
 
-// Import generated API clients
+
 import { GenresApiClient, MusicalKeysApiClient, MusiciansApiClient } from '../../../../api/reference-data-client';
 import { GenreDto, MusicalKeyDto, MusicianDto, CreateMusicianCommand } from '../../../../api/reference-data-client';
 
@@ -57,15 +58,15 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
     success: false
   });
 
-  // Component state
+
   leadsheetForm: FormGroup;
   submissionState$ = this.submissionStateSubject.asObservable();
 
-  // Original leadsheet data
+
   originalLeadsheet: LeadSheetDto | null = null;
   leadsheetId: string | null = null;
 
-  // Observable streams for reference data
+
   genres$: Observable<GenreDto[]>;
   musicalKeys$: Observable<MusicalKeyDto[]>;
   composers$: Observable<MusicianDto[]>;
@@ -77,39 +78,39 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
   filteredComposers$?: Observable<MusicianDto[]>;
   filteredArrangers$?: Observable<MusicianDto[]>;
   
-  // Modal state for creating new musicians
+
+  showComposerDropdown = false;
+  showArrangerDropdown = false;
+  private dropdownHideTimeout: any;
+  
+
   showCreateMusicianModal = false;
   createMusicianType: 'composer' | 'arranger' = 'composer';
   isCreatingMusician = false;
   
-  // Modal form data
+
   musicianName = '';
   musicianBio = '';
   musicianNationality = '';
   
-  // Modal form reference for validation
+
   createMusicianForm: any = { valid: true };
 
-  // Legacy difficulty options (until API is implemented)
-  difficultyOptions = [
-    { value: 'beginner', label: 'Beginner' },
-    { value: 'intermediate', label: 'Intermediate' },
-    { value: 'advanced', label: 'Advanced' },
-    { value: 'professional', label: 'Professional' }
-  ];
 
-  // File upload state
+  difficultyLevels: DifficultyLevel[] = [];
+
+
   uploadedFiles: UploadedFiles = { pdf: null, audio: null };
   uploadProgress: UploadProgress = { pdf: null, audio: null };
   uploadErrors: UploadErrors = { pdf: null, audio: null };
   isDragOver = false;
 
-  // Loading states
+
   isLoading = true;
   isUpdating = false;
   isUploading = false;
 
-  // Current PDF file info
+
   currentPdfFile: {
     fileId: string;
     fileName: string;
@@ -128,26 +129,23 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private genresApi: GenresApiClient,
     private musicalKeysApi: MusicalKeysApiClient,
-    private musiciansApi: MusiciansApiClient
+    private musiciansApi: MusiciansApiClient,
+    private difficultyLevelService: DifficultyLevelService
   ) {
     this.leadsheetForm = this.createForm();
     
-    // Initialize observable streams for reference data
-    this.genres$ = this.genresApi.getGenres(false); // Only active genres
-    this.musicalKeys$ = this.musicalKeysApi.getMusicalKeys(false); // Only active keys
+    this.genres$ = this.genresApi.getGenres(false);
+    this.musicalKeys$ = this.musicalKeysApi.getMusicalKeys(false);
     
-    // Load all musicians for search functionality
     const allMusicians$ = this.musiciansApi.getMusicians(false);
     this.composers$ = allMusicians$;
     this.arrangers$ = allMusicians$;
-    
-    // Initialize filtered observables (will be set up in ngOnInit)
     this.filteredComposers$ = allMusicians$;
     this.filteredArrangers$ = allMusicians$;
+    this.difficultyLevels = this.difficultyLevelService.getDifficultyLevels();
   }
 
   ngOnInit(): void {
-    // Get leadsheet ID from route
     this.leadsheetId = this.route.snapshot.paramMap.get('id');
 
     if (!this.leadsheetId) {
@@ -161,17 +159,21 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+    
+    if (this.dropdownHideTimeout) {
+      clearTimeout(this.dropdownHideTimeout);
+    }
   }
 
   private createForm(): FormGroup {
     return this.fb.group({
       title: ['', [Validators.required, Validators.minLength(1), Validators.maxLength(255)]],
-      composer: ['', [Validators.required, Validators.minLength(1), Validators.maxLength(255)]], // Display name
-      composerId: ['', [Validators.required]], // Required selected musician ID
-      arranger: [''], // Optional arranger display name
-      arrangerId: [''], // Optional arranger ID
-      genreId: ['', [Validators.required]], // Changed to genreId for API
-      musicalKeyId: ['', [Validators.required]], // Changed to musicalKeyId for API
+      composer: ['', [Validators.required, Validators.minLength(1), Validators.maxLength(255)]],
+      composerId: ['', [Validators.required]],
+      arranger: [''],
+      arrangerId: [''],
+      genreId: ['', [Validators.required]],
+      musicalKeyId: ['', [Validators.required]],
       difficulty: ['', Validators.required],
       tempo: [null, [Validators.min(40), Validators.max(300)]],
       price: [null, [Validators.required, Validators.min(0), Validators.max(999.99)]],
@@ -192,118 +194,278 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (leadsheet: LeadSheetDto) => {
           this.originalLeadsheet = leadsheet;
-          // Wait for all reference data to load before populating form
           this.populateFormWithReferenceData(leadsheet);
           this.loadCurrentPdfInfo(leadsheet);
         },
         error: (error: any) => {
           console.error('Error loading leadsheet:', error);
           this.updateSubmissionState({ error: 'Failed to load leadsheet. Please try again.' });
-          // Redirect back to list after a delay
+
           setTimeout(() => this.router.navigate(['/leadsheets']), 3000);
         }
       });
   }
 
   private populateFormWithReferenceData(leadsheet: LeadSheetDto): void {
-    // Wait for all reference data to load, then populate the form
     combineLatest([
-      this.composers$,
-      this.genres$,
-      this.musicalKeys$
+      this.composers$.pipe(catchError(err => {
+        console.error('Failed to load composers:', err);
+        return of([]);
+      })),
+      this.genres$.pipe(catchError(err => {
+        console.error('Failed to load genres:', err);
+        return of([]);
+      })),
+      this.musicalKeys$.pipe(catchError(err => {
+        console.error('Failed to load musical keys:', err);
+        return of([]);
+      }))
     ]).pipe(
       take(1),
       takeUntil(this.destroy$)
     ).subscribe(([composers, genres, musicalKeys]) => {
-      console.log('Reference data loaded:', { composers: composers.length, genres: genres.length, musicalKeys: musicalKeys.length });
+      if (composers.length === 0 && genres.length === 0 && musicalKeys.length === 0) {
+        this.updateSubmissionState({ 
+          error: 'Failed to load reference data. Please refresh the page and try again.' 
+        });
+        return;
+      }
+      
       this.populateForm(leadsheet, composers, genres, musicalKeys);
     });
   }
 
   private populateForm(leadsheet: LeadSheetDto, composers: MusicianDto[], genres: GenreDto[], musicalKeys: MusicalKeyDto[]): void {
-    console.log('Populating form with leadsheet:', leadsheet);
-    
-    // Start with the basic form population
-    let composerId = leadsheet.composerId;
-    let composerName = leadsheet.composerName || leadsheet.composer;
-    let genreId = leadsheet.genreId;
-    let genreName = leadsheet.genreName || leadsheet.genre;
-    let musicalKeyId = leadsheet.musicalKeyId;
-    let musicalKeyName = leadsheet.musicalKeyName || leadsheet.keySignature;
+    let composerId = this.validateGuid(leadsheet.composerId);
+    let composerName = leadsheet.composerName || leadsheet.composer || '';
+    let genreId = this.validateGuid(leadsheet.genreId);
+    let genreName = leadsheet.genreName || leadsheet.genre || '';
+    let musicalKeyId = this.validateGuid(leadsheet.musicalKeyId);
+    let musicalKeyName = leadsheet.musicalKeyName || leadsheet.keySignature || '';
+    let arrangerId = this.validateGuid(leadsheet.arrangerId);
+    let arrangerName = leadsheet.arrangerName || leadsheet.arranger || '';
 
-    console.log('Initial values:', { composerId, composerName, genreId, genreName, musicalKeyId, musicalKeyName });
-
-    // If we have missing IDs but have names, try to find the IDs from the loaded data
-    if (!composerId && composerName) {
-      console.log('Looking for composer:', composerName, 'in', composers);
-      const foundComposer = composers.find((c: MusicianDto) => c.name === composerName);
+    // Validate composer
+    if (composerId) {
+      const foundComposer = composers.find(c => c.id === composerId);
       if (foundComposer) {
-        console.log('Found composer:', foundComposer);
+        composerName = foundComposer.name || composerName;
+      } else {
+        if (composerName) {
+          const fallbackComposer = composers.find(c => 
+            c.name?.toLowerCase().trim() === composerName.toLowerCase().trim()
+          );
+          if (fallbackComposer && fallbackComposer.id) {
+            composerId = fallbackComposer.id;
+          } else {
+            composerId = null;
+          }
+        }
+      }
+    } else if (composerName) {
+      const foundComposer = composers.find(c => 
+        c.name?.toLowerCase().trim() === composerName.toLowerCase().trim()
+      );
+      if (foundComposer && foundComposer.id) {
         composerId = foundComposer.id;
-      } else {
-        console.warn('Composer not found:', composerName);
       }
     }
 
-    if (!genreId && genreName) {
-      console.log('Looking for genre:', genreName, 'in', genres);
-      const foundGenre = genres.find((g: GenreDto) => g.name === genreName);
+    // Validate genre
+    if (genreId) {
+      const foundGenre = genres.find(g => g.id === genreId);
       if (foundGenre) {
-        console.log('Found genre:', foundGenre);
+        genreName = foundGenre.name || genreName;
+      } else {
+        if (genreName) {
+          const fallbackGenre = genres.find(g => 
+            g.name?.toLowerCase().trim() === genreName.toLowerCase().trim()
+          );
+          if (fallbackGenre && fallbackGenre.id) {
+            genreId = fallbackGenre.id;
+          } else {
+            genreId = null;
+          }
+        }
+      }
+    } else if (genreName) {
+      const foundGenre = genres.find(g => 
+        g.name?.toLowerCase().trim() === genreName.toLowerCase().trim()
+      );
+      if (foundGenre && foundGenre.id) {
         genreId = foundGenre.id;
-      } else {
-        console.warn('Genre not found:', genreName);
       }
     }
 
-    if (!musicalKeyId && musicalKeyName) {
-      console.log('Looking for musical key:', musicalKeyName, 'in', musicalKeys);
-      const foundKey = musicalKeys.find((k: MusicalKeyDto) => k.name === musicalKeyName);
+    // Validate musical key
+    if (musicalKeyId) {
+      const foundKey = musicalKeys.find(k => k.id === musicalKeyId);
       if (foundKey) {
-        console.log('Found musical key:', foundKey);
-        musicalKeyId = foundKey.id;
+        musicalKeyName = foundKey.name || musicalKeyName;
       } else {
-        console.warn('Musical key not found:', musicalKeyName);
+        if (musicalKeyName) {
+          const fallbackKey = musicalKeys.find(k => 
+            k.name?.toLowerCase().trim() === musicalKeyName.toLowerCase().trim()
+          );
+          if (fallbackKey && fallbackKey.id) {
+            musicalKeyId = fallbackKey.id;
+          } else {
+            musicalKeyId = null;
+          }
+        }
+      }
+    } else if (musicalKeyName) {
+      const foundKey = musicalKeys.find(k => 
+        k.name?.toLowerCase().trim() === musicalKeyName.toLowerCase().trim()
+      );
+      if (foundKey && foundKey.id) {
+        musicalKeyId = foundKey.id;
       }
     }
 
-    // Populate the form with final values (ensuring IDs are set)
+    // Validate arranger
+    if (arrangerId) {
+      const foundArranger = composers.find(c => c.id === arrangerId);
+      if (foundArranger) {
+        arrangerName = foundArranger.name || arrangerName;
+      } else {
+        if (arrangerName) {
+          const fallbackArranger = composers.find(c => 
+            c.name?.toLowerCase().trim() === arrangerName.toLowerCase().trim()
+          );
+          if (fallbackArranger && fallbackArranger.id) {
+            arrangerId = fallbackArranger.id;
+          } else {
+            arrangerId = null;
+          }
+        }
+      }
+    } else if (arrangerName) {
+      const foundArranger = composers.find(c => 
+        c.name?.toLowerCase().trim() === arrangerName.toLowerCase().trim()
+      );
+      if (foundArranger && foundArranger.id) {
+        arrangerId = foundArranger.id;
+      }
+    }
+
+    let difficultyValue = 1;
+    if (typeof leadsheet.difficulty === 'number') {
+      difficultyValue = leadsheet.difficulty;
+    } else if (typeof leadsheet.difficulty === 'string') {
+
+      const foundDifficulty = this.difficultyLevels.find(d => 
+        d.label.toLowerCase() === leadsheet.difficulty.toLowerCase()
+      );
+      difficultyValue = foundDifficulty ? foundDifficulty.value : 1;
+    }
     const formValues = {
-      title: leadsheet.title,
-      composer: composerName || '',
+      title: leadsheet.title || '',
+      composer: composerName,
       composerId: composerId || '',
-      arranger: leadsheet.arrangerName || leadsheet.arranger || '',
-      arrangerId: leadsheet.arrangerId || '',
+      arranger: arrangerName,
+      arrangerId: arrangerId || '',
       genreId: genreId || '',
       musicalKeyId: musicalKeyId || '',
-      difficulty: leadsheet.difficulty,
-      tempo: leadsheet.tempo,
-      price: leadsheet.price,
-      description: leadsheet.description
+      difficulty: difficultyValue,
+      tempo: leadsheet.tempo || null,
+      price: leadsheet.price || 0,
+      description: leadsheet.description || ''
     };
     
-    console.log('Final form values:', formValues);
-    this.leadsheetForm.patchValue(formValues);
+    const missingData = [];
+    if (!formValues.composerId) missingData.push('Composer ID');
+    if (!formValues.genreId) missingData.push('Genre ID');
+    if (!formValues.musicalKeyId) missingData.push('Musical Key ID');
     
-    // Initialize search terms with current values
-    this.composerSearchTerm = composerName || '';
-    this.arrangerSearchTerm = leadsheet.arrangerName || leadsheet.arranger || '';
+    if (missingData.length > 0) {
+      this.updateSubmissionState({
+        error: `Missing reference data: ${missingData.join(', ')}. Please refresh the page.`
+      });
+    }
+    this.leadsheetForm.patchValue(formValues);
+    this.composerSearchTerm = composerName;
+    this.arrangerSearchTerm = arrangerName;
   }
+
+  private validateGuid(guid: string | undefined | null): string | null {
+    if (!guid || guid === '00000000-0000-0000-0000-000000000000') {
+      return null;
+    }
+
+    const guidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    return guidRegex.test(guid) ? guid : null;
+  }
+
+
+
+
 
   private loadCurrentPdfInfo(leadsheet: LeadSheetDto): void {
     if (leadsheet.mainFileId) {
       this.currentPdfFile = {
         fileId: leadsheet.mainFileId,
         fileName: `${leadsheet.title}.pdf`,
-        fileSize: 0 // We don't have size info from the leadsheet
+        fileSize: 0
       };
     }
   }
 
-  // Form validation helpers
+
   isFieldInvalid(fieldName: string): boolean {
     const field = this.leadsheetForm.get(fieldName);
     return !!(field && field.invalid && (field.dirty || field.touched));
+  }
+
+  getFieldError(fieldName: string): string {
+    const field = this.leadsheetForm.get(fieldName);
+    if (field && field.errors && (field.dirty || field.touched)) {
+      if (field.errors['required']) {
+        return `${fieldName} is required`;
+      }
+      if (field.errors['minlength']) {
+        return `${fieldName} is too short`;
+      }
+      if (field.errors['maxlength']) {
+        return `${fieldName} is too long`;
+      }
+      if (field.errors['min']) {
+        return `${fieldName} value is too low`;
+      }
+      if (field.errors['max']) {
+        return `${fieldName} value is too high`;
+      }
+    }
+    return '';
+  }
+
+  validateFormBeforeSubmit(): boolean {
+    this.leadsheetForm.markAllAsTouched();
+    
+    if (this.leadsheetForm.invalid) {
+      const errors = [];
+      if (!this.leadsheetForm.value.title?.trim()) {
+        errors.push('Title is required');
+      }
+      if (!this.leadsheetForm.value.composerId) {
+        errors.push('Composer selection is required');
+      }
+      if (!this.leadsheetForm.value.genreId) {
+        errors.push('Genre selection is required');
+      }
+      if (!this.leadsheetForm.value.musicalKeyId) {
+        errors.push('Musical key selection is required');
+      }
+      
+      if (errors.length > 0) {
+        this.updateSubmissionState({
+          error: `Please fix the following errors: ${errors.join(', ')}`
+        });
+      }
+      return false;
+    }
+    
+    return true;
   }
 
   // Step management
@@ -327,8 +489,8 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
 
   // Form submission
   onSubmit(): void {
-    if (this.leadsheetForm.invalid) {
-      this.leadsheetForm.markAllAsTouched();
+    // Use improved validation method
+    if (!this.validateFormBeforeSubmit()) {
       return;
     }
 
@@ -455,10 +617,19 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
     return !!(this.arrangerSearchTerm && this.filteredArrangers$);
   }
 
+  // Difficulty level helper methods
+  getDifficultyLabel(value: number): string {
+    return this.difficultyLevelService.getDifficultyLabel(value);
+  }
+
+  getDifficultyDescription(value: number): string {
+    return this.difficultyLevelService.getDifficultyDescription(value);
+  }
+
   // Search functionality
   onComposerSearch(searchTerm: string): void {
     this.composerSearchTerm = searchTerm;
-    // Update the form value as user types
+    this.showComposerDropdown = searchTerm.length > 0;
     this.leadsheetForm.patchValue({ composer: searchTerm });
     this.filteredComposers$ = this.composers$.pipe(
       map(musicians => this.filterMusicians(musicians, searchTerm))
@@ -467,7 +638,7 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
 
   onArrangerSearch(searchTerm: string): void {
     this.arrangerSearchTerm = searchTerm;
-    // Update the form value as user types
+    this.showArrangerDropdown = searchTerm.length > 0;
     this.leadsheetForm.patchValue({ arranger: searchTerm });
     this.filteredArrangers$ = this.arrangers$.pipe(
       map(musicians => this.filterMusicians(musicians, searchTerm))
@@ -484,24 +655,47 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
     );
   }
 
+  hideComposerDropdownDelayed(): void {
+    this.dropdownHideTimeout = setTimeout(() => {
+      this.showComposerDropdown = false;
+    }, 200);
+  }
+
+  hideArrangerDropdownDelayed(): void {
+    this.dropdownHideTimeout = setTimeout(() => {
+      this.showArrangerDropdown = false;
+    }, 200);
+  }
+
   onComposerSelect(composer: MusicianDto): void {
-    this.leadsheetForm.patchValue({ 
-      composer: composer.name,
-      composerId: composer.id 
-    });
-    this.composerSearchTerm = composer.name || '';
-    // Clear the filtered list to hide dropdown
-    this.filteredComposers$ = this.composers$.pipe(map(() => []));
+    if (composer.id && composer.name) {
+      this.leadsheetForm.patchValue({ 
+        composer: composer.name,
+        composerId: composer.id 
+      });
+      this.composerSearchTerm = composer.name;
+      this.filteredComposers$ = this.composers$.pipe(map(() => []));
+      if (this.dropdownHideTimeout) {
+        clearTimeout(this.dropdownHideTimeout);
+      }
+      this.showComposerDropdown = false;
+      this.leadsheetForm.get('composerId')?.setErrors(null);
+    }
   }
 
   onArrangerSelect(arranger: MusicianDto): void {
-    this.leadsheetForm.patchValue({ 
-      arranger: arranger.name,
-      arrangerId: arranger.id 
-    });
-    this.arrangerSearchTerm = arranger.name || '';
-    // Clear the filtered list to hide dropdown
-    this.filteredArrangers$ = this.arrangers$.pipe(map(() => []));
+    if (arranger.id && arranger.name) {
+      this.leadsheetForm.patchValue({ 
+        arranger: arranger.name,
+        arrangerId: arranger.id 
+      });
+      this.arrangerSearchTerm = arranger.name;
+      this.filteredArrangers$ = this.arrangers$.pipe(map(() => []));
+      if (this.dropdownHideTimeout) {
+        clearTimeout(this.dropdownHideTimeout);
+      }
+      this.showArrangerDropdown = false;
+    }
   }
 
   // Create new musician functionality
@@ -530,7 +724,6 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
     this.isCreatingMusician = true;
     
     try {
-      // Create the command object properly
       const command = new CreateMusicianCommand({
         name: musicianData.name,
         bio: musicianData.bio,
@@ -543,7 +736,6 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
       const newMusician = await this.musiciansApi.createMusician(command).toPromise();
       
       if (newMusician && newMusician.name) {
-        // Update the form with the new musician
         if (this.createMusicianType === 'composer') {
           this.leadsheetForm.patchValue({ composer: newMusician.name });
           this.composerSearchTerm = newMusician.name;
@@ -551,8 +743,6 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
           this.leadsheetForm.patchValue({ arranger: newMusician.name });
           this.arrangerSearchTerm = newMusician.name;
         }
-        
-        // Refresh the musicians list
         const allMusicians$ = this.musiciansApi.getMusicians(false);
         this.composers$ = allMusicians$;
         this.arrangers$ = allMusicians$;
@@ -576,8 +766,6 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
 
     this.isUploading = true;
     this.updateSubmissionState({ progress: 66 });
-
-    // If no new PDF file, just update the leadsheet metadata
     if (!this.uploadedFiles.pdf) {
       this.updateLeadsheetMetadata();
       return;
@@ -609,8 +797,6 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
           setTimeout(() => resolve(), 500);
         }
       }, 200);
-
-      // Simulate potential failure (5% chance)
       setTimeout(() => {
         if (Math.random() < 0.05) {
           clearInterval(interval);
@@ -623,23 +809,53 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
   private updateLeadsheetMetadata(): void {
     if (!this.leadsheetId) return;
 
-    const updateData: UpdateLeadSheetRequest = {
-      title: this.leadsheetForm.value.title,
-      composer: this.leadsheetForm.value.composer,
-      composerId: this.leadsheetForm.value.composerId, // Include the musician ID
-      arranger: this.leadsheetForm.value.arranger,
-      arrangerId: this.leadsheetForm.value.arrangerId, // Include the musician ID
-      genreId: this.leadsheetForm.value.genreId,
-      musicalKeyId: this.leadsheetForm.value.musicalKeyId,
-      difficulty: this.leadsheetForm.value.difficulty,
-      tempo: this.leadsheetForm.value.tempo,
-      price: this.leadsheetForm.value.price,
-      description: this.leadsheetForm.value.description,
-      timeSignature: this.leadsheetForm.value.timeSignature,
-      tags: this.leadsheetForm.value.tags || []
-    };
+    const formValue = this.leadsheetForm.value;
+    if (!formValue.title?.trim()) {
+      this.updateSubmissionState({
+        error: 'Title is required.',
+        progress: 33
+      });
+      return;
+    }
 
-    console.log('Updating leadsheet with data:', updateData);
+    if (!formValue.composerId || !this.validateGuid(formValue.composerId)) {
+      this.updateSubmissionState({
+        error: 'Please select a valid composer.',
+        progress: 33
+      });
+      return;
+    }
+
+    if (!formValue.genreId || !this.validateGuid(formValue.genreId)) {
+      this.updateSubmissionState({
+        error: 'Please select a valid genre.',
+        progress: 33
+      });
+      return;
+    }
+
+    if (!formValue.musicalKeyId || !this.validateGuid(formValue.musicalKeyId)) {
+      this.updateSubmissionState({
+        error: 'Please select a valid musical key.',
+        progress: 33
+      });
+      return;
+    }
+    const updateData: UpdateLeadSheetRequest = {
+      title: formValue.title.trim(),
+      composer: formValue.composer || '', // Display name for UI
+      composerId: formValue.composerId, // Required musician ID
+      arranger: formValue.arranger || '', // Display name for UI
+      arrangerId: formValue.arrangerId || undefined, // Optional musician ID
+      genreId: formValue.genreId,
+      musicalKeyId: formValue.musicalKeyId,
+      difficulty: formValue.difficulty || 'beginner',
+      tempo: formValue.tempo || undefined,
+      price: parseFloat(formValue.price) || 0,
+      description: formValue.description?.trim() || undefined,
+      timeSignature: formValue.timeSignature || undefined,
+      tags: formValue.tags || []
+    };
 
     this.leadsheetService.updateLeadsheet(this.leadsheetId, updateData)
       .pipe(
@@ -660,8 +876,21 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
         },
         error: (error: any) => {
           console.error('Error updating leadsheet:', error);
+          let errorMessage = 'Failed to update leadsheet. Please try again.';
+          if (error.error && error.error.errors) {
+            const validationErrors = [];
+            for (const [field, messages] of Object.entries(error.error.errors)) {
+              if (Array.isArray(messages)) {
+                validationErrors.push(`${field}: ${messages.join(', ')}`);
+              }
+            }
+            if (validationErrors.length > 0) {
+              errorMessage = `Validation errors: ${validationErrors.join('; ')}`;
+            }
+          }
+          
           this.updateSubmissionState({
-            error: 'Failed to update leadsheet. Please try again.',
+            error: errorMessage,
             progress: 33
           });
         }
@@ -670,10 +899,6 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
 
   private updateLeadsheetWithNewFile(): void {
     if (!this.leadsheetId || !this.uploadedFiles.pdf || !this.currentPdfFile?.fileId) return;
-
-    console.log('Starting file replacement for leadsheet:', this.leadsheetId);
-    console.log('New file:', this.uploadedFiles.pdf.name);
-    console.log('Replacing file ID:', this.currentPdfFile.fileId);
 
     // Use the upload service to replace the file
     this.uploadService.replaceLeadsheetFile(
@@ -689,8 +914,6 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
     )
     .subscribe({
       next: (uploadResult: FileUploadResult) => {
-        console.log('File replacement successful:', uploadResult);
-
         // Update current file info with new details
         this.currentPdfFile = {
           fileId: uploadResult.fileId,
@@ -698,8 +921,6 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
           fileSize: uploadResult.size,
           downloadUrl: uploadResult.downloadUrl
         };
-
-        // Now update the leadsheet metadata
         this.updateLeadsheetMetadata();
       },
       error: (error: any) => {
@@ -740,9 +961,7 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
 
   async downloadCurrentPdf(): Promise<void> {
     if (this.currentPdfFile?.fileId && this.originalLeadsheet?.title && this.originalLeadsheet?.id) {
-      console.log('All required data available for current PDF download...');
       try {
-        // Use fallback for empty composer
         const composer = this.originalLeadsheet.composer || 'Unknown';
 
         await this.fileViewerService.downloadLeadsheet({
@@ -751,9 +970,7 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
           composer: composer,
           id: this.originalLeadsheet.id
         });
-        console.log('Current PDF download started successfully');
       } catch (error) {
-        console.error('Failed to download current PDF:', error);
         // Fallback to opening in new tab if download fails
         if (this.currentPdfFile.downloadUrl) {
           window.open(this.currentPdfFile.downloadUrl, '_blank');
@@ -763,14 +980,6 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
         }
       }
     } else {
-      console.error('Missing required data for current PDF download:', {
-        fileId: this.currentPdfFile?.fileId,
-        title: this.originalLeadsheet?.title,
-        composer: this.originalLeadsheet?.composer,
-        id: this.originalLeadsheet?.id
-      });
-
-      // Fallback method
       if (this.currentPdfFile?.downloadUrl) {
         window.open(this.currentPdfFile.downloadUrl, '_blank');
       } else if (this.currentPdfFile?.fileId) {
@@ -781,11 +990,8 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
   }
 
   async downloadLeadsheet(): Promise<void> {
-
     if (this.originalLeadsheet?.mainFileId && this.originalLeadsheet?.title && this.originalLeadsheet?.id) {
-      console.log('All required data available, attempting download...');
       try {
-        // Use fallback for empty composer
         const composer = this.originalLeadsheet.composer || 'Unknown';
 
         await this.fileViewerService.downloadLeadsheet({
@@ -794,20 +1000,11 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
           composer: composer,
           id: this.originalLeadsheet.id
         });
-        console.log('Leadsheet download started successfully');
       } catch (error) {
-        console.error('Failed to download leadsheet:', error);
         // Fallback to opening in new tab if download fails
         const downloadUrl = `/api/files/${this.originalLeadsheet.mainFileId}`;
         window.open(downloadUrl, '_blank');
       }
-    } else {
-      console.error('Missing required data for download:', {
-        mainFileId: this.originalLeadsheet?.mainFileId,
-        title: this.originalLeadsheet?.title,
-        composer: this.originalLeadsheet?.composer,
-        id: this.originalLeadsheet?.id
-      });
     }
   }
 }

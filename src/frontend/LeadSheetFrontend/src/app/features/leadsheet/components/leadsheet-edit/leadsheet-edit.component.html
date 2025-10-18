@@ -104,9 +104,11 @@
                     class="form-input search-input"
                     placeholder="Search or enter composer name..."
                     [value]="composerSearchTerm"
-                    (input)="onComposerSearch($any($event.target).value || '')">
+                    (input)="onComposerSearch($any($event.target).value || '')"
+                    (focus)="showComposerDropdown = true"
+                    (blur)="hideComposerDropdownDelayed()">
                   
-                  @if (composerSearchTerm && (filteredComposers$ | async)?.length) {
+                  @if (showComposerDropdown && composerSearchTerm && (filteredComposers$ | async)?.length) {
                     <div class="dropdown-results">
                       @for (composer of filteredComposers$ | async; track composer.id) {
                         <div class="dropdown-item" (click)="onComposerSelect(composer)">
@@ -148,9 +150,11 @@
                     class="form-input search-input"
                     placeholder="Search or enter arranger name..."
                     [value]="arrangerSearchTerm"
-                    (input)="onArrangerSearch($any($event.target).value || '')">
+                    (input)="onArrangerSearch($any($event.target).value || '')"
+                    (focus)="showArrangerDropdown = true"
+                    (blur)="hideArrangerDropdownDelayed()">
                   
-                  @if (arrangerSearchTerm && (filteredArrangers$ | async)?.length) {
+                  @if (showArrangerDropdown && arrangerSearchTerm && (filteredArrangers$ | async)?.length) {
                     <div class="dropdown-results">
                       @for (arranger of filteredArrangers$ | async; track arranger.id) {
                         <div class="dropdown-item" (click)="onArrangerSelect(arranger)">
@@ -229,8 +233,8 @@
                     class="form-select"
                     aria-describedby="difficulty-error">
                     <option value="">Select difficulty</option>
-                    @for (option of difficultyOptions; track option.value) {
-                      <option [value]="option.value">{{ option.label }}</option>
+                    @for (level of difficultyLevels; track level.value) {
+                      <option [value]="level.value" [title]="level.description">{{ level.label }}</option>
                     }
                   </select>
                   @if (isFieldInvalid('difficulty')) {
@@ -241,55 +245,8 @@
                 </div>
               </div>
 
-              <!-- Three Column Layout -->
-              <div class="grid-3">
-                <!-- Key -->
-                <div class="form-group">
-                  <label for="musicalKeyId" class="form-label required">Key</label>
-                  <select
-                    id="musicalKeyId"
-                    formControlName="musicalKeyId"
-                    class="form-select"
-                    aria-describedby="key-error">
-                    <option value="">Select key</option>
-                    <option value="C Major">C Major</option>
-                    <option value="G Major">G Major</option>
-                    <option value="D Major">D Major</option>
-                    <option value="A Major">A Major</option>
-                    <option value="E Major">E Major</option>
-                    <option value="B Major">B Major</option>
-                    <option value="F# Major">F# Major</option>
-                    <option value="C# Major">C# Major</option>
-                    <option value="F Major">F Major</option>
-                    <option value="Bb Major">Bb Major</option>
-                    <option value="Eb Major">Eb Major</option>
-                    <option value="Ab Major">Ab Major</option>
-                    <option value="Db Major">Db Major</option>
-                    <option value="Gb Major">Gb Major</option>
-                    <option value="Cb Major">Cb Major</option>
-                    <option value="A Minor">A Minor</option>
-                    <option value="E Minor">E Minor</option>
-                    <option value="B Minor">B Minor</option>
-                    <option value="F# Minor">F# Minor</option>
-                    <option value="C# Minor">C# Minor</option>
-                    <option value="G# Minor">G# Minor</option>
-                    <option value="D# Minor">D# Minor</option>
-                    <option value="A# Minor">A# Minor</option>
-                    <option value="D Minor">D Minor</option>
-                    <option value="G Minor">G Minor</option>
-                    <option value="C Minor">C Minor</option>
-                    <option value="F Minor">F Minor</option>
-                    <option value="Bb Minor">Bb Minor</option>
-                    <option value="Eb Minor">Eb Minor</option>
-                    <option value="Ab Minor">Ab Minor</option>
-                  </select>
-                  @if (isFieldInvalid('musicalKeyId')) {
-                    <div id="key-error" class="form-error" role="alert">
-                      Key is required
-                    </div>
-                  }
-                </div>
-
+              <!-- Two Column Layout - Additional Fields -->
+              <div class="grid-2">
                 <!-- Tempo -->
                 <div class="form-group">
                   <label for="tempo" class="form-label">Tempo (BPM)</label>
