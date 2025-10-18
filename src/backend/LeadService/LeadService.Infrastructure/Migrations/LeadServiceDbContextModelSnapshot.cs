@@ -22,6 +22,196 @@ namespace LeadService.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("LeadService.Domain.Entities.BulkPricingTier", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("CurrencyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("currency_id");
+
+                    b.Property<Guid>("CurrencyId1")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<decimal>("DiscountPercentage")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("discount_percentage");
+
+                    b.Property<decimal?>("FixedDiscountAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("fixed_discount_amount");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<Guid>("LeadSheetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("leadsheet_id");
+
+                    b.Property<Guid>("LeadSheetId1")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("MaxQuantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_quantity");
+
+                    b.Property<int>("MinQuantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("min_quantity");
+
+                    b.Property<int>("Priority")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("priority");
+
+                    b.Property<string>("TierName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("tier_name");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("idx_bulk_pricing_tiers_created_at");
+
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("idx_bulk_pricing_tiers_created_by");
+
+                    b.HasIndex("CurrencyId")
+                        .HasDatabaseName("idx_bulk_pricing_tiers_currency_id");
+
+                    b.HasIndex("CurrencyId1");
+
+                    b.HasIndex("IsActive")
+                        .HasDatabaseName("idx_bulk_pricing_tiers_is_active");
+
+                    b.HasIndex("LeadSheetId")
+                        .HasDatabaseName("idx_bulk_pricing_tiers_leadsheet_id");
+
+                    b.HasIndex("LeadSheetId1");
+
+                    b.HasIndex("MaxQuantity")
+                        .HasDatabaseName("idx_bulk_pricing_tiers_max_quantity");
+
+                    b.HasIndex("MinQuantity")
+                        .HasDatabaseName("idx_bulk_pricing_tiers_min_quantity");
+
+                    b.HasIndex("Priority")
+                        .HasDatabaseName("idx_bulk_pricing_tiers_priority");
+
+                    b.HasIndex("TierName")
+                        .HasDatabaseName("idx_bulk_pricing_tiers_tier_name");
+
+                    b.HasIndex("LeadSheetId", "CurrencyId")
+                        .HasDatabaseName("idx_bulk_pricing_tiers_leadsheet_currency");
+
+                    b.HasIndex("MinQuantity", "MaxQuantity")
+                        .HasDatabaseName("idx_bulk_pricing_tiers_quantity_range");
+
+                    b.HasIndex("LeadSheetId", "CurrencyId", "MinQuantity", "IsActive")
+                        .HasDatabaseName("idx_bulk_pricing_tiers_lookup");
+
+                    b.ToTable("bulk_pricing_tiers", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_bulk_pricing_tiers_discount_valid", "(discount_percentage IS NOT NULL AND discount_percentage > 0 AND discount_percentage <= 100) OR (fixed_discount_amount IS NOT NULL AND fixed_discount_amount > 0)");
+
+                            t.HasCheckConstraint("CK_bulk_pricing_tiers_max_quantity_greater_than_min", "max_quantity IS NULL OR max_quantity >= min_quantity");
+
+                            t.HasCheckConstraint("CK_bulk_pricing_tiers_min_quantity_positive", "min_quantity > 0");
+
+                            t.HasCheckConstraint("CK_bulk_pricing_tiers_single_discount_type", "(discount_percentage IS NOT NULL AND fixed_discount_amount IS NULL) OR (discount_percentage IS NULL AND fixed_discount_amount IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("LeadService.Domain.Entities.Currency", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<int>("DecimalPlaces")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(2)
+                        .HasColumnName("decimal_places");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Symbol")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("symbol");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("idx_currencies_code");
+
+                    b.HasIndex("IsActive")
+                        .HasDatabaseName("idx_currencies_is_active");
+
+                    b.HasIndex("Name")
+                        .HasDatabaseName("idx_currencies_name");
+
+                    b.ToTable("currencies", (string)null);
+                });
+
             modelBuilder.Entity("LeadService.Domain.Entities.Genre", b =>
                 {
                     b.Property<Guid>("Id")
@@ -477,23 +667,23 @@ namespace LeadService.Infrastructure.Migrations
                         .HasColumnName("id");
 
                     b.Property<decimal>("BasePrice")
-                        .HasColumnType("decimal(10,2)")
+                        .HasColumnType("decimal(18,2)")
                         .HasColumnName("base_price");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<string>("Currency")
-                        .IsRequired()
                         .ValueGeneratedOnAdd()
-                        .HasMaxLength(3)
-                        .HasColumnType("character varying(3)")
-                        .HasDefaultValue("USD")
-                        .HasColumnName("currency");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<Guid>("CurrencyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("currency_id");
 
                     b.Property<decimal>("DiscountAmount")
-                        .HasColumnType("decimal(10,2)")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m)
                         .HasColumnName("discount_amount");
 
                     b.Property<DateTime?>("DiscountEndDate")
@@ -501,7 +691,9 @@ namespace LeadService.Infrastructure.Migrations
                         .HasColumnName("discount_end_date");
 
                     b.Property<decimal>("DiscountPercentage")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("decimal(5,2)")
+                        .HasDefaultValue(0m)
                         .HasColumnName("discount_percentage");
 
                     b.Property<DateTime?>("DiscountStartDate")
@@ -509,8 +701,10 @@ namespace LeadService.Infrastructure.Migrations
                         .HasColumnName("discount_start_date");
 
                     b.Property<DateTime>("EffectiveFrom")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("effective_from");
+                        .HasColumnName("effective_from")
+                        .HasDefaultValueSql("NOW()");
 
                     b.Property<DateTime?>("EffectiveUntil")
                         .HasColumnType("timestamp with time zone")
@@ -526,8 +720,18 @@ namespace LeadService.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("leadsheet_id");
 
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
                     b.HasKey("Id")
                         .HasName("pk_leadsheet_pricing");
+
+                    b.HasIndex("BasePrice")
+                        .HasDatabaseName("ix_leadsheet_pricing_base_price");
+
+                    b.HasIndex("CurrencyId")
+                        .HasDatabaseName("ix_leadsheet_pricing_currency_id");
 
                     b.HasIndex("IsActive")
                         .HasDatabaseName("ix_leadsheet_pricing_is_active");
@@ -536,8 +740,11 @@ namespace LeadService.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_leadsheet_pricing_leadsheet_id");
 
-                    b.HasIndex("LeadSheetId", "EffectiveFrom")
-                        .HasDatabaseName("ix_leadsheet_pricing_leadsheet_effective");
+                    b.HasIndex("DiscountStartDate", "DiscountEndDate")
+                        .HasDatabaseName("ix_leadsheet_pricing_discount_period");
+
+                    b.HasIndex("EffectiveFrom", "EffectiveUntil", "IsActive")
+                        .HasDatabaseName("ix_leadsheet_pricing_effective_period");
 
                     b.ToTable("leadsheet_pricing", "leadservice");
                 });
@@ -834,6 +1041,221 @@ namespace LeadService.Infrastructure.Migrations
                     b.ToTable("people", (string)null);
                 });
 
+            modelBuilder.Entity("LeadService.Domain.Entities.PriceHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ChangeReason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("change_reason");
+
+                    b.Property<string>("ChangeType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("change_type");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at");
+
+                    b.Property<Guid>("ChangedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("changed_by");
+
+                    b.Property<Guid>("CurrencyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("currency_id");
+
+                    b.Property<Guid>("CurrencyId1")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("EffectiveFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("effective_from");
+
+                    b.Property<DateTime?>("EffectiveUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("effective_until");
+
+                    b.Property<Guid>("LeadSheetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("leadsheet_id");
+
+                    b.Property<Guid>("LeadSheetId1")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Metadata")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("metadata");
+
+                    b.Property<decimal>("NewPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("new_price");
+
+                    b.Property<decimal>("OldPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("old_price");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangeType")
+                        .HasDatabaseName("idx_price_history_change_type");
+
+                    b.HasIndex("ChangedAt")
+                        .HasDatabaseName("idx_price_history_changed_at");
+
+                    b.HasIndex("ChangedBy")
+                        .HasDatabaseName("idx_price_history_changed_by");
+
+                    b.HasIndex("CurrencyId")
+                        .HasDatabaseName("idx_price_history_currency_id");
+
+                    b.HasIndex("CurrencyId1");
+
+                    b.HasIndex("EffectiveFrom")
+                        .HasDatabaseName("idx_price_history_effective_from");
+
+                    b.HasIndex("LeadSheetId")
+                        .HasDatabaseName("idx_price_history_leadsheet_id");
+
+                    b.HasIndex("LeadSheetId1");
+
+                    b.HasIndex("LeadSheetId", "CurrencyId")
+                        .HasDatabaseName("idx_price_history_leadsheet_currency");
+
+                    b.ToTable("price_history", (string)null);
+                });
+
+            modelBuilder.Entity("LeadService.Domain.Entities.PromotionalPricing", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CampaignName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("campaign_name");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("CurrencyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("currency_id");
+
+                    b.Property<Guid>("CurrencyId1")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("CurrentUses")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("current_uses");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<decimal>("DiscountPercentage")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("discount_percentage");
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("end_date");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<Guid>("LeadSheetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("leadsheet_id");
+
+                    b.Property<Guid>("LeadSheetId1")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("MaxUses")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_uses");
+
+                    b.Property<decimal>("PromotionalPrice")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("start_date");
+
+                    b.Property<string>("TargetAudience")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("target_audience");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampaignName")
+                        .HasDatabaseName("idx_promotional_pricing_campaign_name");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("idx_promotional_pricing_created_at");
+
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("idx_promotional_pricing_created_by");
+
+                    b.HasIndex("CurrencyId")
+                        .HasDatabaseName("idx_promotional_pricing_currency_id");
+
+                    b.HasIndex("CurrencyId1");
+
+                    b.HasIndex("EndDate")
+                        .HasDatabaseName("idx_promotional_pricing_end_date");
+
+                    b.HasIndex("IsActive")
+                        .HasDatabaseName("idx_promotional_pricing_is_active");
+
+                    b.HasIndex("LeadSheetId")
+                        .HasDatabaseName("idx_promotional_pricing_leadsheet_id");
+
+                    b.HasIndex("LeadSheetId1");
+
+                    b.HasIndex("StartDate")
+                        .HasDatabaseName("idx_promotional_pricing_start_date");
+
+                    b.HasIndex("TargetAudience")
+                        .HasDatabaseName("idx_promotional_pricing_target_audience");
+
+                    b.HasIndex("LeadSheetId", "CurrencyId")
+                        .HasDatabaseName("idx_promotional_pricing_leadsheet_currency");
+
+                    b.HasIndex("StartDate", "EndDate")
+                        .HasDatabaseName("idx_promotional_pricing_validity_period");
+
+                    b.ToTable("promotional_pricing", (string)null);
+                });
+
             modelBuilder.Entity("LeadService.Domain.Entities.Tag", b =>
                 {
                     b.Property<Guid>("Id")
@@ -877,6 +1299,37 @@ namespace LeadService.Infrastructure.Migrations
                         .HasDatabaseName("ix_tags_active_usage_count");
 
                     b.ToTable("tags", (string)null);
+                });
+
+            modelBuilder.Entity("LeadService.Domain.Entities.BulkPricingTier", b =>
+                {
+                    b.HasOne("LeadService.Domain.Entities.Currency", null)
+                        .WithMany()
+                        .HasForeignKey("CurrencyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LeadService.Domain.Entities.Currency", "Currency")
+                        .WithMany()
+                        .HasForeignKey("CurrencyId1")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LeadService.Domain.Entities.LeadSheet", null)
+                        .WithMany()
+                        .HasForeignKey("LeadSheetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LeadService.Domain.Entities.LeadSheet", "LeadSheet")
+                        .WithMany()
+                        .HasForeignKey("LeadSheetId1")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Currency");
+
+                    b.Navigation("LeadSheet");
                 });
 
             modelBuilder.Entity("LeadService.Domain.Entities.Genre", b =>
@@ -964,12 +1417,21 @@ namespace LeadService.Infrastructure.Migrations
 
             modelBuilder.Entity("LeadService.Domain.Entities.LeadSheetPricing", b =>
                 {
+                    b.HasOne("LeadService.Domain.Entities.Currency", "Currency")
+                        .WithMany()
+                        .HasForeignKey("CurrencyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_leadsheet_pricing_currency");
+
                     b.HasOne("LeadService.Domain.Entities.LeadSheet", "LeadSheet")
                         .WithOne("Pricing")
                         .HasForeignKey("LeadService.Domain.Entities.LeadSheetPricing", "LeadSheetId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_leadsheet_pricing_leadsheet");
+
+                    b.Navigation("Currency");
 
                     b.Navigation("LeadSheet");
                 });
@@ -1003,6 +1465,68 @@ namespace LeadService.Infrastructure.Migrations
                     b.Navigation("LeadSheet");
 
                     b.Navigation("Tag");
+                });
+
+            modelBuilder.Entity("LeadService.Domain.Entities.PriceHistory", b =>
+                {
+                    b.HasOne("LeadService.Domain.Entities.Currency", null)
+                        .WithMany()
+                        .HasForeignKey("CurrencyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LeadService.Domain.Entities.Currency", "Currency")
+                        .WithMany()
+                        .HasForeignKey("CurrencyId1")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LeadService.Domain.Entities.LeadSheet", null)
+                        .WithMany()
+                        .HasForeignKey("LeadSheetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LeadService.Domain.Entities.LeadSheet", "LeadSheet")
+                        .WithMany()
+                        .HasForeignKey("LeadSheetId1")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Currency");
+
+                    b.Navigation("LeadSheet");
+                });
+
+            modelBuilder.Entity("LeadService.Domain.Entities.PromotionalPricing", b =>
+                {
+                    b.HasOne("LeadService.Domain.Entities.Currency", null)
+                        .WithMany()
+                        .HasForeignKey("CurrencyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LeadService.Domain.Entities.Currency", "Currency")
+                        .WithMany()
+                        .HasForeignKey("CurrencyId1")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LeadService.Domain.Entities.LeadSheet", null)
+                        .WithMany()
+                        .HasForeignKey("LeadSheetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LeadService.Domain.Entities.LeadSheet", "LeadSheet")
+                        .WithMany()
+                        .HasForeignKey("LeadSheetId1")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Currency");
+
+                    b.Navigation("LeadSheet");
                 });
 
             modelBuilder.Entity("LeadService.Domain.Entities.Genre", b =>
