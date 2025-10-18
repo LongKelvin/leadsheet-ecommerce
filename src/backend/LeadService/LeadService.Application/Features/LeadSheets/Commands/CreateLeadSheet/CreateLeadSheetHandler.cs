@@ -5,6 +5,7 @@ using LeadService.Domain.Entities;
 using LeadService.Domain.Enums;
 using LeadService.Domain.Exceptions;
 using LeadService.Domain.Interfaces;
+using LeadService.Domain.Repositories;
 using MediatR;
 
 namespace LeadService.Application.Features.LeadSheets.Commands.CreateLeadSheet;
@@ -12,17 +13,23 @@ namespace LeadService.Application.Features.LeadSheets.Commands.CreateLeadSheet;
 public class CreateLeadSheetHandler : IRequestHandler<CreateLeadSheetCommand, LeadSheetDto>
 {
     private readonly ILeadSheetRepository _repository;
+    private readonly ILeadSheetPricingRepository _pricingRepository;
+    private readonly ICurrencyRepository _currencyRepository;
     private readonly IPersonService _personService;
     private readonly IGenreService _genreService;
     private readonly IMusicalKeyService _musicalKeyService;
 
     public CreateLeadSheetHandler(
         ILeadSheetRepository repository,
+        ILeadSheetPricingRepository pricingRepository,
+        ICurrencyRepository currencyRepository,
         IPersonService personService,
         IGenreService genreService,
         IMusicalKeyService musicalKeyService)
     {
         _repository = repository;
+        _pricingRepository = pricingRepository;
+        _currencyRepository = currencyRepository;
         _personService = personService;
         _genreService = genreService;
         _musicalKeyService = musicalKeyService;
@@ -42,17 +49,28 @@ public class CreateLeadSheetHandler : IRequestHandler<CreateLeadSheetCommand, Le
         var musicalKey = await _musicalKeyService.GetByIdAsync(request.MusicalKeyId, cancellationToken);
         if (musicalKey == null)
             throw new DomainException($"Musical key with ID {request.MusicalKeyId} not found");
+
+        // Validate and get currency
+        var currency = await _currencyRepository.GetByCodeAsync(request.Currency, cancellationToken);
+        if (currency == null)
+            throw new DomainException($"Currency '{request.Currency}' not found");
         
-        var leadSheet = LeadSheet.Create(
+        var leadSheet = LeadSheet.CreateWithoutPricing(
             title: request.Title,
             composerName: composer.Name, // Use composer name from Person entity
             musicalKeyId: request.MusicalKeyId,
             difficulty: request.Difficulty,
             createdBy: request.CreatedBy,
-            description: request.Description,
-            basePrice: request.Price,
-            currency: request.Currency,
-            licenseType: request.LicenseType);
+            description: request.Description);
+
+        // Create pricing entity separately
+        var pricing = LeadSheetPricing.Create(
+            leadSheet.Id,
+            request.Price,
+            currency.Id);
+
+        // Link pricing to leadsheet and set license type
+        leadSheet.SetPricing(pricing, request.LicenseType);
 
         // Add composer relationship
         var composerRelation = LeadSheetPerson.Create(
@@ -115,6 +133,7 @@ public class CreateLeadSheetHandler : IRequestHandler<CreateLeadSheetCommand, Le
         }
 
         var savedLeadSheet = await _repository.AddAsync(leadSheet, cancellationToken);
+        await _pricingRepository.AddAsync(pricing, cancellationToken);
 
         return LeadSheetMapper.ToDto(savedLeadSheet);
     }

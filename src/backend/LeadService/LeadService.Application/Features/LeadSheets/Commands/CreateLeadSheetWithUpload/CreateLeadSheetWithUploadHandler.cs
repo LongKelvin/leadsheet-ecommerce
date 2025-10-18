@@ -7,6 +7,7 @@ using LeadService.Domain.Entities;
 using LeadService.Domain.Enums;
 using LeadService.Domain.Exceptions;
 using LeadService.Domain.Interfaces;
+using LeadService.Domain.Repositories;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
@@ -19,6 +20,8 @@ namespace LeadService.Application.Features.LeadSheets.Commands.CreateLeadSheetWi
 public class CreateLeadSheetWithUploadHandler : IRequestHandler<CreateLeadSheetWithUploadCommand, CreateLeadSheetWithUploadResponse>
 {
     private readonly ILeadSheetRepository _repository;
+    private readonly ILeadSheetPricingRepository _pricingRepository;
+    private readonly ICurrencyRepository _currencyRepository;
     private readonly IFileStorageClient _fileStorageClient;
     private readonly IPersonService _personService;
     private readonly IGenreService _genreService;
@@ -50,6 +53,8 @@ public class CreateLeadSheetWithUploadHandler : IRequestHandler<CreateLeadSheetW
 
     public CreateLeadSheetWithUploadHandler(
         ILeadSheetRepository repository,
+        ILeadSheetPricingRepository pricingRepository,
+        ICurrencyRepository currencyRepository,
         IFileStorageClient fileStorageClient,
         IPersonService personService,
         IGenreService genreService,
@@ -57,6 +62,8 @@ public class CreateLeadSheetWithUploadHandler : IRequestHandler<CreateLeadSheetW
         ILogger<CreateLeadSheetWithUploadHandler> logger)
     {
         _repository = repository;
+        _pricingRepository = pricingRepository;
+        _currencyRepository = currencyRepository;
         _fileStorageClient = fileStorageClient;
         _personService = personService;
         _genreService = genreService;
@@ -80,18 +87,29 @@ public class CreateLeadSheetWithUploadHandler : IRequestHandler<CreateLeadSheetW
             var musicalKey = await _musicalKeyService.GetByIdAsync(request.MusicalKeyId, cancellationToken);
             if (musicalKey == null)
                 throw new DomainException($"Musical key with ID {request.MusicalKeyId} not found");
+
+            // Validate and get currency
+            var currency = await _currencyRepository.GetByCodeAsync(request.Currency, cancellationToken);
+            if (currency == null)
+                throw new DomainException($"Currency '{request.Currency}' not found");
             
             // 2. Create leadsheet in Draft status (metadata only - NO FILE OPERATIONS)
-            var leadSheet = LeadSheet.Create(
+            var leadSheet = LeadSheet.CreateWithoutPricing(
                 title: request.Title,
                 composerName: composer.Name, // Use composer name from Person entity
                 musicalKeyId: request.MusicalKeyId,
                 difficulty: request.Difficulty,
                 createdBy: request.CreatedBy,
-                description: request.Description,
-                basePrice: request.Price,
-                currency: request.Currency,
-                licenseType: request.LicenseType);
+                description: request.Description);
+
+            // Create pricing entity separately
+            var pricing = LeadSheetPricing.Create(
+                leadSheet.Id,
+                request.Price,
+                currency.Id);
+
+            // Link pricing to leadsheet and set license type
+            leadSheet.SetPricing(pricing, request.LicenseType);
 
             // Update musical properties if provided
             if (request.Tempo.HasValue || !string.IsNullOrWhiteSpace(request.TimeSignature) || 
@@ -110,6 +128,7 @@ public class CreateLeadSheetWithUploadHandler : IRequestHandler<CreateLeadSheetW
 
             // 2. Save leadsheet - SINGLE DATABASE OPERATION (no concurrency issues)
             var savedLeadSheet = await _repository.AddAsync(leadSheet, cancellationToken);
+            await _pricingRepository.AddAsync(pricing, cancellationToken);
 
             _logger.LogInformation("Created draft leadsheet: {LeadSheetId} - {Title}", 
                 savedLeadSheet.Id, savedLeadSheet.Title);
