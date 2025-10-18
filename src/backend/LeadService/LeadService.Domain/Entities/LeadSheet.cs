@@ -155,6 +155,57 @@ public class LeadSheet
         return leadSheet;
     }
 
+    // New overload for currency entity-based creation (without pricing parameters)
+    public static LeadSheet CreateWithoutPricing(
+        string title,
+        string composerName,
+        Guid musicalKeyId,
+        DifficultyLevel difficulty,
+        Guid createdBy,
+        string? description = null,
+        Visibility visibility = Visibility.Draft)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            throw new DomainException("Title cannot be null or empty");
+
+        if (string.IsNullOrWhiteSpace(composerName))
+            throw new DomainException("Composer name cannot be null or empty");
+
+        if (musicalKeyId == Guid.Empty)
+            throw new DomainException("MusicalKeyId cannot be empty");
+
+        if (createdBy == Guid.Empty)
+            throw new DomainException("CreatedBy cannot be empty");
+
+        var leadSheet = new LeadSheet
+        {
+            Id = Guid.NewGuid(),
+            Title = title.Trim(),
+            MusicalKeyId = musicalKeyId,
+            Difficulty = difficulty,
+            Description = description?.Trim(),
+            Visibility = visibility,
+            Status = LeadSheetStatus.Draft, // Always start in Draft status following UserService pattern
+            IsPublished = false,
+            CreatedBy = createdBy,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+            Version = 1
+        };
+
+        // Don't create PricingId here - will be set when pricing is created separately
+        leadSheet.StatisticsId = Guid.NewGuid();
+
+        leadSheet.AddDomainEvent(new LeadSheetCreatedEvent(
+            leadSheet.Id,
+            leadSheet.Title,
+            composerName,
+            leadSheet.CreatedBy,
+            leadSheet.CreatedAt));
+
+        return leadSheet;
+    }
+
     // Business Methods
     public void UpdateBasicInfo(
         string title,
@@ -206,10 +257,22 @@ public class LeadSheet
         UpdateTimestamp();
     }
 
+    // Alias method for command handlers
+    public void SetPricing(LeadSheetPricing pricing, LicenseType licenseType = LicenseType.Personal)
+    {
+        AssociatePricing(pricing, licenseType);
+    }
+
     public void UpdatePricing(decimal basePrice, string currency = "USD", LicenseType licenseType = LicenseType.Personal)
     {
         // This should be handled by the application layer by creating/updating the LeadSheetPricing entity
         // The leadsheet just tracks the pricing relationship via PricingId
+        LicenseType = licenseType;
+        UpdateTimestamp();
+    }
+
+    public void UpdateLicenseType(LicenseType licenseType)
+    {
         LicenseType = licenseType;
         UpdateTimestamp();
     }
@@ -382,7 +445,7 @@ public class LeadSheet
             Visibility = Visibility.Public;
 
         AddDomainEvent(new LeadSheetStatusChangedEvent(Id, Title, previousStatus, Status, CreatedBy, "Published"));
-        AddDomainEvent(new LeadSheetPublishedEvent(Id, Title, Money.Create(Pricing.CurrentPrice, Pricing.Currency), CreatedBy, DateTime.UtcNow));
+        AddDomainEvent(new LeadSheetPublishedEvent(Id, Title, Money.Create(Pricing.CurrentPrice, Pricing.Currency?.Code ?? "USD"), CreatedBy, DateTime.UtcNow));
         UpdateTimestamp();
     }
 
