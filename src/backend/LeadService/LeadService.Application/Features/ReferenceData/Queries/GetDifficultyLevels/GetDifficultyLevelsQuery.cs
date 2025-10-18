@@ -22,12 +22,26 @@ public class GetDifficultyLevelsQueryHandler : IRequestHandler<GetDifficultyLeve
     {
         var difficultyLevels = EnumExtensions.GetAll<DifficultyLevel>().ToList();
 
-        return difficultyLevels.Select(dl => new DifficultyLevelDto
+        return difficultyLevels.Select((dl, index) => new DifficultyLevelDto
         {
-            Id = Guid.NewGuid(), // Assuming DifficultyLevel enum does not have an ID, generating a new one
+            Id = new Guid($"{(int)dl:00000000}-0000-0000-0000-000000000000"), // Use enum value as consistent ID
             Name = dl.ToString(),
-            Description = dl.ToString(),
+            Description = GetDifficultyDescription(dl),
+            Level = (int)dl,
             IsActive = true,
+            DisplayOrder = (int)dl
         });
+    }
+
+    private static string GetDifficultyDescription(DifficultyLevel level)
+    {
+        return level switch
+        {
+            DifficultyLevel.Beginner => "Suitable for beginners with basic musical knowledge",
+            DifficultyLevel.Intermediate => "For players with some experience and moderate skill level",
+            DifficultyLevel.Advanced => "Challenging pieces requiring advanced technical skills",
+            DifficultyLevel.Professional => "Expert-level compositions for professional musicians",
+            _ => level.ToString()
+        };
     }
 }
