@@ -79,6 +79,8 @@ public static class DependencyInjection
 
     private static IServiceCollection AddRepositories(this IServiceCollection services)
     {
+        services.AddScoped<ILeadSheetRepository, LeadSheetRepository>();
+
         // Core pricing repositories
         services.AddScoped<ILeadSheetPricingRepository, LeadSheetPricingRepository>();
         services.AddScoped<ICurrencyRepository, CurrencyRepository>();

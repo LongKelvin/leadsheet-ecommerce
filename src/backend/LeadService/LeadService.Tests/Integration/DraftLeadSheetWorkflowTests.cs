@@ -6,6 +6,7 @@ using LeadService.Application.DTOs;
 using LeadService.Application.Interfaces;
 using LeadService.Domain.Enums;
 using LeadService.Domain.Interfaces;
+using LeadService.Domain.Repositories;
 using LeadService.Domain.Entities;
 using LeadService.Domain.Exceptions;
 
@@ -18,6 +19,8 @@ namespace LeadService.Tests.Integration;
 public class DraftLeadSheetWorkflowTests
 {
     private readonly Mock<ILeadSheetRepository> _mockRepository;
+    private readonly Mock<ILeadSheetPricingRepository> _mockPricingRepository;
+    private readonly Mock<ICurrencyRepository> _mockCurrencyRepository;
     private readonly Mock<IPersonService> _mockPersonService;
     private readonly Mock<IGenreService> _mockGenreService;
     private readonly Mock<IMusicalKeyService> _mockMusicalKeyService;
@@ -27,12 +30,16 @@ public class DraftLeadSheetWorkflowTests
     public DraftLeadSheetWorkflowTests()
     {
         _mockRepository = new Mock<ILeadSheetRepository>();
+        _mockPricingRepository = new Mock<ILeadSheetPricingRepository>();
+        _mockCurrencyRepository = new Mock<ICurrencyRepository>();
         _mockPersonService = new Mock<IPersonService>();
         _mockGenreService = new Mock<IGenreService>();
         _mockMusicalKeyService = new Mock<IMusicalKeyService>();
         _mockLogger = new Mock<ILogger<CreateDraftLeadSheetHandler>>();
         _handler = new CreateDraftLeadSheetHandler(
-            _mockRepository.Object, 
+            _mockRepository.Object,
+            _mockPricingRepository.Object,
+            _mockCurrencyRepository.Object,
             _mockPersonService.Object,
             _mockGenreService.Object,
             _mockMusicalKeyService.Object, 
@@ -73,6 +80,15 @@ public class DraftLeadSheetWorkflowTests
         var musicalKey = MusicalKey.Create("C", "Major", 0);
         _mockMusicalKeyService.Setup(m => m.GetByIdAsync(musicalKeyId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(musicalKey);
+
+        // Setup currency mock
+        var currency = Currency.USD();
+        _mockCurrencyRepository.Setup(c => c.GetByCodeAsync("USD", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(currency);
+
+        // Setup pricing repository mock  
+        _mockPricingRepository.Setup(p => p.AddAsync(It.IsAny<LeadSheetPricing>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
 
         LeadSheet? capturedLeadSheet = null;
         _mockRepository.Setup(x => x.AddAsync(It.IsAny<LeadSheet>(), It.IsAny<CancellationToken>()))
@@ -156,6 +172,15 @@ public class DraftLeadSheetWorkflowTests
         var musicalKey = MusicalKey.Create("C", "Major", 0);
         _mockMusicalKeyService.Setup(m => m.GetByIdAsync(musicalKeyId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(musicalKey);
+
+        // Setup currency mock
+        var currency = Currency.USD();
+        _mockCurrencyRepository.Setup(c => c.GetByCodeAsync("USD", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(currency);
+
+        // Setup pricing repository mock  
+        _mockPricingRepository.Setup(p => p.AddAsync(It.IsAny<LeadSheetPricing>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
     }
 
     private static CreateDraftLeadSheetCommand CreateTestCommand()
