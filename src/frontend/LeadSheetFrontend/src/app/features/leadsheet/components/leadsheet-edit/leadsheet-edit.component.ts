@@ -9,8 +9,11 @@ import { LeadsheetUploadService } from '../../../../core/services/file-upload.se
 import { AuthService } from '../../../../core/services/auth.service';
 import { FileViewerService } from '../../../../core/services/file-viewer.service';
 import { NotificationService } from '../../../../core/services/notification.service';
+import { CurrencyService } from '../../../../core/services/currency.service';
 import { LeadSheetDto, FileUploadResult, UpdateLeadSheetRequest } from '../../../../core/models/leadsheet.models';
 import { DifficultyLevelService, DifficultyLevel } from '../../../../core/services/difficulty-level.service';
+import { Currency, PricingData, PricingDisplay } from '../../../../core/models/currency.models';
+import { PricingInputComponent } from '../../../../shared/components/pricing-input/pricing-input.component';
 
 
 import { GenresApiClient, MusicalKeysApiClient, MusiciansApiClient } from '../../../../api/reference-data-client';
@@ -46,7 +49,7 @@ interface EditSubmissionState {
   standalone: true,
   templateUrl: './leadsheet-edit.component.html',
   styleUrls: ['./leadsheet-edit.component.css'],
-  imports: [CommonModule, ReactiveFormsModule, FormsModule],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, PricingInputComponent],
 })
 export class LeadsheetEditComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
@@ -97,6 +100,11 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
   createMusicianForm: any = { valid: true };
 
 
+  // Pricing data
+  currentPricing: PricingData | null = null;
+  pricingValid = false;
+  currentCurrencyId: string = ''; // Store current currency ID for pricing component
+  
   difficultyLevels: DifficultyLevel[] = [];
 
 
@@ -127,6 +135,7 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private fileViewerService: FileViewerService,
     private notificationService: NotificationService,
+    public currencyService: CurrencyService,
     private genresApi: GenresApiClient,
     private musicalKeysApi: MusicalKeysApiClient,
     private musiciansApi: MusiciansApiClient,
@@ -176,7 +185,6 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
       musicalKeyId: ['', [Validators.required]],
       difficulty: ['', Validators.required],
       tempo: [null, [Validators.min(40), Validators.max(300)]],
-      price: [null, [Validators.required, Validators.min(0), Validators.max(999.99)]],
       description: ['', [Validators.maxLength(1000)]]
     });
   }
@@ -386,6 +394,79 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
     this.leadsheetForm.patchValue(formValues);
     this.composerSearchTerm = composerName;
     this.arrangerSearchTerm = arrangerName;
+    
+    // Initialize pricing data from leadsheet
+    this.initializePricingFromLeadsheet(leadsheet);
+  }
+
+  /**
+   * Initialize pricing component with existing leadsheet data
+   */
+  private initializePricingFromLeadsheet(leadsheet: LeadSheetDto): void {
+    if (leadsheet.price !== undefined && leadsheet.price > 0) {
+      // Use currency information from the backend DTO
+      const currencyCode = leadsheet.currency || 'USD';
+      const currencyId = leadsheet.currencyInfo?.id || '';
+      
+      // Initialize pricing immediately with backend data
+      this.currentPricing = {
+        price: leadsheet.price,
+        currency: currencyCode,
+        currencyId: currencyId,
+        licenseType: leadsheet.licenseType || 'personal'
+      };
+      
+      this.currentCurrencyId = currencyId;
+      this.pricingValid = true;
+      
+      // Load currencies to ensure the currency selector has all options
+      // and update currencyId if it's missing
+      this.currencyService.getActiveCurrencies()
+        .pipe(take(1))
+        .subscribe(currencies => {
+          if (!currencyId && this.currentPricing) {
+            const foundCurrency = currencies.find(c => c.code === currencyCode);
+            if (foundCurrency) {
+              this.currentPricing = {
+                ...this.currentPricing,
+                currencyId: foundCurrency.id
+              };
+              this.currentCurrencyId = foundCurrency.id;
+            }
+          }
+        });
+    } else {
+      // Set default pricing
+      this.currencyService.getActiveCurrencies()
+        .pipe(take(1))
+        .subscribe(currencies => {
+          const defaultCurrency = currencies.find(c => c.code === 'USD') || currencies[0];
+          
+          this.currentPricing = {
+            price: 0,
+            currency: defaultCurrency.code,
+            currencyId: defaultCurrency.id,
+            licenseType: 'personal'
+          };
+          
+          this.currentCurrencyId = defaultCurrency.id;
+          this.pricingValid = false;
+        });
+    }
+  }
+
+  /**
+   * Handle pricing changes from PricingInputComponent
+   */
+  onPricingChange(pricingData: PricingData): void {
+    this.currentPricing = pricingData;
+  }
+
+  /**
+   * Handle pricing validity changes
+   */
+  onPricingValidityChange(isValid: boolean): void {
+    this.pricingValid = isValid;
   }
 
   private validateGuid(guid: string | undefined | null): string | null {
@@ -442,26 +523,31 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
   validateFormBeforeSubmit(): boolean {
     this.leadsheetForm.markAllAsTouched();
     
-    if (this.leadsheetForm.invalid) {
-      const errors = [];
-      if (!this.leadsheetForm.value.title?.trim()) {
-        errors.push('Title is required');
-      }
-      if (!this.leadsheetForm.value.composerId) {
-        errors.push('Composer selection is required');
-      }
-      if (!this.leadsheetForm.value.genreId) {
-        errors.push('Genre selection is required');
-      }
-      if (!this.leadsheetForm.value.musicalKeyId) {
-        errors.push('Musical key selection is required');
-      }
-      
-      if (errors.length > 0) {
-        this.updateSubmissionState({
-          error: `Please fix the following errors: ${errors.join(', ')}`
-        });
-      }
+    const errors = [];
+    
+    // Form validation
+    if (!this.leadsheetForm.value.title?.trim()) {
+      errors.push('Title is required');
+    }
+    if (!this.leadsheetForm.value.composerId) {
+      errors.push('Composer selection is required');
+    }
+    if (!this.leadsheetForm.value.genreId) {
+      errors.push('Genre selection is required');
+    }
+    if (!this.leadsheetForm.value.musicalKeyId) {
+      errors.push('Musical key selection is required');
+    }
+    
+    // Pricing validation
+    if (!this.currentPricing || !this.pricingValid) {
+      errors.push('Valid pricing information is required');
+    }
+    
+    if (errors.length > 0) {
+      this.updateSubmissionState({
+        error: `Please fix the following errors: ${errors.join(', ')}`
+      });
       return false;
     }
     
@@ -513,6 +599,11 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
     if (!this.originalLeadsheet) return true;
 
     const formValues = this.leadsheetForm.value;
+    const pricingChanged = this.currentPricing ? 
+      (this.currentPricing.price !== this.originalLeadsheet.price ||
+       this.currentPricing.currency !== 'USD') // Default currency comparison
+      : false;
+       
     return (
       formValues.title !== this.originalLeadsheet.title ||
       formValues.composer !== (this.originalLeadsheet.composerName || this.originalLeadsheet.composer) ||
@@ -521,8 +612,8 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
       formValues.musicalKeyId !== this.originalLeadsheet.musicalKeyId ||
       formValues.difficulty !== this.originalLeadsheet.difficulty ||
       formValues.tempo !== this.originalLeadsheet.tempo ||
-      formValues.price !== this.originalLeadsheet.price ||
-      formValues.description !== this.originalLeadsheet.description
+      formValues.description !== this.originalLeadsheet.description ||
+      pricingChanged
     );
   }
 
@@ -841,6 +932,15 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
       });
       return;
     }
+
+    // Validate pricing data
+    if (!this.currentPricing || !this.pricingValid) {
+      this.updateSubmissionState({
+        error: 'Please provide valid pricing information.',
+        progress: 33
+      });
+      return;
+    }
     const updateData: UpdateLeadSheetRequest = {
       title: formValue.title.trim(),
       composer: formValue.composer || '', // Display name for UI
@@ -851,7 +951,7 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
       musicalKeyId: formValue.musicalKeyId,
       difficulty: formValue.difficulty || 'beginner',
       tempo: formValue.tempo || undefined,
-      price: parseFloat(formValue.price) || 0,
+      price: this.currentPricing?.price || 0, // Use pricing from PricingInputComponent
       description: formValue.description?.trim() || undefined,
       timeSignature: formValue.timeSignature || undefined,
       tags: formValue.tags || []

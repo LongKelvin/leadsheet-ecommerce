@@ -264,23 +264,13 @@
                   </div>
                 </div>
 
-                <!-- Price -->
+                <!-- Pricing -->
                 <div class="form-group">
-                  <label for="price" class="form-label required">Price ($)</label>
-                  <input
-                    id="price"
-                    type="number"
-                    formControlName="price"
-                    class="form-input"
-                    placeholder="4.99"
-                    min="0"
-                    step="0.01"
-                    aria-describedby="price-error">
-                  @if (isFieldInvalid('price')) {
-                    <div id="price-error" class="form-error" role="alert">
-                      Price is required
-                    </div>
-                  }
+                  <app-pricing-input
+                    [initialPricing]="currentPricing || undefined"
+                    (pricingChange)="onPricingChange($event)"
+                    (validityChange)="onPricingValidityChange($event)">
+                  </app-pricing-input>
                 </div>
               </div>
 
@@ -517,10 +507,10 @@
                   <span class="detail-label">Genre:</span>
                   <span class="detail-value">{{ originalLeadsheet.genreName }}</span>
                 </div>
-                @if (originalLeadsheet.price) {
+                @if (originalLeadsheet.price && currentPricing) {
                   <div class="detail-row">
                     <span class="detail-label">Price:</span>
-                    <span class="detail-value">${{ originalLeadsheet.price }}</span>
+                    <span class="detail-value">{{ currencyService.formatPrice(currentPricing.price, currentPricing.currencyId || '') }}</span>
                   </div>
                 }
                 @if (uploadedFiles.pdf) {
