@@ -64,7 +64,7 @@
     },
     {
       "DownstreamPathTemplate": "/api/leadsheets/{everything}",
-      "DownstreamScheme": "https",
+      "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
           "Host": "${LEAD_SERVICE_HOST}",
@@ -72,7 +72,7 @@
         }
       ],
       "UpstreamPathTemplate": "/api/leadsheets/{everything}",
-      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "PATCH", "DELETE" ],
       "AuthenticationOptions": { /* ... */ },
       "AddHeadersToRequest": { /* ... */ },
       "RateLimitOptions": { /* ... */ }

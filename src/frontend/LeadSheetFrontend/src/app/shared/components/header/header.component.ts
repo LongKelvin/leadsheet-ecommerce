@@ -74,19 +74,13 @@ export class HeaderComponent implements OnInit {
    */
   getAvatarImageUrl(): string {
     const currentUser = this.user();
-    
-    console.log('getAvatarImageUrl - currentUser:', currentUser);
-    console.log('getAvatarImageUrl - profilePictureUrl:', currentUser?.profilePictureUrl);
-    
     if (currentUser?.profilePictureUrl && currentUser.profilePictureUrl.trim() !== '') {
-      console.log('Using real profile picture:', currentUser.profilePictureUrl);
       return currentUser.profilePictureUrl;
     }
 
     // Generate fallback avatar using ui-avatars service
     const avatarText = this.userAvatarText || '??';
     const fallbackUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(avatarText)}&background=random&color=fff`;
-    console.log('Using fallback avatar:', fallbackUrl);
     return fallbackUrl;
   }
 

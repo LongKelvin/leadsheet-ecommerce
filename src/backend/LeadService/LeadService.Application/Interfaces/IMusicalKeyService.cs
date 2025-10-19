@@ -20,4 +20,10 @@ public interface IMusicalKeyService
     Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default);
     Task<bool> ExistsAsync(string keyLetter, string mode, CancellationToken cancellationToken = default);
     Task<MusicalKey?> GetByKeySignatureAsync(string keySignature, CancellationToken cancellationToken = default);
+    
+    // Additional methods for MediatR CRUD operations
+    Task<MusicalKey> UpdateAsync(Guid id, string keyLetter, string mode, int sharpsFlats, CancellationToken cancellationToken = default);
+    Task<bool> SetActiveStatusAsync(Guid id, bool isActive, CancellationToken cancellationToken = default);
+    Task<bool> IsMusicalKeyInUseAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<IEnumerable<MusicalKey>> GetByModeAsync(string mode, CancellationToken cancellationToken = default);
 }

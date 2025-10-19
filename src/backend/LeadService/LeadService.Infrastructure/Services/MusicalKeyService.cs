@@ -1,6 +1,7 @@
 using LeadService.Application.Interfaces;
 using LeadService.Domain.Entities;
 using LeadService.Infrastructure.Persistence;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -152,18 +153,18 @@ public class MusicalKeyService : IMusicalKeyService
             return null;
 
         var keySignatureTrimmed = keySignature.Trim();
-        
+
         // Try exact name match first (e.g., "C Major", "A Minor")
         var musicalKey = await GetByNameAsync(keySignatureTrimmed, cancellationToken);
         if (musicalKey != null)
             return musicalKey;
-            
+
         // Try case-insensitive exact match
         musicalKey = await _context.MusicalKeys
             .FirstOrDefaultAsync(mk => mk.Name.ToLower() == keySignatureTrimmed.ToLower(), cancellationToken);
         if (musicalKey != null)
             return musicalKey;
-            
+
         // Try normalized variations
         var normalizedKeyName = NormalizeKeySignature(keySignatureTrimmed);
         if (!string.IsNullOrEmpty(normalizedKeyName))
@@ -172,7 +173,7 @@ public class MusicalKeyService : IMusicalKeyService
             if (musicalKey != null)
                 return musicalKey;
         }
-        
+
         return null;
     }
 
@@ -183,13 +184,13 @@ public class MusicalKeyService : IMusicalKeyService
     private static string NormalizeKeySignature(string keySignature)
     {
         var input = keySignature.ToLowerInvariant().Replace(" ", "").Replace("-", "");
-        
+
         // Handle various formats
         return input switch
         {
             // Major keys - single letter
             "c" => "C Major",
-            "g" => "G Major", 
+            "g" => "G Major",
             "d" => "D Major",
             "a" => "A Major",
             "e" => "E Major",
@@ -202,7 +203,7 @@ public class MusicalKeyService : IMusicalKeyService
             "ab" or "af" => "Ab Major",
             "db" or "df" => "Db Major",
             "gb" or "gf" => "Gb Major",
-            
+
             // Major keys - explicit
             "cmajor" or "cmaj" => "C Major",
             "gmajor" or "gmaj" => "G Major",
@@ -218,7 +219,7 @@ public class MusicalKeyService : IMusicalKeyService
             "abmajor" or "abmaj" or "afmajor" or "afmaj" => "Ab Major",
             "dbmajor" or "dbmaj" or "dfmajor" or "dfmaj" => "Db Major",
             "gbmajor" or "gbmaj" or "gfmajor" or "gfmaj" => "Gb Major",
-            
+
             // Minor keys - shorthand with 'm'
             "am" => "A Minor",
             "em" => "E Minor",
@@ -235,7 +236,7 @@ public class MusicalKeyService : IMusicalKeyService
             "bbm" or "bfm" => "Bb Minor",
             "ebm" or "efm" => "Eb Minor",
             "abm" or "afm" => "Ab Minor",
-            
+
             // Minor keys - explicit
             "aminor" or "amin" => "A Minor",
             "eminor" or "emin" => "E Minor",
@@ -252,8 +253,28 @@ public class MusicalKeyService : IMusicalKeyService
             "bbminor" or "bbmin" or "bfminor" or "bfmin" => "Bb Minor",
             "ebminor" or "ebmin" or "efminor" or "efmin" => "Eb Minor",
             "abminor" or "abmin" or "afminor" or "afmin" => "Ab Minor",
-            
+
             _ => string.Empty
         };
+    }
+
+    public Task<MusicalKey> UpdateAsync(Guid id, string keyLetter, string mode, int sharpsFlats, CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<bool> SetActiveStatusAsync(Guid id, bool isActive, CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<bool> IsMusicalKeyInUseAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<IEnumerable<MusicalKey>> GetByModeAsync(string mode, CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
     }
 }

@@ -1,5 +1,5 @@
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace LeadService.Api.Controllers;
 
@@ -17,8 +17,8 @@ public class HealthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<object> GetHealth()
     {
-        return Ok(new 
-        { 
+        return Ok(new
+        {
             status = "healthy",
             service = "LeadService",
             timestamp = DateTime.UtcNow,
@@ -35,15 +35,15 @@ public class HealthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<object> GetDetailedHealth()
     {
-        // In a real implementation, you'd check database connectivity, 
+        // In a real implementation, you'd check database connectivity,
         // external services, etc.
-        return Ok(new 
-        { 
+        return Ok(new
+        {
             status = "healthy",
             service = "LeadService",
             timestamp = DateTime.UtcNow,
             version = "1.0.0",
-            dependencies = new 
+            dependencies = new
             {
                 database = "connected",
                 fileStorage = "available",

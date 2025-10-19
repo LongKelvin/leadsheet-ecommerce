@@ -48,6 +48,27 @@ public static class OpenApiConfig
                 new NSwag.Generation.Processors.Security.OperationSecurityScopeProcessor("Bearer"));
         });
 
+        // Configure Reference Data API (for genres, musical keys, musicians)
+        services.AddOpenApiDocument(config =>
+        {
+            config.DocumentName = "referencedata";
+            config.Title = "Reference Data API";
+            config.Version = "v1";
+            config.Description = "API for managing reference data: genres, musical keys, musicians, time signatures, and difficulty levels";
+            
+            config.AddSecurity("Bearer", [], new OpenApiSecurityScheme
+            {
+                Type = OpenApiSecuritySchemeType.Http,
+                Scheme = "bearer",
+                BearerFormat = "JWT",
+                Description = "Enter 'Bearer <your_token>' to authenticate requests."
+            });
+
+            config.ApiGroupNames = ["referencedata"];
+            config.OperationProcessors.Add(
+                new NSwag.Generation.Processors.Security.OperationSecurityScopeProcessor("Bearer"));
+        });
+
         return services;
     }
 }

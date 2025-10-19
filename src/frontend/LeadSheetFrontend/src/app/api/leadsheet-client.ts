@@ -952,11 +952,16 @@ export class LeadSheetsApiClient implements ILeadSheetsApiClient {
 export class LeadSheetDto implements ILeadSheetDto {
     id?: string;
     title?: string;
-    composer?: string;
-    arranger?: string | undefined;
-    lyricist?: string | undefined;
-    genre?: Genre;
-    keySignature?: string;
+    composerId?: string | undefined;
+    composerName?: string | undefined;
+    arrangerId?: string | undefined;
+    arrangerName?: string | undefined;
+    lyricistId?: string | undefined;
+    lyricistName?: string | undefined;
+    genreId?: string | undefined;
+    genreName?: string | undefined;
+    musicalKeyId?: string | undefined;
+    musicalKeyName?: string | undefined;
     tempo?: number | undefined;
     timeSignature?: string | undefined;
     difficulty?: DifficultyLevel;
@@ -973,6 +978,7 @@ export class LeadSheetDto implements ILeadSheetDto {
     status?: LeadSheetStatus;
     price?: number;
     currency?: string;
+    currencyInfo?: CurrencyDto | undefined;
     isPublished?: boolean;
     isFree?: boolean;
     licenseType?: LicenseType;
@@ -998,11 +1004,16 @@ export class LeadSheetDto implements ILeadSheetDto {
         if (_data) {
             this.id = _data["id"];
             this.title = _data["title"];
-            this.composer = _data["composer"];
-            this.arranger = _data["arranger"];
-            this.lyricist = _data["lyricist"];
-            this.genre = _data["genre"];
-            this.keySignature = _data["keySignature"];
+            this.composerId = _data["composerId"];
+            this.composerName = _data["composerName"];
+            this.arrangerId = _data["arrangerId"];
+            this.arrangerName = _data["arrangerName"];
+            this.lyricistId = _data["lyricistId"];
+            this.lyricistName = _data["lyricistName"];
+            this.genreId = _data["genreId"];
+            this.genreName = _data["genreName"];
+            this.musicalKeyId = _data["musicalKeyId"];
+            this.musicalKeyName = _data["musicalKeyName"];
             this.tempo = _data["tempo"];
             this.timeSignature = _data["timeSignature"];
             this.difficulty = _data["difficulty"];
@@ -1019,6 +1030,7 @@ export class LeadSheetDto implements ILeadSheetDto {
             this.status = _data["status"];
             this.price = _data["price"];
             this.currency = _data["currency"];
+            this.currencyInfo = _data["currencyInfo"] ? CurrencyDto.fromJS(_data["currencyInfo"]) : undefined as any;
             this.isPublished = _data["isPublished"];
             this.isFree = _data["isFree"];
             this.licenseType = _data["licenseType"];
@@ -1044,11 +1056,16 @@ export class LeadSheetDto implements ILeadSheetDto {
         data = typeof data === 'object' ? data : {};
         data["id"] = this.id;
         data["title"] = this.title;
-        data["composer"] = this.composer;
-        data["arranger"] = this.arranger;
-        data["lyricist"] = this.lyricist;
-        data["genre"] = this.genre;
-        data["keySignature"] = this.keySignature;
+        data["composerId"] = this.composerId;
+        data["composerName"] = this.composerName;
+        data["arrangerId"] = this.arrangerId;
+        data["arrangerName"] = this.arrangerName;
+        data["lyricistId"] = this.lyricistId;
+        data["lyricistName"] = this.lyricistName;
+        data["genreId"] = this.genreId;
+        data["genreName"] = this.genreName;
+        data["musicalKeyId"] = this.musicalKeyId;
+        data["musicalKeyName"] = this.musicalKeyName;
         data["tempo"] = this.tempo;
         data["timeSignature"] = this.timeSignature;
         data["difficulty"] = this.difficulty;
@@ -1065,6 +1082,7 @@ export class LeadSheetDto implements ILeadSheetDto {
         data["status"] = this.status;
         data["price"] = this.price;
         data["currency"] = this.currency;
+        data["currencyInfo"] = this.currencyInfo ? this.currencyInfo.toJSON() : undefined as any;
         data["isPublished"] = this.isPublished;
         data["isFree"] = this.isFree;
         data["licenseType"] = this.licenseType;
@@ -1083,11 +1101,16 @@ export class LeadSheetDto implements ILeadSheetDto {
 export interface ILeadSheetDto {
     id?: string;
     title?: string;
-    composer?: string;
-    arranger?: string | undefined;
-    lyricist?: string | undefined;
-    genre?: Genre;
-    keySignature?: string;
+    composerId?: string | undefined;
+    composerName?: string | undefined;
+    arrangerId?: string | undefined;
+    arrangerName?: string | undefined;
+    lyricistId?: string | undefined;
+    lyricistName?: string | undefined;
+    genreId?: string | undefined;
+    genreName?: string | undefined;
+    musicalKeyId?: string | undefined;
+    musicalKeyName?: string | undefined;
     tempo?: number | undefined;
     timeSignature?: string | undefined;
     difficulty?: DifficultyLevel;
@@ -1104,6 +1127,7 @@ export interface ILeadSheetDto {
     status?: LeadSheetStatus;
     price?: number;
     currency?: string;
+    currencyInfo?: CurrencyDto | undefined;
     isPublished?: boolean;
     isFree?: boolean;
     licenseType?: LicenseType;
@@ -1115,27 +1139,6 @@ export interface ILeadSheetDto {
     viewCount?: number;
     averageRating?: number;
     ratingCount?: number;
-}
-
-export enum Genre {
-    Jazz = 1,
-    Classical = 2,
-    Pop = 3,
-    Rock = 4,
-    Blues = 5,
-    Country = 6,
-    Folk = 7,
-    RnB = 8,
-    Gospel = 9,
-    Latin = 10,
-    Funk = 11,
-    Fusion = 12,
-    Swing = 13,
-    Bebop = 14,
-    BigBand = 15,
-    Contemporary = 16,
-    Traditional = 17,
-    Other = 99,
 }
 
 export enum DifficultyLevel {
@@ -1206,6 +1209,70 @@ export enum LeadSheetStatus {
     Ready = 1,
     Published = 2,
     Archived = 3,
+}
+
+export class CurrencyDto implements ICurrencyDto {
+    id?: string;
+    code?: string;
+    symbol?: string;
+    name?: string;
+    decimalPlaces?: number;
+    isActive?: boolean;
+    createdAt?: Date;
+    updatedAt?: Date;
+
+    constructor(data?: ICurrencyDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.code = _data["code"];
+            this.symbol = _data["symbol"];
+            this.name = _data["name"];
+            this.decimalPlaces = _data["decimalPlaces"];
+            this.isActive = _data["isActive"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : undefined as any;
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : undefined as any;
+        }
+    }
+
+    static fromJS(data: any): CurrencyDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new CurrencyDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["code"] = this.code;
+        data["symbol"] = this.symbol;
+        data["name"] = this.name;
+        data["decimalPlaces"] = this.decimalPlaces;
+        data["isActive"] = this.isActive;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : undefined as any;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : undefined as any;
+        return data;
+    }
+}
+
+export interface ICurrencyDto {
+    id?: string;
+    code?: string;
+    symbol?: string;
+    name?: string;
+    decimalPlaces?: number;
+    isActive?: boolean;
+    createdAt?: Date;
+    updatedAt?: Date;
 }
 
 export enum LicenseType {
@@ -1279,14 +1346,34 @@ export interface IProblemDetails {
     [key: string]: any;
 }
 
+export enum Genre {
+    Jazz = 1,
+    Classical = 2,
+    Pop = 3,
+    Rock = 4,
+    Blues = 5,
+    Country = 6,
+    Folk = 7,
+    RnB = 8,
+    Gospel = 9,
+    Latin = 10,
+    Funk = 11,
+    Fusion = 12,
+    Swing = 13,
+    Bebop = 14,
+    BigBand = 15,
+    Contemporary = 16,
+    Traditional = 17,
+    Other = 99,
+}
+
 export class CreateLeadSheetDto implements ICreateLeadSheetDto {
     title?: string;
-    composer?: string;
-    arranger?: string | undefined;
-    lyricist?: string | undefined;
-    genre?: Genre;
-    category?: Category;
-    keySignature?: string;
+    composerId?: string;
+    arrangerId?: string | undefined;
+    lyricistId?: string | undefined;
+    genreId?: string;
+    musicalKeyId?: string;
     tempo?: number | undefined;
     timeSignature?: string | undefined;
     difficulty?: DifficultyLevel;
@@ -1310,12 +1397,11 @@ export class CreateLeadSheetDto implements ICreateLeadSheetDto {
     init(_data?: any) {
         if (_data) {
             this.title = _data["title"];
-            this.composer = _data["composer"];
-            this.arranger = _data["arranger"];
-            this.lyricist = _data["lyricist"];
-            this.genre = _data["genre"];
-            this.category = _data["category"];
-            this.keySignature = _data["keySignature"];
+            this.composerId = _data["composerId"];
+            this.arrangerId = _data["arrangerId"];
+            this.lyricistId = _data["lyricistId"];
+            this.genreId = _data["genreId"];
+            this.musicalKeyId = _data["musicalKeyId"];
             this.tempo = _data["tempo"];
             this.timeSignature = _data["timeSignature"];
             this.difficulty = _data["difficulty"];
@@ -1339,12 +1425,11 @@ export class CreateLeadSheetDto implements ICreateLeadSheetDto {
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
         data["title"] = this.title;
-        data["composer"] = this.composer;
-        data["arranger"] = this.arranger;
-        data["lyricist"] = this.lyricist;
-        data["genre"] = this.genre;
-        data["category"] = this.category;
-        data["keySignature"] = this.keySignature;
+        data["composerId"] = this.composerId;
+        data["arrangerId"] = this.arrangerId;
+        data["lyricistId"] = this.lyricistId;
+        data["genreId"] = this.genreId;
+        data["musicalKeyId"] = this.musicalKeyId;
         data["tempo"] = this.tempo;
         data["timeSignature"] = this.timeSignature;
         data["difficulty"] = this.difficulty;
@@ -1361,12 +1446,11 @@ export class CreateLeadSheetDto implements ICreateLeadSheetDto {
 
 export interface ICreateLeadSheetDto {
     title?: string;
-    composer?: string;
-    arranger?: string | undefined;
-    lyricist?: string | undefined;
-    genre?: Genre;
-    category?: Category;
-    keySignature?: string;
+    composerId?: string;
+    arrangerId?: string | undefined;
+    lyricistId?: string | undefined;
+    genreId?: string;
+    musicalKeyId?: string;
     tempo?: number | undefined;
     timeSignature?: string | undefined;
     difficulty?: DifficultyLevel;
@@ -1379,25 +1463,12 @@ export interface ICreateLeadSheetDto {
     licenseType?: LicenseType;
 }
 
-export enum Category {
-    Jazz = 1,
-    Classical = 2,
-    Pop = 3,
-    Blues = 4,
-    Rock = 5,
-    Country = 6,
-    Musical = 7,
-    Latin = 8,
-    Gospel = 9,
-    Folk = 10,
-    Electronic = 11,
-    Other = 99,
-}
-
 export class CreateDraftLeadSheetResponse implements ICreateDraftLeadSheetResponse {
     id?: string;
     title?: string;
-    composer?: string;
+    composerName?: string | undefined;
+    genreName?: string | undefined;
+    musicalKeyName?: string | undefined;
     status?: LeadSheetStatus;
     createdAt?: Date;
     createdBy?: string;
@@ -1417,7 +1488,9 @@ export class CreateDraftLeadSheetResponse implements ICreateDraftLeadSheetRespon
         if (_data) {
             this.id = _data["id"];
             this.title = _data["title"];
-            this.composer = _data["composer"];
+            this.composerName = _data["composerName"];
+            this.genreName = _data["genreName"];
+            this.musicalKeyName = _data["musicalKeyName"];
             this.status = _data["status"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : undefined as any;
             this.createdBy = _data["createdBy"];
@@ -1437,7 +1510,9 @@ export class CreateDraftLeadSheetResponse implements ICreateDraftLeadSheetRespon
         data = typeof data === 'object' ? data : {};
         data["id"] = this.id;
         data["title"] = this.title;
-        data["composer"] = this.composer;
+        data["composerName"] = this.composerName;
+        data["genreName"] = this.genreName;
+        data["musicalKeyName"] = this.musicalKeyName;
         data["status"] = this.status;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : undefined as any;
         data["createdBy"] = this.createdBy;
@@ -1450,7 +1525,9 @@ export class CreateDraftLeadSheetResponse implements ICreateDraftLeadSheetRespon
 export interface ICreateDraftLeadSheetResponse {
     id?: string;
     title?: string;
-    composer?: string;
+    composerName?: string | undefined;
+    genreName?: string | undefined;
+    musicalKeyName?: string | undefined;
     status?: LeadSheetStatus;
     createdAt?: Date;
     createdBy?: string;
@@ -1460,12 +1537,11 @@ export interface ICreateDraftLeadSheetResponse {
 
 export class CreateDraftLeadSheetDto implements ICreateDraftLeadSheetDto {
     title?: string;
-    composer?: string;
-    arranger?: string | undefined;
-    lyricist?: string | undefined;
-    genre?: Genre;
-    category?: Category;
-    keySignature?: string;
+    composerId?: string;
+    arrangerId?: string | undefined;
+    lyricistId?: string | undefined;
+    genreId?: string;
+    musicalKeyId?: string;
     tempo?: number | undefined;
     timeSignature?: string | undefined;
     difficulty?: DifficultyLevel;
@@ -1491,12 +1567,11 @@ export class CreateDraftLeadSheetDto implements ICreateDraftLeadSheetDto {
     init(_data?: any) {
         if (_data) {
             this.title = _data["title"];
-            this.composer = _data["composer"];
-            this.arranger = _data["arranger"];
-            this.lyricist = _data["lyricist"];
-            this.genre = _data["genre"];
-            this.category = _data["category"];
-            this.keySignature = _data["keySignature"];
+            this.composerId = _data["composerId"];
+            this.arrangerId = _data["arrangerId"];
+            this.lyricistId = _data["lyricistId"];
+            this.genreId = _data["genreId"];
+            this.musicalKeyId = _data["musicalKeyId"];
             this.tempo = _data["tempo"];
             this.timeSignature = _data["timeSignature"];
             this.difficulty = _data["difficulty"];
@@ -1522,12 +1597,11 @@ export class CreateDraftLeadSheetDto implements ICreateDraftLeadSheetDto {
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
         data["title"] = this.title;
-        data["composer"] = this.composer;
-        data["arranger"] = this.arranger;
-        data["lyricist"] = this.lyricist;
-        data["genre"] = this.genre;
-        data["category"] = this.category;
-        data["keySignature"] = this.keySignature;
+        data["composerId"] = this.composerId;
+        data["arrangerId"] = this.arrangerId;
+        data["lyricistId"] = this.lyricistId;
+        data["genreId"] = this.genreId;
+        data["musicalKeyId"] = this.musicalKeyId;
         data["tempo"] = this.tempo;
         data["timeSignature"] = this.timeSignature;
         data["difficulty"] = this.difficulty;
@@ -1546,12 +1620,11 @@ export class CreateDraftLeadSheetDto implements ICreateDraftLeadSheetDto {
 
 export interface ICreateDraftLeadSheetDto {
     title?: string;
-    composer?: string;
-    arranger?: string | undefined;
-    lyricist?: string | undefined;
-    genre?: Genre;
-    category?: Category;
-    keySignature?: string;
+    composerId?: string;
+    arrangerId?: string | undefined;
+    lyricistId?: string | undefined;
+    genreId?: string;
+    musicalKeyId?: string;
     tempo?: number | undefined;
     timeSignature?: string | undefined;
     difficulty?: DifficultyLevel;
@@ -1820,12 +1893,11 @@ export interface IFileStatusDto {
 
 export class UpdateLeadSheetDto implements IUpdateLeadSheetDto {
     title?: string;
-    composer?: string;
-    arranger?: string | undefined;
-    lyricist?: string | undefined;
-    genre?: Genre;
-    category?: Category;
-    keySignature?: string;
+    composerId?: string;
+    arrangerId?: string | undefined;
+    lyricistId?: string | undefined;
+    genreId?: string;
+    musicalKeyId?: string;
     tempo?: number | undefined;
     timeSignature?: string | undefined;
     difficulty?: DifficultyLevel;
@@ -1849,12 +1921,11 @@ export class UpdateLeadSheetDto implements IUpdateLeadSheetDto {
     init(_data?: any) {
         if (_data) {
             this.title = _data["title"];
-            this.composer = _data["composer"];
-            this.arranger = _data["arranger"];
-            this.lyricist = _data["lyricist"];
-            this.genre = _data["genre"];
-            this.category = _data["category"];
-            this.keySignature = _data["keySignature"];
+            this.composerId = _data["composerId"];
+            this.arrangerId = _data["arrangerId"];
+            this.lyricistId = _data["lyricistId"];
+            this.genreId = _data["genreId"];
+            this.musicalKeyId = _data["musicalKeyId"];
             this.tempo = _data["tempo"];
             this.timeSignature = _data["timeSignature"];
             this.difficulty = _data["difficulty"];
@@ -1878,12 +1949,11 @@ export class UpdateLeadSheetDto implements IUpdateLeadSheetDto {
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
         data["title"] = this.title;
-        data["composer"] = this.composer;
-        data["arranger"] = this.arranger;
-        data["lyricist"] = this.lyricist;
-        data["genre"] = this.genre;
-        data["category"] = this.category;
-        data["keySignature"] = this.keySignature;
+        data["composerId"] = this.composerId;
+        data["arrangerId"] = this.arrangerId;
+        data["lyricistId"] = this.lyricistId;
+        data["genreId"] = this.genreId;
+        data["musicalKeyId"] = this.musicalKeyId;
         data["tempo"] = this.tempo;
         data["timeSignature"] = this.timeSignature;
         data["difficulty"] = this.difficulty;
@@ -1900,12 +1970,11 @@ export class UpdateLeadSheetDto implements IUpdateLeadSheetDto {
 
 export interface IUpdateLeadSheetDto {
     title?: string;
-    composer?: string;
-    arranger?: string | undefined;
-    lyricist?: string | undefined;
-    genre?: Genre;
-    category?: Category;
-    keySignature?: string;
+    composerId?: string;
+    arrangerId?: string | undefined;
+    lyricistId?: string | undefined;
+    genreId?: string;
+    musicalKeyId?: string;
     tempo?: number | undefined;
     timeSignature?: string | undefined;
     difficulty?: DifficultyLevel;
@@ -1994,7 +2063,7 @@ export class ApiException extends Error {
     result: any;
 
     constructor(message: string, status: number, response: string, headers: { [key: string]: any; }, result: any) {
-        super();
+        super(message);
 
         this.message = message;
         this.status = status;

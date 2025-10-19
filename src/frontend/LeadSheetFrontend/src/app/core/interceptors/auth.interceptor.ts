@@ -19,12 +19,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   // Get the current JWT token
   const token = authService.getToken();
-  
+
   // Debug logging
   console.log('AuthInterceptor - Request URL:', req.url);
   console.log('AuthInterceptor - Token retrieved:', token ? 'YES' : 'NO');
-  console.log('AuthInterceptor - Token value:', token);
-
   // Clone the request and add the Authorization header if token exists
   let authRequest = req;
   if (token) {
@@ -63,7 +61,7 @@ export class AuthInterceptor implements HttpInterceptor {
   ): Observable<HttpEvent<unknown>> {
     // Get the current JWT token
     const token = this.authService.getToken();
-    
+
     // Debug logging
     console.log('AuthInterceptor - Request URL:', request.url);
     console.log('AuthInterceptor - Token retrieved:', token ? 'YES' : 'NO');

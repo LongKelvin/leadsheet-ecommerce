@@ -1,0 +1,79 @@
+<div class="custom-select-container" [class]="'size-' + size">
+  <!-- Label -->
+  <label *ngIf="label" [for]="id" class="select-label">
+    {{ label }}
+    <span *ngIf="required" class="required-indicator">*</span>
+  </label>
+
+  <!-- Select Container -->
+  <div
+    class="select-wrapper"
+    [class.disabled]="disabled"
+    [class.error]="error"
+    [class.open]="isOpen"
+  >
+    <!-- Select Trigger -->
+    <div
+      class="select-trigger"
+      [attr.tabindex]="disabled ? -1 : 0"
+      (click)="toggleDropdown($event)"
+      (keydown)="onKeyDown($event)"
+      [attr.aria-expanded]="isOpen"
+      [attr.aria-controls]="id + '-dropdown'"
+      [attr.aria-labelledby]="label ? id + '-label' : undefined"
+      [attr.title]="getDisplayValue()"
+      role="combobox"
+    >
+      <span class="select-value" [class.placeholder]="!selectedOption">
+        {{ getDisplayValue() }}
+      </span>
+
+      <!-- Dropdown Arrow -->
+      <svg
+        class="select-arrow"
+        [class.rotated]="isOpen"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+      </svg>
+    </div>
+
+    <!-- Dropdown Options -->
+    <div
+      #dropdownContainer
+      class="select-dropdown"
+      [class.open]="isOpen"
+      [attr.tabindex]="-1"
+      [attr.id]="id + '-dropdown'"
+      [attr.title]="'Select options for ' + label"
+      role="listbox"
+      [attr.aria-labelledby]="label ? id + '-label' : undefined"
+    >
+      <div
+        *ngFor="let option of options; let i = index"
+        class="select-option"
+        [class.selected]="isOptionSelected(option)"
+        [class.focused]="isOptionFocused(i)"
+        [class.disabled]="option.disabled"
+        (click)="selectOption(option, $event)"
+        [attr.aria-selected]="isOptionSelected(option)"
+        role="option"
+      >
+        {{ option.label }}
+      </div>
+
+      <!-- No options message -->
+      <div *ngIf="options.length === 0" class="select-option no-options">
+        No options available
+      </div>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="error" class="select-error">
+    {{ error }}
+  </div>
+</div>

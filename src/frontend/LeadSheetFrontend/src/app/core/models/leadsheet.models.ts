@@ -3,8 +3,6 @@
 import { LeadSheetStatus } from '../enums/leadsheet.enums';
 // Import API client types with aliases to avoid conflicts
 import { 
-  Genre as ApiGenre, 
-  Category as ApiCategory, 
   DifficultyLevel as ApiDifficultyLevel, 
   LicenseType as ApiLicenseType,
   LeadSheetStatus as ApiLeadSheetStatus,
@@ -12,20 +10,38 @@ import {
 } from '../../api/leadsheet-client';
 
 // Re-export API enums for service layer usage
-export { Genre as ApiGenre, Category as ApiCategory, DifficultyLevel as ApiDifficultyLevel, LicenseType as ApiLicenseType } from '../../api/leadsheet-client';
+export { DifficultyLevel as ApiDifficultyLevel, LicenseType as ApiLicenseType } from '../../api/leadsheet-client';
 
 export interface LeadSheetDto {
   id: string;
   title: string;
-  composer: string;
+  
+  // Reference data with IDs and names (matching backend LeadSheetDto)
+  composerId?: string;
+  composerName?: string;
+  arrangerId?: string;
+  arrangerName?: string;
+  lyricistId?: string;
+  lyricistName?: string;
+  genreId?: string;
+  genreName?: string;
+  musicalKeyId?: string;
+  musicalKeyName?: string;
+  
+  // Legacy fields for backward compatibility (will be deprecated)
+  composer?: string;
   arranger?: string;
-  genre: string;
-  keySignature: string;
+  genre?: string;
+  keySignature?: string;
   tempo?: number;
   timeSignature?: string;
   difficulty: string;
   description?: string;
   price: number;
+  currency: string;
+  currencyInfo?: CurrencyDto;
+  isFree: boolean;
+  licenseType: string;
   durationSeconds?: number;
   status: LeadSheetStatus;
   hasConfirmedFiles: boolean;
@@ -56,30 +72,8 @@ export interface LeadSheetDto {
 // Mapping functions to convert between API enums and display strings
 export class LeadSheetMapper {
   
-  static genreToString(genre: ApiGenre): string {
-    switch (genre) {
-      case ApiGenre.Jazz: return 'Jazz';
-      case ApiGenre.Classical: return 'Classical';
-      case ApiGenre.Pop: return 'Pop';
-      case ApiGenre.Rock: return 'Rock';
-      case ApiGenre.Blues: return 'Blues';
-      case ApiGenre.Country: return 'Country';
-      case ApiGenre.Folk: return 'Folk';
-      case ApiGenre.RnB: return 'R&B';
-      case ApiGenre.Gospel: return 'Gospel';
-      case ApiGenre.Latin: return 'Latin';
-      case ApiGenre.Funk: return 'Funk';
-      case ApiGenre.Fusion: return 'Fusion';
-      case ApiGenre.Swing: return 'Swing';
-      case ApiGenre.Bebop: return 'Bebop';
-      case ApiGenre.BigBand: return 'Big Band';
-      case ApiGenre.Contemporary: return 'Contemporary';
-      case ApiGenre.Traditional: return 'Traditional';
-      case ApiGenre.Other: return 'Other';
-      default: return 'Unknown';
-    }
-  }
-
+  // Note: Genre mapping removed - using dynamic reference data from API
+  
   static difficultyToString(difficulty: ApiDifficultyLevel): string {
     switch (difficulty) {
       case ApiDifficultyLevel.Beginner: return 'Beginner';
@@ -109,10 +103,18 @@ export class LeadSheetMapper {
     return {
       id: apiDto.id || '',
       title: apiDto.title || '',
-      composer: apiDto.composer || '',
-      arranger: apiDto.arranger,
-      genre: this.genreToString(apiDto.genre || ApiGenre.Jazz),
-      keySignature: apiDto.keySignature || '',
+      
+      // Reference data with IDs and names
+      composerId: apiDto.composerId,
+      composerName: apiDto.composerName,
+      arrangerId: apiDto.arrangerId,
+      arrangerName: apiDto.arrangerName,
+      lyricistId: apiDto.lyricistId,
+      lyricistName: apiDto.lyricistName,
+      genreId: apiDto.genreId,
+      genreName: apiDto.genreName,
+      musicalKeyId: apiDto.musicalKeyId,
+      musicalKeyName: apiDto.musicalKeyName,
       tempo: apiDto.tempo,
       timeSignature: apiDto.timeSignature,
       difficulty: this.difficultyToString(apiDto.difficulty || ApiDifficultyLevel.Beginner),
@@ -136,17 +138,53 @@ export class LeadSheetMapper {
       downloadCount: apiDto.downloadCount || 0,
       ratingAverage: apiDto.averageRating || 0,
       ratingCount: apiDto.ratingCount || 0,
+      currency: apiDto.currency || 'USD',
+      currencyInfo: apiDto.currencyInfo ? {
+        id: apiDto.currencyInfo.id || '',
+        code: apiDto.currencyInfo.code || '',
+        symbol: apiDto.currencyInfo.symbol || '',
+        name: apiDto.currencyInfo.name || '',
+        decimalPlaces: apiDto.currencyInfo.decimalPlaces || 2,
+        isActive: apiDto.currencyInfo.isActive || true,
+        createdAt: apiDto.currencyInfo.createdAt,
+        updatedAt: apiDto.currencyInfo.updatedAt
+      } : undefined,
+      isFree: apiDto.isFree || false,
+      licenseType: typeof apiDto.licenseType === 'string' ? apiDto.licenseType : (apiDto.licenseType?.toString() || 'personal'),
       tags: [] // TODO: Add tags from API once available
     };
   }
 }
 
+// Core models for leadsheet management
+// Supports draft workflow and file association patterns
+
+import { CurrencyDto } from './currency.models';
+
 export interface CreateDraftLeadSheetRequest {
   title: string;
-  composer: string;
-  arranger?: string;
-  genre: string; // Will be mapped to Genre enum in service
-  keySignature: string;
+  description?: string;
+  composerId?: string;
+  arrangerId?: string;
+  genreId?: string;
+  musicalKeyId?: string;
+  tempo?: number;
+  timeSignature?: string;
+  difficulty: string;
+  durationSeconds?: number;
+  price: number;
+  currency?: string;
+  licenseType?: string;
+}
+
+export interface CreateLeadSheetRequest {
+  title: string;
+  composer?: string; // Optional display name for UI
+  composerId: string; // Required musician ID
+  arranger?: string; // Optional display name for UI
+  arrangerId?: string; // Optional musician ID
+  genreId: string; // Use genre ID instead of string
+  musicalKeyId: string; // Use musical key ID instead of keySignature string
   tempo?: number;
   timeSignature?: string;
   difficulty: string; // Will be mapped to DifficultyLevel enum in service
@@ -166,10 +204,12 @@ export interface CreateDraftLeadSheetResponse {
 
 export interface UpdateLeadSheetRequest {
   title: string;
-  composer: string;
-  arranger?: string;
-  genre: string;
-  keySignature: string;
+  composer?: string; // Optional display name for UI
+  composerId: string; // Required musician ID
+  arranger?: string; // Optional display name for UI
+  arrangerId?: string; // Optional musician ID
+  genreId: string; // Use genre ID instead of string
+  musicalKeyId: string; // Use musical key ID instead of keySignature string
   tempo?: number;
   timeSignature?: string;
   difficulty: string;
@@ -210,8 +250,8 @@ export interface PresignedUploadResponse {
 export interface CreateLeadSheetWithUploadRequest {
   title: string;
   composer: string;
-  genre: string;
-  keySignature: string;
+  genreId: string; // Use genre ID instead of string
+  musicalKeyId: string; // Use musical key ID instead of keySignature string
   difficulty: string;
   price: number;
   description?: string;

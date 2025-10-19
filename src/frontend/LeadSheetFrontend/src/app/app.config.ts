@@ -1,11 +1,19 @@
 import { ApplicationConfig, importProvidersFrom, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 
 import { routes } from './app.routes';
 import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 import { AuthApiClient, API_BASE_URL as AUTH_API_BASE_URL } from './api/auth-client';
 import { UserApiClient, API_BASE_URL as USER_API_BASE_URL } from './api/user-client';
 import { LeadSheetsApiClient, API_BASE_URL as LEADSHEET_API_BASE_URL } from './api/leadsheet-client';
+import { 
+  GenresApiClient, 
+  MusicalKeysApiClient, 
+  MusiciansApiClient,
+  CurrenciesApiClient,
+  API_BASE_URL as REFERENCE_DATA_API_BASE_URL 
+} from './api/reference-data-client';
 
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -17,6 +25,7 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     provideClientHydration(withEventReplay()),
+    provideAnimationsAsync(), // Enable animations
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     importProvidersFrom(ReactiveFormsModule),
 
@@ -29,5 +38,12 @@ export const appConfig: ApplicationConfig = {
 
     LeadSheetsApiClient,
     { provide: LEADSHEET_API_BASE_URL, useValue: environment.apiUrl },
+
+    // Reference Data API clients
+    GenresApiClient,
+    MusicalKeysApiClient,
+    MusiciansApiClient,
+    CurrenciesApiClient,
+    { provide: REFERENCE_DATA_API_BASE_URL, useValue: environment.apiUrl },
   ]
 };

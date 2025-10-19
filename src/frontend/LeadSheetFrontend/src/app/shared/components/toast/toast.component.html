@@ -1,0 +1,50 @@
+<div
+  [class]="getToastClass()"
+  [@slideInOut]
+  *ngIf="isVisible"
+>
+  <!-- Progress Bar -->
+  <div
+    *ngIf="data.duration && data.duration > 0"
+    class="toast-progress"
+  >
+    <div
+      class="toast-progress-bar"
+      [style.width.%]="progressWidth"
+    ></div>
+  </div>
+
+  <!-- Content -->
+  <div class="toast-content">
+    <!-- Icon -->
+    <div class="toast-icon-wrapper">
+      <mat-icon class="toast-icon">{{ getIconByType() }}</mat-icon>
+    </div>
+
+    <!-- Text Content -->
+    <div class="toast-text">
+      <div *ngIf="data.title" class="toast-title">{{ data.title }}</div>
+      <div class="toast-message" [innerHTML]="data.message"></div>
+    </div>
+
+    <!-- Action Button -->
+    <button
+      *ngIf="data.action"
+      type="button"
+      class="toast-action-btn"
+      (click)="onActionClick()"
+    >
+      {{ data.action.label }}
+    </button>
+
+    <!-- Close Button -->
+    <button
+      type="button"
+      class="toast-close-btn"
+      (click)="close()"
+      aria-label="Close notification"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+</div>

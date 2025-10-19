@@ -66,8 +66,8 @@
       </div>
 
       <div class="card-content">
-        <p class="composer"><strong>Composer:</strong> {{ leadsheet.composer }}</p>
-        <p class="genre"><strong>Genre:</strong> {{ leadsheet.genre }}</p>
+        <p class="composer"><strong>Composer:</strong> {{ leadsheet.composerName }}</p>
+        <p class="genre"><strong>Genre:</strong> {{ leadsheet.genreName }}</p>
         <p class="files-status">
           <strong>Files:</strong>
           <span [class]="leadsheet.hasConfirmedFiles ? 'text-success' : 'text-warning'">

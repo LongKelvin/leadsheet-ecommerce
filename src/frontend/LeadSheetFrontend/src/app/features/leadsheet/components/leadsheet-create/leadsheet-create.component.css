@@ -433,6 +433,160 @@
   gap: 0.5rem;
 }
 
+/* ========== SEARCH DROPDOWN ========== */
+.search-dropdown {
+  position: relative;
+}
+
+.dropdown-results {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  right: 0;
+  background-color: var(--theme-bg-card);
+  border: 1px solid var(--theme-border-color);
+  border-radius: 0.5rem;
+  box-shadow: var(--theme-shadow-lg);
+  max-height: 200px;
+  overflow-y: auto;
+  z-index: 10;
+}
+
+.dropdown-item {
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  border-bottom: 1px solid var(--theme-border-color);
+}
+
+.dropdown-item:last-child {
+  border-bottom: none;
+}
+
+.dropdown-item:hover {
+  background-color: var(--theme-bg-tertiary);
+}
+
+.musician-name {
+  font-weight: 600;
+  color: var(--theme-text-primary);
+}
+
+.musician-detail {
+  font-size: 0.75rem;
+  color: var(--theme-text-secondary);
+}
+
+.dropdown-item.create-new {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--theme-accent-primary);
+}
+
+.create-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 9999px;
+  background-color: var(--theme-bg-tertiary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.create-new:hover .create-icon {
+  background-color: var(--theme-accent-primary);
+  color: white;
+}
+
+.create-title {
+  font-weight: 600;
+  color: var(--theme-accent-primary);
+}
+
+.create-subtitle {
+  font-size: 0.75rem;
+  color: var(--theme-text-secondary);
+}
+
+/* ========== MODAL ========== */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 1rem;
+}
+
+.modal-container {
+  background-color: var(--theme-bg-card);
+  border-radius: 0.75rem;
+  box-shadow: var(--theme-shadow-xl);
+  width: 100%;
+  max-width: 32rem; /* 512px */
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--theme-border-color);
+}
+
+.modal-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--theme-text-primary);
+}
+
+.btn-close {
+  background: none;
+  border: none;
+  color: var(--theme-text-muted);
+  cursor: pointer;
+  padding: 0.375rem;
+  border-radius: 0.375rem;
+  transition: all 0.2s ease;
+}
+
+.btn-close:hover {
+  color: var(--theme-text-primary);
+  background-color: var(--theme-bg-tertiary);
+}
+
+.close-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.modal-form {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--theme-border-color);
+  margin-top: 0.5rem;
+}
+
 /* ========== BUTTONS ========== */
 .form-actions {
   display: flex;
@@ -440,6 +594,7 @@
   padding-top: 1.5rem;
   border-top: 1px solid var(--theme-border-color);
   justify-content: flex-end;
+  flex-wrap: wrap; /* Added for better wrapping */
 }
 
 .btn {
@@ -502,6 +657,31 @@
   background-color: var(--theme-bg-quaternary);
 }
 
+/* ========== NEW BUTTON STYLES ========== */
+
+/* Outline button variant */
+.btn-outline {
+  background-color: transparent;
+  color: var(--theme-accent-primary);
+  border: 1px solid var(--theme-accent-primary);
+}
+
+.btn-outline:hover:not(:disabled) {
+  background-color: rgba(var(--theme-accent-primary-rgb), 0.1);
+}
+
+.btn-outline:active:not(:disabled) {
+  background-color: rgba(var(--theme-accent-primary-rgb), 0.2);
+}
+
+/* Button icon styles */
+.btn-icon {
+  width: 1.25rem; /* Increased size slightly */
+  height: 1.25rem;
+  /* margin-right: 0.5rem; (gap on .btn handles spacing) */
+  flex-shrink: 0;
+}
+
 /* ========== LOADING SPINNER ========== */
 .loading-spinner {
   width: 1rem;
@@ -523,7 +703,7 @@
   width: 4rem;
   height: 4rem;
   margin: 0 auto 1.5rem;
-  background-color: rgba(var(--theme-accent-primary-rgb), 0.1);
+  background-color: rgba(var(--theme-accent-success-rgb), 0.1);
   border-radius: 9999px;
   display: flex;
   align-items: center;
@@ -612,6 +792,7 @@
 
   .form-actions {
     flex-direction: column;
+    gap: 0.5rem;
   }
 
   .btn {
@@ -637,6 +818,19 @@
     padding: 1rem;
   }
 
+  .modal-form, .modal-header {
+    padding: 1rem;
+  }
+
+  .modal-actions {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  
+  .modal-actions .btn {
+    width: 100%;
+  }
+
   .card-title {
     font-size: 1.25rem;
   }
@@ -649,71 +843,38 @@
     width: 2.5rem;
     height: 2.5rem;
   }
-}
-
-/* ========== NEW BUTTON STYLES ========== */
-
-/* Outline button variant */
-.btn-outline {
-  background-color: transparent;
-  color: var(--theme-accent-primary);
-  border: 1px solid var(--theme-accent-primary);
-}
-
-.btn-outline:hover:not(:disabled) {
-  background-color: var(--theme-accent-primary);
-  color: white;
-}
-
-.btn-outline:active:not(:disabled) {
-  background-color: var(--theme-accent-dark);
-  border-color: var(--theme-accent-dark);
-}
-
-/* Button icon styles */
-.btn-icon {
-  width: 1rem;
-  height: 1rem;
-  margin-right: 0.5rem;
-  flex-shrink: 0;
-}
-
-/* Button with icon layout */
-.btn:has(.btn-icon) {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* Enhanced form actions for multiple buttons */
-.form-actions {
-  display: flex;
-  gap: 0.75rem;
-  justify-content: flex-end;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-/* Mobile responsive for multiple buttons */
-@media (max-width: 640px) {
+  
   .form-actions {
     flex-direction: column;
+    align-items: stretch;
   }
   
-  .form-actions .btn {
-    width: 100%;
-    order: 2;
-  }
-  
-  .form-actions .btn-secondary {
-    order: 1;
-  }
-  
-  .form-actions .btn-primary {
-    order: 3;
-  }
-  
-  .form-actions .btn-outline {
-    order: 2;
-  }
+  .form-actions .btn-secondary { order: 1; }
+  .form-actions .btn-outline { order: 2; }
+  .form-actions .btn-primary { order: 3; }
+}
+
+/* ========== PRICING DISPLAY ========== */
+.price-original {
+  text-decoration: line-through;
+  color: var(--theme-text-secondary);
+  margin-right: 0.5rem;
+}
+
+.price-discounted {
+  font-weight: 600;
+  color: var(--theme-accent-success);
+  margin-right: 0.5rem;
+}
+
+.discount-badge {
+  display: inline-block;
+  background: var(--theme-accent-success);
+  color: white;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
 }

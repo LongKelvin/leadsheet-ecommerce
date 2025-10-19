@@ -21,7 +21,7 @@ export class LeadsheetWorkspaceComponent implements OnInit {
   ngOnInit(): void {
     // Set initial view based on current route
     this.updateCurrentViewFromRoute();
-    
+
     // Listen to route changes to update current view
     this.router.events
       .pipe(filter(event => event instanceof NavigationEnd))
@@ -83,14 +83,21 @@ export class LeadsheetWorkspaceComponent implements OnInit {
     const url = this.router.url;
     if (url.includes('/create')) {
       this.currentView = 'create';
+    } else if (url.includes('/edit')) {
+      this.currentView = 'edit';
     } else if (url.includes('/analytics')) {
       this.currentView = 'analytics';
     } else if (url.includes('/files')) {
       this.currentView = 'files';
     } else if (url.includes('/settings')) {
       this.currentView = 'settings';
+    } else if (url.includes('/table')) {
+      this.currentView = 'list-table';
     } else if (url.endsWith('/leadsheets') || url.includes('/leadsheets/list')) {
       this.currentView = 'leadsheets';
+    } else if (url.match(/\/leadsheets\/[a-fA-F0-9-]+$/)) {
+      // Individual leadsheet detail view
+      this.currentView = 'detail';
     } else {
       this.currentView = 'dashboard';
     }
@@ -103,7 +110,7 @@ export class LeadsheetWorkspaceComponent implements OnInit {
   setActiveView(view: string): void {
     this.currentView = view;
     this.isCreateDropdownOpen = false;
-    
+
     // Navigate to appropriate route
     switch (view) {
       case 'dashboard':
@@ -111,6 +118,9 @@ export class LeadsheetWorkspaceComponent implements OnInit {
         break;
       case 'leadsheets':
         this.router.navigate(['/leadsheets/list']);
+        break;
+      case 'list-table':
+        this.router.navigate(['/leadsheets/list-table']);
         break;
       case 'analytics':
         this.router.navigate(['/leadsheets/analytics']);
@@ -130,6 +140,8 @@ export class LeadsheetWorkspaceComponent implements OnInit {
         return 'Dashboard';
       case 'leadsheets':
         return 'My LeadSheets';
+      case 'table':
+        return 'LeadSheets Table View';
       case 'analytics':
         return 'Analytics & Reports';
       case 'files':
@@ -138,6 +150,10 @@ export class LeadsheetWorkspaceComponent implements OnInit {
         return 'Settings';
       case 'create':
         return 'Create New LeadSheet';
+      case 'edit':
+        return 'Edit LeadSheet';
+      case 'detail':
+        return 'LeadSheet Details';
       default:
         return 'LeadSheet Studio';
     }
@@ -157,6 +173,10 @@ export class LeadsheetWorkspaceComponent implements OnInit {
         return 'Configure your workspace preferences';
       case 'create':
         return 'Create a new leadsheet from scratch';
+      case 'edit':
+        return 'Modify your leadsheet details and content';
+      case 'detail':
+        return 'View leadsheet information and manage files';
       default:
         return '';
     }
@@ -190,6 +210,31 @@ export class LeadsheetWorkspaceComponent implements OnInit {
   }
 
   get showRouterOutlet(): boolean {
-    return this.currentView === 'leadsheets' || this.currentView === 'create';
+    return this.currentView === 'leadsheets' ||
+           this.currentView === 'list-table' ||
+           this.currentView === 'create' ||
+           this.currentView === 'edit' ||
+           this.currentView === 'detail';
+  }
+
+  // View switching methods for leadsheets
+  isLeadsheetsView(): boolean {
+    return this.currentView === 'leadsheets' || this.currentView === 'list-table';
+  }
+
+  isCardView(): boolean {
+    return this.currentView === 'leadsheets';
+  }
+
+  isTableView(): boolean {
+    return this.currentView === 'list-table';
+  }
+
+  switchToCardView(): void {
+    this.router.navigate(['/leadsheets']);
+  }
+
+  switchToTableView(): void {
+    this.router.navigate(['/leadsheets/list-table']);
   }
 }

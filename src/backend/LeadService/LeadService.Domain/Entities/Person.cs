@@ -18,6 +18,10 @@ public class Person
     public int? DeathYear { get; private set; }
     public string? Nationality { get; private set; }
     public string? Website { get; private set; }
+    public bool IsComposer { get; private set; }
+    public bool IsArranger { get; private set; }
+    public bool IsProducer { get; private set; }
+    public bool IsActive { get; private set; } = true;
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -28,7 +32,8 @@ public class Person
     private Person() { }
 
     public static Person Create(string name, string? bio = null, int? birthYear = null, 
-        int? deathYear = null, string? nationality = null, string? website = null)
+        int? deathYear = null, string? nationality = null, string? website = null,
+        bool isComposer = false, bool isArranger = false, bool isProducer = false)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new DomainException("Person name cannot be null or empty");
@@ -54,6 +59,10 @@ public class Person
             DeathYear = deathYear,
             Nationality = nationality?.Trim(),
             Website = website?.Trim(),
+            IsComposer = isComposer,
+            IsArranger = isArranger,
+            IsProducer = isProducer,
+            IsActive = true,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
@@ -63,7 +72,8 @@ public class Person
     }
 
     public void UpdateInfo(string name, string? bio = null, int? birthYear = null, 
-        int? deathYear = null, string? nationality = null, string? website = null)
+        int? deathYear = null, string? nationality = null, string? website = null,
+        bool isComposer = false, bool isArranger = false, bool isProducer = false)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new DomainException("Person name cannot be null or empty");
@@ -80,6 +90,9 @@ public class Person
         DeathYear = deathYear;
         Nationality = nationality?.Trim();
         Website = website?.Trim();
+        IsComposer = isComposer;
+        IsArranger = isArranger;
+        IsProducer = isProducer;
         UpdatedAt = DateTime.UtcNow;
 
         if (originalName != Name || originalBio != Bio)
@@ -97,6 +110,12 @@ public class Person
             var endYear = DeathYear ?? DateTime.UtcNow.Year;
             return endYear - BirthYear.Value;
         }
+    }
+
+    public void SetActiveStatus(bool isActive)
+    {
+        IsActive = isActive;
+        UpdatedAt = DateTime.UtcNow;
     }
 
     public void ClearDomainEvents() => _domainEvents.Clear();

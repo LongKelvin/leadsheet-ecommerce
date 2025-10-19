@@ -1,0 +1,291 @@
+/* Custom Select Component Styles */
+.custom-select-container {
+  position: relative;
+  width: 100%;
+}
+
+/* Label Styling */
+.select-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--theme-text-secondary);
+  margin-bottom: 0.375rem;
+  line-height: 1.5;
+}
+
+.required-indicator {
+  color: var(--theme-error);
+  margin-left: 0.125rem;
+}
+
+/* Select Wrapper */
+.select-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+/* When dropdown is open, increase z-index of the whole container */
+.select-wrapper.open {
+  z-index: 10;
+}
+
+.select-wrapper.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.select-wrapper.error .select-trigger {
+  border-color: var(--theme-error);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-error) 10%, transparent);
+}
+
+/* Select Trigger */
+.select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  background-color: var(--theme-bg-card);
+  border: 1px solid var(--theme-border);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--theme-text-primary);
+  cursor: pointer;
+  transition: border-color 0.1s ease-out;
+  outline: none;
+}
+
+.select-trigger:hover:not(.disabled) {
+  border-color: var(--theme-accent-primary);
+  background-color: var(--theme-bg-hover);
+}
+
+.select-trigger:focus {
+  border-color: var(--theme-accent-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-accent-primary) 10%, transparent);
+}
+
+.select-wrapper.open .select-trigger {
+  border-color: var(--theme-accent-primary);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-accent-primary) 10%, transparent);
+}
+
+.select-wrapper.disabled .select-trigger {
+  cursor: not-allowed;
+  background-color: var(--theme-bg-disabled);
+  color: var(--theme-text-disabled);
+}
+
+/* Select Value */
+.select-value {
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.select-value.placeholder {
+  color: var(--theme-text-placeholder);
+}
+
+/* Dropdown Arrow */
+.select-arrow {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--theme-text-secondary);
+  transition: transform 0.1s ease-out;
+  flex-shrink: 0;
+  margin-left: 0.5rem;
+}
+
+.select-arrow.rotated {
+  transform: rotate(180deg);
+}
+
+/* Dropdown Options Container */
+.select-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 10000;
+  max-height: 0;
+  overflow: hidden;
+  background-color: var(--theme-bg-card);
+  border: 1px solid var(--theme-accent-primary);
+  border-top: none;
+  border-bottom-left-radius: 0.5rem;
+  border-bottom-right-radius: 0.5rem;
+  box-shadow: 0 4px 6px -1px color-mix(in srgb, var(--theme-text-primary) 10%, transparent),
+              0 2px 4px -1px color-mix(in srgb, var(--theme-text-primary) 6%, transparent);
+  transition: max-height 0.1s ease-out;
+  outline: none;
+}
+
+.select-dropdown.open {
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+/* Individual Option */
+.select-option {
+  padding: 0.625rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--theme-text-primary);
+  cursor: pointer;
+  transition: background-color 0.1s ease-out;
+  border-bottom: 1px solid var(--theme-border);
+}
+
+.select-option:last-child {
+  border-bottom: none;
+}
+
+.select-option:hover:not(.disabled) {
+  background-color: var(--theme-bg-hover);
+  color: var(--theme-text-primary);
+}
+
+.select-option.focused:not(.disabled) {
+  background-color: var(--theme-bg-hover);
+  color: var(--theme-text-primary);
+}
+
+.select-option.selected {
+  background-color: var(--theme-accent-primary);
+  color: white;
+  font-weight: 500;
+}
+
+.select-option.selected:hover {
+  background-color: var(--theme-accent-secondary);
+}
+
+.select-option.disabled {
+  opacity: 0.5;
+  color: var(--theme-text-disabled);
+  cursor: not-allowed;
+  background-color: var(--theme-bg-disabled);
+}
+
+.select-option.no-options {
+  color: var(--theme-text-secondary);
+  font-style: italic;
+  cursor: default;
+}
+
+.select-option.no-options:hover {
+  background-color: transparent;
+}
+
+/* Error Message */
+.select-error {
+  margin-top: 0.375rem;
+  font-size: 0.75rem;
+  color: var(--theme-error);
+  line-height: 1.5;
+}
+
+/* Size Variants */
+.size-sm .select-trigger {
+  padding: 0.375rem 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.size-sm .select-option {
+  padding: 0.375rem 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.size-sm .select-arrow {
+  width: 1rem;
+  height: 1rem;
+}
+
+.size-lg .select-trigger {
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+}
+
+.size-lg .select-option {
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+}
+
+.size-lg .select-arrow {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+/* Dark theme specific adjustments */
+[data-theme="dark"] .select-dropdown {
+  border-color: var(--theme-border);
+  box-shadow: 0 4px 6px -1px color-mix(in srgb, black 25%, transparent),
+              0 2px 4px -1px color-mix(in srgb, black 15%, transparent);
+}
+
+/* Custom scrollbar for dropdown */
+.select-dropdown::-webkit-scrollbar {
+  width: 0.375rem;
+}
+
+.select-dropdown::-webkit-scrollbar-track {
+  background: var(--theme-bg-secondary);
+  border-radius: 0.1875rem;
+}
+
+.select-dropdown::-webkit-scrollbar-thumb {
+  background: var(--theme-text-disabled);
+  border-radius: 0.1875rem;
+}
+
+.select-dropdown::-webkit-scrollbar-thumb:hover {
+  background: var(--theme-text-secondary);
+}
+
+/* Focus styles for accessibility */
+.select-trigger:focus-visible,
+.select-dropdown:focus-visible {
+  outline: 2px solid var(--theme-accent-primary);
+  outline-offset: 2px;
+}
+
+/* Animation for smooth dropdown opening */
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.select-dropdown.open {
+  animation: slideDown 0.15s ease-out;
+}
+
+/* Mobile optimizations */
+@media (max-width: 640px) {
+  .select-dropdown {
+    max-height: 12rem;
+  }
+
+  .select-option {
+    padding: 0.75rem;
+    font-size: 1rem;
+  }
+
+  .select-trigger {
+    padding: 0.75rem;
+    font-size: 1rem;
+  }
+}

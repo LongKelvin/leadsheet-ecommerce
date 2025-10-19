@@ -1,0 +1,58 @@
+using LeadService.Application.DTOs;
+using LeadService.Application.Interfaces;
+using MediatR;
+
+namespace LeadService.Application.Features.ReferenceData.Commands.CreateMusician;
+
+public record CreateMusicianCommand : IRequest<MusicianDto>
+{
+    public string Name { get; init; } = string.Empty;
+    public string? Bio { get; init; }
+    public int? BirthYear { get; init; }
+    public int? DeathYear { get; init; }
+    public string? Nationality { get; init; }
+    public string? Website { get; init; }
+    public bool IsComposer { get; init; }
+    public bool IsArranger { get; init; }
+    public bool IsProducer { get; init; }
+}
+
+public class CreateMusicianCommandHandler : IRequestHandler<CreateMusicianCommand, MusicianDto>
+{
+    private readonly IPersonService _personService;
+
+    public CreateMusicianCommandHandler(IPersonService personService)
+    {
+        _personService = personService;
+    }
+
+    public async Task<MusicianDto> Handle(CreateMusicianCommand request, CancellationToken cancellationToken)
+    {
+        var person = await _personService.CreateAsync(
+            request.Name,
+            request.Bio,
+            request.BirthYear,
+            request.DeathYear,
+            request.Nationality,
+            request.Website,
+            request.IsComposer,
+            request.IsArranger,
+            request.IsProducer,
+            cancellationToken);
+
+        return new MusicianDto
+        {
+            Id = person.Id,
+            Name = person.Name,
+            Bio = person.Bio,
+            BirthYear = person.BirthYear,
+            DeathYear = person.DeathYear,
+            Nationality = person.Nationality,
+            Website = person.Website,
+            IsComposer = person.IsComposer,
+            IsArranger = person.IsArranger,
+            IsProducer = person.IsProducer,
+            IsActive = person.IsActive
+        };
+    }
+}

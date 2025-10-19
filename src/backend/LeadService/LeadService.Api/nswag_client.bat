@@ -3,7 +3,7 @@ set BaseUrl=http://localhost:5085
 set ClientOutputPath=..\..\..\..\frontend\LeadSheetFrontend\src\app\api
 set NSwagPath=%USERPROFILE%\.nuget\packages\nswag.msbuild\14.6.1\tools\Net90\dotnet-nswag.dll
 
-echo Generating LeadService NSwag client...
+echo Generating LeadService NSwag clients...
 echo BaseUrl: %BaseUrl%
 echo ClientOutputPath: %ClientOutputPath%
 echo.
@@ -25,18 +25,8 @@ if %ERRORLEVEL% neq 0 (
     exit /b 1
 )
 
-echo Generating leadsheet client...
-dotnet "%NSwagPath%" run NSwagConfigs\nswag-leadsheet.json /variables:BaseUrl=%BaseUrl%,ClientOutputPath=%ClientOutputPath%
-
-if %ERRORLEVEL% equ 0 (
-    echo.
-    echo ✅ LeadService client generated successfully!
-    echo Generated file: %ClientOutputPath%\leadsheet-client.ts
-) else (
-    echo.
-    echo ❌ Failed to generate LeadService client
-)
-
-echo.
+echo Generating clients...
+dotnet %NSwagPath% run NSwagConfigs\nswag-leadsheet.json /variables:BaseUrl=%BaseUrl%,ClientOutputPath=%ClientOutputPath%
+dotnet %NSwagPath% run NSwagConfigs\nswag-referencedata.json /variables:BaseUrl=%BaseUrl%,ClientOutputPath=%ClientOutputPath%
 echo Done.
 pause

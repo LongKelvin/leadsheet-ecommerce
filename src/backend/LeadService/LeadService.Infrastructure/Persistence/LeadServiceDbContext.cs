@@ -13,6 +13,7 @@ public class LeadServiceDbContext(DbContextOptions<LeadServiceDbContext> options
     public DbSet<Genre> Genres { get; set; } = null!;
     public DbSet<MusicalKey> MusicalKeys { get; set; } = null!;
     public DbSet<Tag> Tags { get; set; } = null!;
+    public DbSet<Currency> Currencies { get; set; } = null!;
     
     // Junction/Relationship entities
     public DbSet<LeadSheetPerson> LeadSheetPeople { get; set; } = null!;
@@ -21,7 +22,10 @@ public class LeadServiceDbContext(DbContextOptions<LeadServiceDbContext> options
     
     // Associated entities
     public DbSet<LeadSheetFile> LeadSheetFiles { get; set; } = null!;
-    public DbSet<LeadSheetPricing> LeadSheetPricing { get; set; } = null!;
+    public DbSet<LeadSheetPricing> LeadSheetPricings { get; set; } = null!;
+    public DbSet<PriceHistory> PriceHistories { get; set; } = null!;
+    public DbSet<PromotionalPricing> PromotionalPricings { get; set; } = null!;
+    public DbSet<BulkPricingTier> BulkPricingTiers { get; set; } = null!;
     public DbSet<LeadSheetStatistics> LeadSheetStatistics { get; set; } = null!;
     public DbSet<LeadSheetCopyright> LeadSheetCopyright { get; set; } = null!;
 

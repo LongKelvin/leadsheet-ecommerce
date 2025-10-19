@@ -19,4 +19,8 @@ public interface IGenreService
     Task DeactivateAsync(Guid id, CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default);
     Task<bool> ExistsAsync(string name, CancellationToken cancellationToken = default);
+    
+    // Additional methods for MediatR CRUD operations
+    Task<bool> SetActiveStatusAsync(Guid id, bool isActive, CancellationToken cancellationToken = default);
+    Task<bool> IsGenreInUseAsync(Guid id, CancellationToken cancellationToken = default);
 }

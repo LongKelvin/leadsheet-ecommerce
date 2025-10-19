@@ -3,15 +3,13 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { 
-  LeadSheetsApiClient, 
+import {
+  LeadSheetsApiClient,
   PaginatedResultOfLeadSheetDto,
-  CreateDraftLeadSheetDto, 
+  CreateDraftLeadSheetDto,
   CreateDraftLeadSheetResponse,
   LeadSheetDto as ApiLeadSheetDto,
   UpdateLeadSheetDto,
-  Genre as ApiGenre,
-  Category,
   DifficultyLevel as ApiDifficultyLevel,
   LicenseType,
   LeadSheetStatus as ApiLeadSheetStatus
@@ -31,7 +29,7 @@ import { LeadSheetStatus } from '../enums/leadsheet.enums';
 })
 export class LeadsheetService {
   private readonly baseUrl = `${environment.apiUrl}/api/leadsheets`;
-  
+
   constructor(
     private leadsheetApiClient: LeadSheetsApiClient,
     private http: HttpClient
@@ -39,15 +37,20 @@ export class LeadsheetService {
 
   // CRUD Operations
   createDraft(request: CreateDraftLeadSheetRequest): Observable<CreateDraftLeadSheetResponse> {
+    // Debug logging for currency
+    console.log('LeadsheetService - createDraft request:', {
+      requestCurrency: request.currency,
+      requestLicenseType: request.licenseType
+    });
+    
     // Convert frontend request to backend DTO
     const dto = new CreateDraftLeadSheetDto({
       title: request.title,
-      composer: request.composer,
-      arranger: request.arranger,
-      lyricist: undefined, // Not in frontend model yet
-      genre: this.mapGenre(request.genre),
-      category: Category.Jazz, // Default for now, will add to frontend model
-      keySignature: request.keySignature,
+      composerId: request.composerId, // Use the selected musician ID
+      arrangerId: request.arrangerId, // Use the selected musician ID  
+      lyricistId: undefined, // Not in frontend model yet
+      genreId: request.genreId,
+      musicalKeyId: request.musicalKeyId,
       difficulty: this.mapDifficulty(request.difficulty),
       tempo: request.tempo,
       timeSignature: request.timeSignature || '4/4',
@@ -56,10 +59,15 @@ export class LeadsheetService {
       chordProgression: undefined, // Not in frontend model yet
       form: undefined, // Not in frontend model yet
       price: request.price,
-      currency: 'USD', // Default
-      licenseType: LicenseType.Personal, // Default
+      currency: request.currency || 'USD', // Use request currency or default to USD
+      licenseType: this.mapLicenseType(request.licenseType) || LicenseType.Personal, // Use request license type or default
       copyright: undefined, // Not in frontend model yet
       publisher: undefined // Not in frontend model yet
+    });
+
+    console.log('LeadsheetService - DTO being sent to API:', {
+      dtoCurrency: dto.currency,
+      dtoLicenseType: dto.licenseType
     });
 
     return this.leadsheetApiClient.createDraftLeadSheet(dto).pipe(
@@ -107,7 +115,7 @@ export class LeadsheetService {
         console.error('Error status:', error.status);
         console.error('Error message:', error.message);
         console.error('Error response:', error.error);
-        
+
         // Provide more specific error messages based on status
         let errorMessage = 'Failed to fetch leadsheets. ';
         if (error.status === 401) {
@@ -121,7 +129,7 @@ export class LeadsheetService {
         } else {
           errorMessage += `Server error (${error.status}). Please try again.`;
         }
-        
+
         return throwError(() => new Error(errorMessage));
       })
     );
@@ -137,8 +145,78 @@ export class LeadsheetService {
   }
 
   updateLeadsheet(id: string, request: UpdateLeadSheetRequest): Observable<LeadSheetDto> {
-    return this.http.put<LeadSheetDto>(`${this.baseUrl}/${id}`, request)
-      .pipe(catchError(this.handleError));
+    // Validate required GUID fields before sending to backend
+    if (!request.composerId || !this.isValidGuid(request.composerId)) {
+      return throwError(() => new Error('A valid composer must be selected.'));
+    }
+    
+    if (!request.genreId || !this.isValidGuid(request.genreId)) {
+      return throwError(() => new Error('A valid genre must be selected.'));
+    }
+    
+    if (!request.musicalKeyId || !this.isValidGuid(request.musicalKeyId)) {
+      return throwError(() => new Error('A valid musical key must be selected.'));
+    }
+
+    // Convert frontend request to backend DTO
+    const dto = new UpdateLeadSheetDto({
+      title: request.title?.trim() || '',
+      composerId: request.composerId, // Validated GUID
+      arrangerId: (request.arrangerId && this.isValidGuid(request.arrangerId)) ? request.arrangerId : undefined,
+      genreId: request.genreId, // Validated GUID
+      musicalKeyId: request.musicalKeyId, // Validated GUID
+      difficulty: this.mapDifficulty(request.difficulty),
+      tempo: request.tempo || undefined,
+      timeSignature: request.timeSignature || undefined,
+      description: request.description?.trim() || undefined,
+      price: parseFloat(request.price?.toString() || '0'),
+      // Add default values for fields not in frontend request
+      lyricistId: undefined,
+      durationSeconds: undefined,
+      chordProgression: undefined,
+      form: undefined,
+      currency: 'USD',
+      licenseType: LicenseType.Personal
+    });
+
+    console.log('Sending validated update DTO to backend:', dto);
+
+    return this.leadsheetApiClient.updateLeadSheet(id, dto).pipe(
+      map(apiDto => LeadSheetMapper.mapFromApi(apiDto)),
+      tap((response) => {
+        console.log('Successfully updated leadsheet:', response);
+      }),
+      catchError((error) => {
+        console.error('Error updating leadsheet - Full error:', error);
+        
+        // Extract validation errors from backend response
+        let errorMessage = 'Failed to update leadsheet.';
+        if (error.error && error.error.errors) {
+          const validationErrors = [];
+          for (const [field, messages] of Object.entries(error.error.errors)) {
+            if (Array.isArray(messages)) {
+              validationErrors.push(`${field}: ${messages.join(', ')}`);
+            }
+          }
+          if (validationErrors.length > 0) {
+            errorMessage = `Validation errors: ${validationErrors.join('; ')}`;
+          }
+        } else if (error.error && error.error.message) {
+          errorMessage = error.error.message;
+        }
+        
+        return throwError(() => new Error(errorMessage));
+      })
+    );
+  }
+
+  // GUID validation helper
+  private isValidGuid(guid: string): boolean {
+    if (!guid || guid === '00000000-0000-0000-0000-000000000000') {
+      return false;
+    }
+    const guidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    return guidRegex.test(guid);
   }
 
   deleteLeadsheet(id: string): Observable<void> {
@@ -148,12 +226,21 @@ export class LeadsheetService {
 
   // Status Management
   publishLeadsheet(id: string): Observable<LeadSheetDto> {
-    return this.http.patch<LeadSheetDto>(`${this.baseUrl}/${id}/publish`, { publish: true })
-      .pipe(catchError(this.handleError));
+    const url = `${this.baseUrl}/${id}/publish?publish=true`;
+    return this.http.patch<LeadSheetDto>(url, null)
+      .pipe(
+        tap(response => {
+          console.log('publishLeadsheet - Success response:', response);
+        }),
+        catchError(error => {
+          console.error('publishLeadsheet Error - Full error object:', error);
+          return this.handleError(error);
+        })
+      );
   }
 
   unpublishLeadsheet(id: string): Observable<LeadSheetDto> {
-    return this.http.patch<LeadSheetDto>(`${this.baseUrl}/${id}/publish`, { publish: false })
+    return this.http.patch<LeadSheetDto>(`${this.baseUrl}/${id}/publish?publish=false`, null)
       .pipe(catchError(this.handleError));
   }
 
@@ -193,32 +280,22 @@ export class LeadsheetService {
   }
 
   // Mapping methods for enum conversion
-  private mapGenre(frontendGenre: string): ApiGenre {
-    // Map string to enum value
-    switch (frontendGenre.toLowerCase()) {
-      case 'jazz': return ApiGenre.Jazz;
-      case 'classical': return ApiGenre.Classical;
-      case 'pop': return ApiGenre.Pop;
-      case 'rock': return ApiGenre.Rock;
-      case 'blues': return ApiGenre.Blues;
-      case 'country': return ApiGenre.Country;
-      case 'folk': return ApiGenre.Folk;
-      case 'rnb': return ApiGenre.RnB;
-      case 'gospel': return ApiGenre.Gospel;
-      case 'latin': return ApiGenre.Latin;
-      case 'funk': return ApiGenre.Funk;
-      case 'fusion': return ApiGenre.Fusion;
-      case 'swing': return ApiGenre.Swing;
-      case 'bebop': return ApiGenre.Bebop;
-      case 'bigband': return ApiGenre.BigBand;
-      case 'contemporary': return ApiGenre.Contemporary;
-      case 'traditional': return ApiGenre.Traditional;
-      default: return ApiGenre.Other;
+  // Note: mapGenre() removed - now using reference data IDs directly
+  
+  private mapDifficulty(frontendDifficulty: string | number): ApiDifficultyLevel {
+    // Handle both string and number inputs
+    if (typeof frontendDifficulty === 'number') {
+      // Map number values directly to enum
+      switch (frontendDifficulty) {
+        case 1: return ApiDifficultyLevel.Beginner;
+        case 2: return ApiDifficultyLevel.Intermediate;
+        case 3: return ApiDifficultyLevel.Advanced;
+        case 4: return ApiDifficultyLevel.Professional;
+        default: return ApiDifficultyLevel.Beginner;
+      }
     }
-  }
-
-  private mapDifficulty(frontendDifficulty: string): ApiDifficultyLevel {
-    // Map string to enum value
+    
+    // Handle string values (legacy support)
     switch (frontendDifficulty.toLowerCase()) {
       case 'beginner': return ApiDifficultyLevel.Beginner;
       case 'intermediate': return ApiDifficultyLevel.Intermediate;
@@ -228,9 +305,22 @@ export class LeadsheetService {
     }
   }
 
+  private mapLicenseType(frontendLicenseType?: string): LicenseType | undefined {
+    if (!frontendLicenseType) {
+      return undefined;
+    }
+    
+    switch (frontendLicenseType.toLowerCase()) {
+      case 'personal': return LicenseType.Personal;
+      case 'commercial': return LicenseType.Commercial;
+      case 'educational': return LicenseType.Educational;
+      default: return LicenseType.Personal;
+    }
+  }
+
   private handleError(error: HttpErrorResponse): Observable<never> {
     let errorMessage = 'An unexpected error occurred';
-    
+
     if (error.error instanceof ErrorEvent) {
       // Client-side error
       errorMessage = `Error: ${error.error.message}`;
@@ -262,7 +352,7 @@ export class LeadsheetService {
           errorMessage = `Error: ${error.status} - ${error.statusText}`;
       }
     }
-    
+
     return throwError(() => new Error(errorMessage));
   }
 }

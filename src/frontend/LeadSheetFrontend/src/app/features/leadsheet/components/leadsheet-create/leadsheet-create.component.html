@@ -72,52 +72,134 @@
               }
             </div>
 
-            <!-- Composer -->
-            <div class="form-group">
-              <label for="composer" class="form-label required">Composer</label>
-              <input 
-                id="composer"
-                type="text" 
-                formControlName="composer"
-                class="form-input"
-                placeholder="Enter composer name"
-                aria-describedby="composer-error">
-              @if (isFieldInvalid('composer')) {
-                <div id="composer-error" class="form-error" role="alert">
-                  Composer is required
+            <!-- Two Column Layout for Composer and Arranger -->
+            <div class="grid-2">
+              <!-- Composer Search -->
+              <div class="form-group">
+                <label for="composer" class="form-label required">Composer</label>
+                <div class="search-dropdown">
+                  <input 
+                    type="text"
+                    class="form-input search-input"
+                    placeholder="Search or enter composer name..."
+                    [value]="composerSearchTerm"
+                    (input)="onComposerSearch($any($event.target).value || '')">
+                  
+                  @if (composerSearchTerm && (filteredComposers$ | async)?.length) {
+                    <div class="dropdown-results">
+                      @for (composer of filteredComposers$ | async; track composer.id) {
+                        <div class="dropdown-item" (click)="onComposerSelect(composer)">
+                          <div class="musician-name">{{ composer.name }}</div>
+                          @if (composer.nationality) {
+                            <div class="musician-detail">{{ composer.nationality }}</div>
+                          }
+                        </div>
+                      }
+                      
+                      @if (shouldShowCreateComposerOption()) {
+                        <div class="dropdown-item create-new" (click)="showCreateComposerModal()">
+                          <div class="create-icon">+</div>
+                          <div class="create-text">
+                            <div class="create-title">Create "{{ composerSearchTerm }}"</div>
+                            <div class="create-subtitle">Add as new composer</div>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  }
                 </div>
-              }
+                @if (isFieldInvalid('composer')) {
+                  <div class="form-error" role="alert">
+                    Composer is required
+                  </div>
+                }
+              </div>
+
+              <!-- Arranger Search -->
+              <div class="form-group">
+                <label for="arranger" class="form-label">Arranger</label>
+                <div class="search-dropdown">
+                  <input 
+                    type="text"
+                    class="form-input search-input"
+                    placeholder="Search or enter arranger name..."
+                    [value]="arrangerSearchTerm"
+                    (input)="onArrangerSearch($any($event.target).value || '')">
+                  
+                  @if (arrangerSearchTerm && (filteredArrangers$ | async)?.length) {
+                    <div class="dropdown-results">
+                      @for (arranger of filteredArrangers$ | async; track arranger.id) {
+                        <div class="dropdown-item" (click)="onArrangerSelect(arranger)">
+                          <div class="musician-name">{{ arranger.name }}</div>
+                          @if (arranger.nationality) {
+                            <div class="musician-detail">{{ arranger.nationality }}</div>
+                          }
+                        </div>
+                      }
+                      
+                      @if (shouldShowCreateArrangerOption()) {
+                        <div class="dropdown-item create-new" (click)="showCreateArrangerModal()">
+                          <div class="create-icon">+</div>
+                          <div class="create-text">
+                            <div class="create-title">Create "{{ arrangerSearchTerm }}"</div>
+                            <div class="create-subtitle">Add as new arranger</div>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+                <div class="form-help">
+                  If different from composer
+                </div>
+              </div>
             </div>
 
-            <!-- Two Column Layout -->
+            <!-- Two Column Layout - Genre and Key -->
             <div class="grid-2">
               <!-- Genre -->
               <div class="form-group">
-                <label for="genre" class="form-label required">Genre</label>
+                <label for="genreId" class="form-label required">Genre</label>
                 <select 
-                  id="genre"
-                  formControlName="genre"
+                  id="genreId"
+                  formControlName="genreId"
                   class="form-select"
                   aria-describedby="genre-error">
                   <option value="">Select a genre</option>
-                  <option value="Jazz">Jazz</option>
-                  <option value="Blues">Blues</option>
-                  <option value="Rock">Rock</option>
-                  <option value="Pop">Pop</option>
-                  <option value="Classical">Classical</option>
-                  <option value="Folk">Folk</option>
-                  <option value="Country">Country</option>
-                  <option value="Latin">Latin</option>
-                  <option value="Gospel">Gospel</option>
-                  <option value="Other">Other</option>
+                  @for (genre of genres$ | async; track genre.id) {
+                    <option [value]="genre.id">{{ genre.name }}</option>
+                  }
                 </select>
-                @if (isFieldInvalid('genre')) {
+                @if (isFieldInvalid('genreId')) {
                   <div id="genre-error" class="form-error" role="alert">
                     Genre is required
                   </div>
                 }
               </div>
 
+              <!-- Key -->
+              <div class="form-group">
+                <label for="musicalKeyId" class="form-label required">Key</label>
+                <select 
+                  id="musicalKeyId"
+                  formControlName="musicalKeyId"
+                  class="form-select"
+                  aria-describedby="key-error">
+                  <option value="">Select key</option>
+                  @for (key of musicalKeys$ | async; track key.id) {
+                    <option [value]="key.id">{{ key.name }}</option>
+                  }
+                </select>
+                @if (isFieldInvalid('musicalKeyId')) {
+                  <div id="key-error" class="form-error" role="alert">
+                    Key is required
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Two Column Layout - Difficulty and Tempo -->
+            <div class="grid-2">
               <!-- Difficulty -->
               <div class="form-group">
                 <label for="difficulty" class="form-label required">Difficulty</label>
@@ -127,64 +209,13 @@
                   class="form-select"
                   aria-describedby="difficulty-error">
                   <option value="">Select difficulty</option>
-                  <option value="Beginner">Beginner</option>
-                  <option value="Intermediate">Intermediate</option>
-                  <option value="Advanced">Advanced</option>
-                  <option value="Expert">Expert</option>
+                  @for (level of difficultyLevels; track level.value) {
+                    <option [value]="level.value" [title]="level.description">{{ level.label }}</option>
+                  }
                 </select>
                 @if (isFieldInvalid('difficulty')) {
                   <div id="difficulty-error" class="form-error" role="alert">
                     Difficulty is required
-                  </div>
-                }
-              </div>
-            </div>
-
-            <!-- Three Column Layout -->
-            <div class="grid-3">
-              <!-- Key -->
-              <div class="form-group">
-                <label for="keySignature" class="form-label required">Key</label>
-                <select 
-                  id="keySignature"
-                  formControlName="keySignature"
-                  class="form-select"
-                  aria-describedby="key-error">
-                  <option value="">Select key</option>
-                  <option value="C Major">C Major</option>
-                  <option value="G Major">G Major</option>
-                  <option value="D Major">D Major</option>
-                  <option value="A Major">A Major</option>
-                  <option value="E Major">E Major</option>
-                  <option value="B Major">B Major</option>
-                  <option value="F# Major">F# Major</option>
-                  <option value="C# Major">C# Major</option>
-                  <option value="F Major">F Major</option>
-                  <option value="Bb Major">Bb Major</option>
-                  <option value="Eb Major">Eb Major</option>
-                  <option value="Ab Major">Ab Major</option>
-                  <option value="Db Major">Db Major</option>
-                  <option value="Gb Major">Gb Major</option>
-                  <option value="Cb Major">Cb Major</option>
-                  <option value="A Minor">A Minor</option>
-                  <option value="E Minor">E Minor</option>
-                  <option value="B Minor">B Minor</option>
-                  <option value="F# Minor">F# Minor</option>
-                  <option value="C# Minor">C# Minor</option>
-                  <option value="G# Minor">G# Minor</option>
-                  <option value="D# Minor">D# Minor</option>
-                  <option value="A# Minor">A# Minor</option>
-                  <option value="D Minor">D Minor</option>
-                  <option value="G Minor">G Minor</option>
-                  <option value="C Minor">C Minor</option>
-                  <option value="F Minor">F Minor</option>
-                  <option value="Bb Minor">Bb Minor</option>
-                  <option value="Eb Minor">Eb Minor</option>
-                  <option value="Ab Minor">Ab Minor</option>
-                </select>
-                @if (isFieldInvalid('keySignature')) {
-                  <div id="key-error" class="form-error" role="alert">
-                    Key is required
                   </div>
                 }
               </div>
@@ -205,25 +236,21 @@
                   Typical range: 60-180 BPM
                 </div>
               </div>
+            </div>
 
-              <!-- Price -->
-              <div class="form-group">
-                <label for="price" class="form-label required">Price ($)</label>
-                <input 
-                  id="price"
-                  type="number" 
-                  formControlName="price"
-                  class="form-input"
-                  placeholder="4.99"
-                  min="0"
-                  step="0.01"
-                  aria-describedby="price-error">
-                @if (isFieldInvalid('price')) {
-                  <div id="price-error" class="form-error" role="alert">
-                    Price is required
-                  </div>
-                }
-              </div>
+            <!-- Pricing Section -->
+            <div class="form-group">
+              <label class="form-label required">Pricing & Currency</label>
+              <app-pricing-input
+                [initialPricing]="currentPricing"
+                (pricingChange)="onPricingChange($event)"
+                (validityChange)="onPricingValidityChange($event)">
+              </app-pricing-input>
+              @if (!isPricingValid && currentPricing !== undefined) {
+                <div class="form-error" role="alert">
+                  Please complete the pricing information
+                </div>
+              }
             </div>
 
             <!-- Description -->
@@ -462,16 +489,24 @@
               </div>
               <div class="detail-row">
                 <span class="detail-label">Composer:</span>
-                <span class="detail-value">{{ createdLeadsheet.composer }}</span>
+                <span class="detail-value">{{ createdLeadsheet.composerName }}</span>
               </div>
               <div class="detail-row">
                 <span class="detail-label">Genre:</span>
-                <span class="detail-value">{{ createdLeadsheet.genre }}</span>
+                <span class="detail-value">{{ createdLeadsheet.genreName }}</span>
               </div>
-              @if (createdLeadsheet.price) {
+              @if (createdLeadsheet.price && currentPricing) {
                 <div class="detail-row">
                   <span class="detail-label">Price:</span>
-                  <span class="detail-value">${{ createdLeadsheet.price }}</span>
+                  <span class="detail-value">
+                    @if (currentPricing.discountPercentage && currentPricing.discountPercentage > 0) {
+                      <span class="price-original">{{ currencyService.formatPrice(currentPricing.price, currentPricing.currency) }}</span>
+                      <span class="price-discounted">{{ currencyService.formatPrice(currentPricing.finalPrice || currentPricing.price, currentPricing.currency) }}</span>
+                      <span class="discount-badge">{{ currentPricing.discountPercentage }}% off</span>
+                    } @else {
+                      {{ currencyService.formatPrice(createdLeadsheet.price, currentPricing.currency) }}
+                    }
+                  </span>
                 </div>
               }
               
@@ -528,3 +563,76 @@
     }
   </div>
 </div>
+
+<!-- Create Musician Modal -->
+@if (showCreateMusicianModal) {
+  <div class="modal-overlay" (click)="hideCreateMusicianModal()">
+    <div class="modal-container" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Create New {{ createMusicianType === 'composer' ? 'Composer' : 'Arranger' }}</h3>
+        <button type="button" class="btn-close" (click)="hideCreateMusicianModal()" aria-label="Close">
+          <svg class="close-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      
+      <form #createMusicianForm="ngForm" (ngSubmit)="createNewMusician({ name: musicianName, bio: musicianBio, nationality: musicianNationality })" class="modal-form">
+        <div class="form-group">
+          <label for="musicianName" class="form-label required">Name</label>
+          <input 
+            id="musicianName"
+            type="text" 
+            class="form-input"
+            [(ngModel)]="musicianName"
+            name="musicianName"
+            required
+            placeholder="Enter musician name">
+        </div>
+
+        <div class="form-group">
+          <label for="musicianBio" class="form-label">Bio</label>
+          <textarea 
+            id="musicianBio"
+            class="form-textarea"
+            [(ngModel)]="musicianBio"
+            name="musicianBio"
+            rows="3"
+            placeholder="Brief biography (optional)"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="musicianNationality" class="form-label">Nationality</label>
+          <input 
+            id="musicianNationality"
+            type="text" 
+            class="form-input"
+            [(ngModel)]="musicianNationality"
+            name="musicianNationality"
+            placeholder="e.g., American, Brazilian (optional)">
+        </div>
+
+        <div class="modal-actions">
+          <button 
+            type="button" 
+            class="btn btn-secondary"
+            (click)="hideCreateMusicianModal()"
+            [disabled]="isCreatingMusician">
+            Cancel
+          </button>
+          <button 
+            type="submit" 
+            class="btn btn-primary"
+            [disabled]="!createMusicianForm.valid || isCreatingMusician">
+            @if (isCreatingMusician) {
+              <div class="loading-spinner"></div>
+              Creating...
+            } @else {
+              Create {{ createMusicianType === 'composer' ? 'Composer' : 'Arranger' }}
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

@@ -1,0 +1,246 @@
+<!-- Refined Table Component with Custom CSS (Flowbite-inspired) -->
+<div class="table-container">
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="table-loading">
+    <div class="loading-spinner"></div>
+    <p class="loading-text">Loading data...</p>
+  </div>
+
+  <!-- Table -->
+  <div *ngIf="!isLoading" class="table-wrapper">
+    <table class="data-table">
+      <!-- Table Header -->
+      <thead class="table-head">
+        <tr>
+          <!-- Checkbox Column -->
+          <th *ngIf="selectable" scope="col" class="table-header-cell checkbox-column">
+            <div class="checkbox-container">
+              <input title="Select all"
+                type="checkbox"
+                class="table-checkbox"
+                [checked]="allSelected"
+                [indeterminate]="indeterminate"
+                (change)="toggleAllSelection()"
+                [attr.aria-label]="allSelected ? 'Deselect all' : 'Select all'"
+              >
+            </div>
+          </th>
+
+          <!-- Data Columns -->
+          <th
+            *ngFor="let column of columns"
+            scope="col"
+            class="table-header-cell"
+            [class.sortable-header]="column.sortable"
+            [style.width]="column.width"
+            (click)="onSort(column)"
+          >
+            <div class="header-content">
+              <span class="header-label">{{ column.label }}</span>
+              <mat-icon
+                *ngIf="column.sortable"
+                class="sort-icon"
+                [class.sort-active]="sortColumn === column.key"
+              >
+                {{ getSortIcon(column) }}
+              </mat-icon>
+            </div>
+          </th>
+
+          <!-- Actions Column -->
+          <th *ngIf="actions.length > 0 || menuActions.length > 0" scope="col" class="table-header-cell actions-column">
+            <span class="header-label">Actions</span>
+          </th>
+        </tr>
+      </thead>
+
+      <!-- Table Body -->
+      <tbody class="table-body">
+        <tr
+          *ngFor="let item of data; trackBy: trackByFn"
+          class="table-row"
+          [class.row-selected]="isSelected(item)"
+        >
+          <!-- Checkbox Cell -->
+          <td *ngIf="selectable" class="table-cell checkbox-column">
+            <div class="checkbox-container">
+              <input title="Select item"
+                type="checkbox"
+                class="table-checkbox"
+                [checked]="isSelected(item)"
+                (change)="toggleItemSelection(item)"
+                (click)="$event.stopPropagation()"
+                [attr.aria-label]="'Select item'"
+              >
+            </div>
+          </td>
+
+          <!-- Data Cells -->
+          <td
+            *ngFor="let column of columns"
+            class="table-cell"
+            [attr.data-label]="column.label"
+          >
+            <!-- Text Content -->
+            <div *ngIf="column.type === 'text' || !column.type" class="cell-text">
+              {{ formatCellValue(item[column.key], column) }}
+            </div>
+
+            <!-- Date Content -->
+            <div *ngIf="column.type === 'date'" class="cell-date">
+              {{ formatCellValue(item[column.key], column) }}
+            </div>
+
+            <!-- Price Content -->
+            <div *ngIf="column.type === 'price'" class="cell-price">
+              {{ formatCellValue(item[column.key], column) }}
+            </div>
+
+            <!-- Status Content -->
+            <div *ngIf="column.type === 'status'">
+              <span
+                class="status-badge"
+                [ngClass]="getStatusClass(item[column.key])"
+              >
+                <mat-icon class="status-icon-sm">{{ getStatusIcon(item[column.key]) }}</mat-icon>
+                <span class="status-text">{{ item[column.key] }}</span>
+              </span>
+            </div>
+
+            <!-- Custom Template Content -->
+            <div *ngIf="column.type === 'custom'" class="cell-custom">
+              <ng-container [ngSwitch]="column.key">
+                <!-- Title with Tags Example -->
+                <div *ngSwitchCase="'title'" class="title-wrapper">
+                  <span
+                    class="title-text"
+                    [title]="item.title"
+                  >
+                    {{ item.title }}
+                  </span>
+                  <div class="tags-wrapper" *ngIf="item.tags && item.tags.length > 0">
+                    <span
+                      *ngFor="let tag of item.tags.slice(0, 3)"
+                      class="tag-badge"
+                    >
+                      {{ tag }}
+                    </span>
+                    <span
+                      *ngIf="item.tags.length > 3"
+                      class="tag-badge tag-more"
+                      [title]="item.tags.slice(3).join(', ')"
+                    >
+                      +{{ item.tags.length - 3 }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Genre Example -->
+                <span *ngSwitchCase="'genre'" class="genre-badge">
+                  {{ item[column.key] }}
+                </span>
+                
+                <!-- Genre Name (new field) -->
+                <span *ngSwitchCase="'genreName'" class="genre-badge">
+                  {{ item[column.key] }}
+                </span>
+
+                <!-- File Status Example -->
+                <div *ngSwitchCase="'hasFiles'" class="file-status">
+                  <mat-icon
+                    class="file-icon"
+                    [class.file-available]="item.mainFileUrl"
+                    [title]="item.mainFileUrl ? 'PDF Available' : 'No PDF'"
+                  >
+                    {{ item.mainFileUrl ? 'picture_as_pdf' : 'description' }}
+                  </mat-icon>
+                  <span class="file-label">
+                    {{ item.mainFileUrl ? 'PDF' : 'None' }}
+                  </span>
+                </div>
+
+                <!-- Default fallback -->
+                <span *ngSwitchDefault class="cell-text">
+                  {{ item[column.key] }}
+                </span>
+              </ng-container>
+            </div>
+          </td>
+
+          <!-- Actions Cell -->
+          <td *ngIf="actions.length > 0 || menuActions.length > 0" class="table-cell actions-column">
+            <div class="action-buttons">
+              <!-- Direct Action Buttons -->
+              <button
+                *ngFor="let action of actions"
+                type="button"
+                class="action-button"
+                [class.action-primary]="action.color === 'primary' || !action.color"
+                [class.action-accent]="action.color === 'accent'"
+                [class.action-warn]="action.color === 'warn'"
+                [disabled]="action.disabled && action.disabled(item)"
+                [style.display]="action.visible && !action.visible(item) ? 'none' : 'inline-flex'"
+                [title]="action.label"
+                (click)="onActionClick(action, item)"
+              >
+                <mat-icon class="action-icon">{{ action.icon }}</mat-icon>
+              </button>
+
+              <!-- Menu Actions -->
+              <div
+                *ngIf="menuActions.length > 0"
+                class="relative"
+                #actionsMenuContainer
+              >
+                <button
+                  type="button"
+                  class="action-button action-menu"
+                  (click)="toggleActionsMenu(item, $event)"
+                  [attr.aria-expanded]="isActionsMenuOpen(item)"
+                  title="More Actions"
+                >
+                  <mat-icon class="action-icon">more_vert</mat-icon>
+                </button>
+
+                <!-- Custom Dropdown Menu -->
+                <div
+                  *ngIf="isActionsMenuOpen(item)"
+                  class="actions-dropdown"
+                  role="menu"
+                  aria-orientation="vertical"
+                >
+                  <ng-container *ngFor="let menuAction of menuActions">
+                    <button
+                      *ngIf="!menuAction.divider && (!menuAction.visible || menuAction.visible(item))"
+                      type="button"
+                      class="menu-item"
+                      [class.delete-action]="menuAction.class === 'delete-action'"
+                      [disabled]="menuAction.disabled && menuAction.disabled(item)"
+                      (click)="onMenuActionClick(menuAction, item)"
+                      role="menuitem"
+                    >
+                      <mat-icon class="menu-item-icon">{{ menuAction.icon }}</mat-icon>
+                      <span class="menu-item-text">{{ menuAction.label }}</span>
+                    </button>
+                    <div *ngIf="menuAction.divider" class="menu-divider"></div>
+                  </ng-container>
+                </div>
+              </div>
+            </div>
+          </td>
+        </tr>
+
+        <!-- No Data Row -->
+        <tr *ngIf="data.length === 0" class="no-data-row">
+          <td [attr.colspan]="getTotalColumns()" class="no-data-cell">
+            <div class="no-data-content">
+              <mat-icon class="no-data-icon">search_off</mat-icon>
+              <p class="no-data-title">{{ noDataMessage }}</p>
+              <p class="no-data-subtitle">{{ noDataSubtitle }}</p>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

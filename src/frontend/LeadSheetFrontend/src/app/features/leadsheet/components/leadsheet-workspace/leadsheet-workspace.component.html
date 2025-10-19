@@ -8,13 +8,13 @@
         </svg>
         <h2 class="workspace-title">LeadSheet Studio</h2>
       </div>
-      <button class="sidebar-toggle" (click)="toggleSidebar()" *ngIf="!isMobile()">
+      <button title="toggle" class="sidebar-toggle" (click)="toggleSidebar()" *ngIf="!isMobile()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M3 12h18m-9-9l9 9-9 9"/>
         </svg>
       </button>
     </div>
-    
+
     <nav class="sidebar-navigation">
       <ul class="nav-menu">
         <li class="nav-item">
@@ -25,7 +25,7 @@
             <span class="nav-text" *ngIf="!isSidebarCollapsed">Dashboard</span>
           </a>
         </li>
-        
+
         <li class="nav-item">
           <a class="nav-link" [class.active]="currentView === 'leadsheets'" (click)="setActiveView('leadsheets')">
             <svg viewBox="0 0 24 24" class="nav-icon">
@@ -34,7 +34,7 @@
             <span class="nav-text" *ngIf="!isSidebarCollapsed">My LeadSheets</span>
           </a>
         </li>
-        
+
         <li class="nav-item">
           <a class="nav-link" [class.active]="currentView === 'analytics'" (click)="setActiveView('analytics')">
             <svg viewBox="0 0 24 24" class="nav-icon">
@@ -43,7 +43,7 @@
             <span class="nav-text" *ngIf="!isSidebarCollapsed">Analytics</span>
           </a>
         </li>
-        
+
         <li class="nav-item">
           <a class="nav-link" [class.active]="currentView === 'files'" (click)="setActiveView('files')">
             <svg viewBox="0 0 24 24" class="nav-icon">
@@ -52,9 +52,9 @@
             <span class="nav-text" *ngIf="!isSidebarCollapsed">File Manager</span>
           </a>
         </li>
-        
+
         <li class="nav-divider" *ngIf="!isSidebarCollapsed"></li>
-        
+
         <li class="nav-item">
           <a class="nav-link" [class.active]="currentView === 'settings'" (click)="setActiveView('settings')">
             <svg viewBox="0 0 24 24" class="nav-icon">
@@ -73,8 +73,8 @@
     <!-- Workspace Header -->
     <header class="workspace-header">
       <!-- Mobile Hamburger Menu -->
-      <button 
-        class="mobile-menu-toggle" 
+      <button
+        class="mobile-menu-toggle"
         (click)="toggleSidebar()"
         [attr.aria-expanded]="!isSidebarCollapsed"
         aria-label="Toggle navigation menu">
@@ -82,20 +82,45 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
         </svg>
       </button>
-      
+
       <div class="header-left">
         <h1 class="page-title">{{ getPageTitle() }}</h1>
         <p class="page-subtitle" *ngIf="getPageSubtitle()">{{ getPageSubtitle() }}</p>
       </div>
-      
+
       <div class="header-actions">
+        <!-- View Switcher for LeadSheets views -->
+        <div class="view-switcher" *ngIf="isLeadsheetsView()">
+          <button
+            class="view-btn"
+            [class.active]="isCardView()"
+            (click)="switchToCardView()"
+            title="Card View">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7" rx="1"/>
+              <rect x="14" y="3" width="7" height="7" rx="1"/>
+              <rect x="3" y="14" width="7" height="7" rx="1"/>
+              <rect x="14" y="14" width="7" height="7" rx="1"/>
+            </svg>
+          </button>
+          <button
+            class="view-btn"
+            [class.active]="isTableView()"
+            (click)="switchToTableView()"
+            title="Table View">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 6h18M3 12h18m-9-6v12"/>
+            </svg>
+          </button>
+        </div>
+
         <button class="btn btn-secondary" (click)="onImport()">
           <svg viewBox="0 0 24 24" class="btn-icon">
             <path d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" stroke="currentColor" fill="none" stroke-width="2"/>
           </svg>
           Import
         </button>
-        
+
         <div class="dropdown" [class.open]="isCreateDropdownOpen">
           <button class="btn btn-primary dropdown-toggle" (click)="toggleCreateDropdown()">
             <svg viewBox="0 0 24 24" class="btn-icon">
@@ -106,7 +131,7 @@
               <path d="M6 9l6 6 6-6" stroke="currentColor" fill="none" stroke-width="2"/>
             </svg>
           </button>
-          
+
           <div class="dropdown-menu" *ngIf="isCreateDropdownOpen">
             <a class="dropdown-item" (click)="onCreateLeadsheet()">
               <svg viewBox="0 0 24 24" class="dropdown-icon">
@@ -135,10 +160,10 @@
     <div class="workspace-content">
       <!-- Dashboard Overview -->
       <app-dashboard-overview *ngIf="showDashboardOverview"></app-dashboard-overview>
-      
+
       <!-- Router Outlet for other views -->
       <router-outlet *ngIf="showRouterOutlet"></router-outlet>
-      
+
       <!-- Placeholder for other views -->
       <div *ngIf="!showDashboardOverview && !showRouterOutlet" class="view-placeholder">
         <div class="placeholder-content">

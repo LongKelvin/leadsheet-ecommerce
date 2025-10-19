@@ -1,0 +1,224 @@
+<div class="leadsheet-table-container">
+  <!-- Header with Filters and Actions -->
+  <div class="filter-card">
+    <div class="filter-card-header">
+      <div class="filter-card-title">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6h18"></path>
+          <path d="M7 12h10"></path>
+          <path d="M10 18h4"></path>
+        </svg>
+        Leadsheet Management
+      </div>
+      <!-- <div class="header-actions">
+        <button
+          class="btn btn-primary"
+          (click)="onCreateNew()"
+        >
+          <mat-icon>add</mat-icon>
+          Create New
+        </button>
+      </div> -->
+    </div>
+
+    <div class="filter-card-content">
+      <!-- Advanced Search and Filters -->
+      <form [formGroup]="searchForm" class="filter-form">
+        <!-- Search and Filter Row -->
+        <div class="search-filter-row">
+          <!-- Search Group -->
+          <div class="search-group">
+            <label for="search-input" class="form-label">
+              Search Leadsheets
+            </label>
+            <div class="search-input-wrapper">
+              <div class="search-icon">
+                <svg class="search-icon-svg" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 20">
+                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z"/>
+                </svg>
+              </div>
+              <input
+                type="text"
+                id="search-input"
+                formControlName="search"
+                placeholder="Title, composer, description, tags..."
+                class="search-input"
+              />
+            </div>
+          </div>
+
+          <!-- Filter Groups -->
+          <div class="filter-groups">
+            <!-- Status Filter -->
+            <app-custom-select
+              id="status-select"
+              label="Status"
+              [options]="statusOptions"
+              formControlName="status"
+              size="sm"
+            ></app-custom-select>
+
+            <!-- Genre Filter -->
+            <app-custom-select
+              id="genre-select"
+              label="Genre"
+              [options]="genreOptions"
+              formControlName="genre"
+              size="sm"
+            ></app-custom-select>
+
+            <!-- File Status Filter -->
+            <app-custom-select
+              id="files-select"
+              label="Files"
+              [options]="fileStatusOptions"
+              formControlName="hasFiles"
+              size="sm"
+            ></app-custom-select>
+          </div>
+        </div>
+
+        <div class="filter-actions">
+          <!-- Clear Filters Button (Left Side) -->
+          <button
+            *ngIf="hasActiveFilters()"
+            type="button"
+            (click)="clearFilters()"
+            class="clear-filters-btn"
+          >
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+            Clear Filters
+          </button>
+
+          <!-- Spacer to push Bulk Actions to the right -->
+          <div class="actions-spacer"></div>
+
+          <!-- Bulk Actions (Right Side) -->
+          <div class="bulk-actions" *ngIf="getSelectedCount() > 0">
+            <span class="selected-count">
+              {{ getSelectedCount() }} selected
+            </span>
+
+            <button
+              type="button"
+              (click)="bulkDelete()"
+              [disabled]="isLoading || isBulkDeleting"
+              class="btn-action delete-btn"
+              title="Delete Selected Items"
+            >
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+              </svg>
+              Delete Selected
+            </button>
+
+            <button
+              type="button"
+              (click)="bulkPublish()"
+              [disabled]="isLoading"
+              class="btn-action publish-btn"
+              title="Publish Ready Items"
+            >
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+              </svg>
+              Publish Ready
+            </button>
+
+            <button
+              type="button"
+              (click)="exportSelected()"
+              [disabled]="isLoading"
+              class="btn-action export-btn"
+              title="Export Selected Items"
+            >
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+              </svg>
+              Export Selected
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-container">
+    <mat-spinner diameter="40"></mat-spinner>
+    <p>Loading leadsheets...</p>
+  </div>
+
+  <!-- Custom Table -->
+  <div *ngIf="!isLoading" class="table-container">
+    <app-custom-table
+      [columns]="columns"
+      [data]="filteredData"
+      [actions]="actions"
+      [menuActions]="menuActions"
+      [selectable]="true"
+      [isLoading]="isLoading"
+      [selectedItems]="selectedRows"
+      (selectionChange)="onSelectionChange($event)"
+    >
+      <!-- Custom column templates using content projection -->
+      <ng-template #customCell let-column="column" let-row="row">
+        <!-- Genre Column -->
+        <div *ngIf="column.key === 'genreName'" class="genre-cell">
+          <mat-chip class="genre-chip" [class]="'genre-' + row.genreName.toLowerCase()">
+            {{ row.genreName }}
+          </mat-chip>
+        </div>
+
+        <!-- Status Column -->
+        <div *ngIf="column.key === 'status'" class="status-cell">
+          <mat-chip
+            class="status-chip"
+            [class]="'status-' + row.status.toLowerCase()"
+          >
+            <mat-icon matChipLeading *ngIf="row.status === LeadSheetStatus.Published">check_circle</mat-icon>
+            <mat-icon matChipLeading *ngIf="row.status === LeadSheetStatus.Ready">schedule</mat-icon>
+            <mat-icon matChipLeading *ngIf="row.status === LeadSheetStatus.Draft">edit</mat-icon>
+            {{ row.status }}
+          </mat-chip>
+        </div>
+
+        <!-- Price Column -->
+        <div *ngIf="column.key === 'price'" class="price-cell">
+          <span class="price-display">{{ formatPrice(row.price) }}</span>
+        </div>
+
+        <!-- Files Column -->
+        <div *ngIf="column.key === 'hasFiles'" class="files-cell">
+          <div class="file-status">
+            <mat-icon
+              [class]="row.hasConfirmedFiles ? 'text-success' : 'text-muted'"
+              [matTooltip]="row.hasConfirmedFiles ? 'Files available' : 'No files uploaded'"
+            >
+              {{ row.hasConfirmedFiles ? 'check_circle' : 'cancel' }}
+            </mat-icon>
+            <button
+              *ngIf="row.mainFileId"
+              mat-icon-button
+              color="primary"
+              (click)="onViewPdf(row)"
+              matTooltip="View PDF"
+              class="view-pdf-btn"
+              [disabled]="viewingFileIds.has(row.mainFileId)"
+            >
+              <mat-icon>picture_as_pdf</mat-icon>
+            </button>
+          </div>
+        </div>
+      </ng-template>
+    </app-custom-table>
+  </div>
+
+  <!-- Results Summary -->
+  <div class="results-summary" *ngIf="!isLoading">
+    <span>Showing {{ filteredData.length }} of {{ tableData.length }} leadsheets</span>
+    <span *ngIf="getSelectedCount() > 0"> | {{ getSelectedCount() }} selected</span>
+  </div>
+</div>

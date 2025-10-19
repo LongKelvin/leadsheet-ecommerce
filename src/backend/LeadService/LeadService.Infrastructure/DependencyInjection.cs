@@ -1,9 +1,11 @@
 ﻿using LeadService.Application.Events.Handlers;
 using LeadService.Application.Interfaces;
 using LeadService.Domain.Interfaces;
+using LeadService.Domain.Repositories;
 using LeadService.Infrastructure.Messaging;
 using LeadService.Infrastructure.Persistence;
 using LeadService.Infrastructure.Persistence.Repositories;
+using LeadService.Infrastructure.Repositories;
 using LeadService.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -78,6 +80,13 @@ public static class DependencyInjection
     private static IServiceCollection AddRepositories(this IServiceCollection services)
     {
         services.AddScoped<ILeadSheetRepository, LeadSheetRepository>();
+
+        // Core pricing repositories
+        services.AddScoped<ILeadSheetPricingRepository, LeadSheetPricingRepository>();
+        services.AddScoped<ICurrencyRepository, CurrencyRepository>();
+        services.AddScoped<IPriceHistoryRepository, PriceHistoryRepository>();
+        services.AddScoped<IPromotionalPricingRepository, PromotionalPricingRepository>();
+        services.AddScoped<IBulkPricingTierRepository, BulkPricingTierRepository>();
         
         return services;
     }
@@ -176,9 +185,11 @@ public static class DependencyInjection
 
         // Register event handlers
         services.AddScoped<FileUploadedIntegrationEventHandler>();
+        services.AddScoped<FileReplacedIntegrationEventHandler>();
 
         // Register background service for consuming events
         services.AddHostedService<FileUploadedEventConsumer>();
+        services.AddHostedService<FileReplacedEventConsumer>();
 
         return services;
     }
@@ -244,6 +255,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Interfaces.IMusicalKeyService, Services.MusicalKeyService>();
         services.AddScoped<Application.Interfaces.IPersonService, Services.PersonService>();
         services.AddScoped<Application.Interfaces.ITagService, Services.TagService>();
+        services.AddScoped<Domain.Services.PricingService>();
         return services;
     }
 }

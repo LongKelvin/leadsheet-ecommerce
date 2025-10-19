@@ -15,7 +15,7 @@ public class LeadSheetPricing
     public Guid Id { get; private set; }
     public Guid LeadSheetId { get; private set; }
     public decimal BasePrice { get; private set; }
-    public string Currency { get; private set; } = "USD";
+    public Guid CurrencyId { get; private set; }
     public decimal DiscountPercentage { get; private set; }
     public decimal DiscountAmount { get; private set; }
     public DateTime? DiscountStartDate { get; private set; }
@@ -24,9 +24,11 @@ public class LeadSheetPricing
     public DateTime EffectiveFrom { get; private set; }
     public DateTime? EffectiveUntil { get; private set; }
     public DateTime CreatedAt { get; private set; }
+    public DateTime? UpdatedAt { get; private set; }
 
     // Navigation properties
     public LeadSheet LeadSheet { get; private set; } = null!;
+    public Currency Currency { get; private set; } = null!;
 
     // Domain Events
     public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
@@ -37,7 +39,43 @@ public class LeadSheetPricing
     public static LeadSheetPricing Create(
         Guid leadSheetId,
         decimal basePrice,
-        string currency = "USD",
+        Currency currency,
+        DateTime? effectiveFrom = null,
+        DateTime? effectiveUntil = null)
+    {
+        if (leadSheetId == Guid.Empty)
+            throw new DomainException("LeadSheetId cannot be empty");
+
+        if (basePrice < 0)
+            throw new DomainException("Base price cannot be negative");
+
+        if (currency == null)
+            throw new DomainException("Currency cannot be null");
+
+        var pricing = new LeadSheetPricing
+        {
+            Id = Guid.NewGuid(),
+            LeadSheetId = leadSheetId,
+            BasePrice = basePrice,
+            CurrencyId = currency.Id,
+            Currency = currency,
+            DiscountPercentage = 0,
+            DiscountAmount = 0,
+            IsActive = true,
+            EffectiveFrom = effectiveFrom ?? DateTime.UtcNow,
+            EffectiveUntil = effectiveUntil,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        pricing._domainEvents.Add(new LeadSheetPricingCreatedEvent(pricing.Id, leadSheetId, basePrice, currency.Id));
+        return pricing;
+    }
+
+    // Overload for backward compatibility with existing command handlers
+    public static LeadSheetPricing Create(
+        Guid leadSheetId,
+        decimal basePrice,
+        Guid currencyId,
         DateTime? effectiveFrom = null)
     {
         if (leadSheetId == Guid.Empty)
@@ -46,19 +84,15 @@ public class LeadSheetPricing
         if (basePrice < 0)
             throw new DomainException("Base price cannot be negative");
 
-        if (string.IsNullOrWhiteSpace(currency))
-            throw new DomainException("Currency cannot be null or empty");
-
-        var validCurrencies = new[] { "USD", "EUR", "GBP", "CAD", "AUD" };
-        if (!validCurrencies.Contains(currency.ToUpper()))
-            throw new DomainException($"Unsupported currency: {currency}");
+        if (currencyId == Guid.Empty)
+            throw new DomainException("CurrencyId cannot be empty");
 
         var pricing = new LeadSheetPricing
         {
             Id = Guid.NewGuid(),
             LeadSheetId = leadSheetId,
             BasePrice = basePrice,
-            Currency = currency.ToUpper(),
+            CurrencyId = currencyId,
             DiscountPercentage = 0,
             DiscountAmount = 0,
             IsActive = true,
@@ -66,29 +100,11 @@ public class LeadSheetPricing
             CreatedAt = DateTime.UtcNow
         };
 
-        pricing._domainEvents.Add(new LeadSheetPricingCreatedEvent(pricing.Id, leadSheetId, basePrice, currency));
+        pricing._domainEvents.Add(new LeadSheetPricingCreatedEvent(pricing.Id, leadSheetId, basePrice, currencyId));
         return pricing;
     }
 
-    public void SetDiscount(decimal discountPercentage, DateTime startDate, DateTime endDate)
-    {
-        if (discountPercentage < 0 || discountPercentage > 100)
-            throw new DomainException("Discount percentage must be between 0 and 100");
 
-        if (startDate >= endDate)
-            throw new DomainException("Discount start date must be before end date");
-
-        if (endDate <= DateTime.UtcNow)
-            throw new DomainException("Discount end date must be in the future");
-
-        DiscountPercentage = discountPercentage;
-        DiscountAmount = BasePrice * (discountPercentage / 100);
-        DiscountStartDate = startDate;
-        DiscountEndDate = endDate;
-
-        _domainEvents.Add(new LeadSheetDiscountAppliedEvent(
-            Id, LeadSheetId, discountPercentage, DiscountAmount, startDate, endDate));
-    }
 
     public void ClearDiscount()
     {
@@ -99,60 +115,108 @@ public class LeadSheetPricing
         DiscountAmount = 0;
         DiscountStartDate = null;
         DiscountEndDate = null;
+        UpdatedAt = DateTime.UtcNow;
 
         _domainEvents.Add(new LeadSheetDiscountRemovedEvent(Id, LeadSheetId, oldDiscount));
     }
 
-    public void UpdateBasePrice(decimal newBasePrice)
+    public void UpdateBasePrice(decimal newBasePrice, string? reason = null)
     {
         if (newBasePrice < 0)
             throw new DomainException("Base price cannot be negative");
 
         var oldPrice = BasePrice;
         BasePrice = newBasePrice;
+        UpdatedAt = DateTime.UtcNow;
 
-        // Recalculate discount amount if discount is active
-        if (HasActiveDiscount)
+        // Recalculate discount amount if percentage discount exists
+        if (DiscountPercentage > 0)
         {
-            DiscountAmount = BasePrice * (DiscountPercentage / 100);
+            DiscountAmount = (DiscountPercentage / 100) * BasePrice;
         }
 
         _domainEvents.Add(new LeadSheetPriceChangedEvent(Id, LeadSheetId, oldPrice, newBasePrice));
     }
 
-    public void Deactivate(DateTime effectiveUntil)
+    // Alias method for command handlers
+    public void UpdatePrice(decimal newPrice, string? reason = null)
+    {
+        UpdateBasePrice(newPrice, reason);
+    }
+
+    public void Deactivate(DateTime? effectiveUntil = null)
     {
         if (!IsActive) return;
 
         IsActive = false;
-        EffectiveUntil = effectiveUntil;
+        EffectiveUntil = effectiveUntil ?? DateTime.UtcNow;
+        UpdatedAt = DateTime.UtcNow;
 
         _domainEvents.Add(new LeadSheetPricingDeactivatedEvent(Id, LeadSheetId));
     }
 
-    // Computed properties - matching FlexiblePricing behavior
-    public decimal CurrentPrice
+    public void Activate()
     {
-        get
-        {
-            if (!HasActiveDiscount) return BasePrice;
-            return BasePrice - DiscountAmount;
-        }
+        if (IsActive) return;
+
+        IsActive = true;
+        EffectiveUntil = null; // Remove expiry when reactivating
+        UpdatedAt = DateTime.UtcNow;
+
+        _domainEvents.Add(new LeadSheetPricingActivatedEvent(Id, LeadSheetId));
     }
+
+    public void UpdateEffectivePeriod(DateTime effectiveFrom, DateTime? effectiveUntil = null)
+    {
+        if (effectiveUntil.HasValue && effectiveFrom > effectiveUntil)
+            throw new DomainException("Effective start date cannot be after end date");
+
+        EffectiveFrom = effectiveFrom;
+        EffectiveUntil = effectiveUntil;
+        UpdatedAt = DateTime.UtcNow;
+
+        _domainEvents.Add(new LeadSheetPricingPeriodUpdatedEvent(Id, LeadSheetId, effectiveFrom, effectiveUntil));
+    }
+
+    public void SetDiscount(decimal discountPercentage, DateTime? startDate = null, DateTime? endDate = null, string? reason = null)
+    {
+        if (discountPercentage < 0 || discountPercentage > 100)
+            throw new DomainException("Discount percentage must be between 0 and 100");
+        if (startDate.HasValue && endDate.HasValue && startDate > endDate)
+            throw new DomainException("Discount start date cannot be after end date");
+
+        var oldDiscountPercentage = DiscountPercentage;
+        
+        DiscountPercentage = discountPercentage;
+        DiscountAmount = (discountPercentage / 100) * BasePrice;
+        DiscountStartDate = startDate ?? DateTime.UtcNow;
+        DiscountEndDate = endDate;
+        UpdatedAt = DateTime.UtcNow;
+
+        _domainEvents.Add(new LeadSheetDiscountAppliedEvent(
+            Id, LeadSheetId, DiscountPercentage, DiscountAmount, 
+            DiscountStartDate.Value, DiscountEndDate ?? DateTime.MaxValue));
+    }
+
+    // Computed properties
+    public decimal CurrentPrice => HasActiveDiscount 
+        ? Math.Max(0, BasePrice - DiscountAmount) 
+        : BasePrice;
 
     public bool IsFree => BasePrice == 0;
 
-    public bool HasDiscount => DiscountPercentage > 0;
+    public bool HasActiveDiscount => IsActive && 
+        DiscountAmount > 0 && 
+        IsWithinDiscountPeriod;
 
-    public bool HasActiveDiscount
+    private bool IsWithinDiscountPeriod
     {
         get
         {
-            if (!HasDiscount) return false;
-            if (!DiscountStartDate.HasValue || !DiscountEndDate.HasValue) return false;
-
             var now = DateTime.UtcNow;
-            return now >= DiscountStartDate && now <= DiscountEndDate;
+            var startValid = DiscountStartDate == null || now >= DiscountStartDate;
+            var endValid = DiscountEndDate == null || now <= DiscountEndDate;
+            return startValid && endValid;
         }
     }
 
@@ -160,27 +224,22 @@ public class LeadSheetPricing
 
     public string GetPriceDisplay()
     {
-        var symbol = Currency switch
-        {
-            "USD" => "$",
-            "EUR" => "€",
-            "GBP" => "£",
-            "CAD" => "C$",
-            "AUD" => "A$",
-            _ => Currency + " "
-        };
+        if (Currency == null)
+            return IsFree ? "Free" : $"{BasePrice:F2}";
 
+        var formattedPrice = Currency.FormatAmount(CurrentPrice);
         if (IsFree) return "Free";
-        if (!HasActiveDiscount) return $"{symbol}{BasePrice:F2}";
+        if (!HasActiveDiscount) return formattedPrice;
 
-        return $"{symbol}{CurrentPrice:F2} (was {symbol}{BasePrice:F2})";
+        var originalPrice = Currency.FormatAmount(BasePrice);
+        return $"{formattedPrice} (was {originalPrice})";
     }
 
     public void ClearDomainEvents() => _domainEvents.Clear();
 }
 
 // Additional pricing events
-public record LeadSheetPricingCreatedEvent(Guid PricingId, Guid LeadSheetId, decimal BasePrice, string Currency) : IDomainEvent
+public record LeadSheetPricingCreatedEvent(Guid PricingId, Guid LeadSheetId, decimal BasePrice, Guid CurrencyId) : IDomainEvent
 {
     public Guid Id { get; } = Guid.NewGuid();
     public DateTime OccurredAt { get; } = DateTime.UtcNow;
@@ -205,6 +264,18 @@ public record LeadSheetPriceChangedEvent(Guid PricingId, Guid LeadSheetId, decim
 }
 
 public record LeadSheetPricingDeactivatedEvent(Guid PricingId, Guid LeadSheetId) : IDomainEvent
+{
+    public Guid Id { get; } = Guid.NewGuid();
+    public DateTime OccurredAt { get; } = DateTime.UtcNow;
+}
+
+public record LeadSheetPricingActivatedEvent(Guid PricingId, Guid LeadSheetId) : IDomainEvent
+{
+    public Guid Id { get; } = Guid.NewGuid();
+    public DateTime OccurredAt { get; } = DateTime.UtcNow;
+}
+
+public record LeadSheetPricingPeriodUpdatedEvent(Guid PricingId, Guid LeadSheetId, DateTime EffectiveFrom, DateTime? EffectiveUntil) : IDomainEvent
 {
     public Guid Id { get; } = Guid.NewGuid();
     public DateTime OccurredAt { get; } = DateTime.UtcNow;

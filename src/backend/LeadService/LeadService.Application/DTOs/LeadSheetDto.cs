@@ -6,11 +6,18 @@ public class LeadSheetDto
 {
     public Guid Id { get; set; }
     public string Title { get; set; } = string.Empty;
-    public string Composer { get; set; } = string.Empty;
-    public string? Arranger { get; set; }
-    public string? Lyricist { get; set; }
-    public Genre Genre { get; set; }
-    public string KeySignature { get; set; } = string.Empty;
+    
+    // Reference data with IDs and names for frontend consumption
+    public Guid? ComposerId { get; set; }
+    public string? ComposerName { get; set; }
+    public Guid? ArrangerId { get; set; }
+    public string? ArrangerName { get; set; }
+    public Guid? LyricistId { get; set; }
+    public string? LyricistName { get; set; }
+    public Guid? GenreId { get; set; }
+    public string? GenreName { get; set; }
+    public Guid? MusicalKeyId { get; set; }
+    public string? MusicalKeyName { get; set; }
     public int? Tempo { get; set; }
     public string? TimeSignature { get; set; }
     public DifficultyLevel Difficulty { get; set; }
@@ -34,7 +41,8 @@ public class LeadSheetDto
     
     // Business properties
     public decimal Price { get; set; }
-    public string Currency { get; set; } = "USD";
+    public string Currency { get; set; } = "USD"; // Keep for backward compatibility
+    public CurrencyDto? CurrencyInfo { get; set; } // New detailed currency information
     public bool IsPublished { get; set; }
     public bool IsFree { get; set; }
     public LicenseType LicenseType { get; set; }

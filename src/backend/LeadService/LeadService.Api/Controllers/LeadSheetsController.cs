@@ -1,18 +1,21 @@
-using LeadService.Application.DTOs;
+using System.Security.Claims;
+
 using LeadService.Application.Common;
-using LeadService.Application.Features.LeadSheets.Commands.CreateLeadSheet;
+using LeadService.Application.DTOs;
 using LeadService.Application.Features.LeadSheets.Commands.CreateDraftLeadSheet;
+using LeadService.Application.Features.LeadSheets.Commands.CreateLeadSheet;
 using LeadService.Application.Features.LeadSheets.Commands.CreateLeadSheetWithUpload;
-using LeadService.Application.Features.LeadSheets.Commands.UpdateLeadSheet;
 using LeadService.Application.Features.LeadSheets.Commands.DeleteLeadSheet;
+using LeadService.Application.Features.LeadSheets.Commands.UpdateLeadSheet;
 using LeadService.Application.Features.LeadSheets.Queries.GetLeadSheet;
 using LeadService.Application.Features.LeadSheets.Queries.GetLeadSheetsPaginated;
 using LeadService.Application.Features.LeadSheets.Queries.GetMyLeadSheets;
 using LeadService.Domain.Enums;
+
 using MediatR;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
 
 namespace LeadService.Api.Controllers;
 
@@ -54,9 +57,12 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
         try
         {
             // Validate pagination parameters
-            if (page < 1) page = 1;
-            if (pageSize < 1) pageSize = 20;
-            if (pageSize > 100) pageSize = 100;
+            if (page < 1)
+                page = 1;
+            if (pageSize < 1)
+                pageSize = 20;
+            if (pageSize > 100)
+                pageSize = 100;
 
             var query = new GetLeadSheetsPaginatedQuery(
                 page,
@@ -130,12 +136,11 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
 
             var command = new CreateLeadSheetCommand(
                 dto.Title,
-                dto.Composer,
-                dto.Arranger,
-                dto.Lyricist,
-                dto.Genre,
-                dto.Category,
-                dto.KeySignature,
+                dto.ComposerId,
+                dto.ArrangerId,
+                dto.LyricistId,
+                dto.GenreId,
+                dto.MusicalKeyId,
                 dto.Difficulty,
                 dto.Tempo,
                 dto.TimeSignature,
@@ -149,9 +154,9 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
                 userId);
 
             var result = await _mediator.Send(command);
-            
+
             _logger.LogInformation("Created leadsheet {Title} by user {UserId}", dto.Title, userId);
-            
+
             return CreatedAtAction(
                 nameof(GetLeadSheet),
                 new { id = result.Id },
@@ -187,12 +192,11 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
             var command = new CreateDraftLeadSheetCommand
             {
                 Title = dto.Title,
-                Composer = dto.Composer,
-                Arranger = dto.Arranger,
-                Lyricist = dto.Lyricist,
-                Genre = dto.Genre,
-                Category = dto.Category,
-                KeySignature = dto.KeySignature,
+                ComposerId = dto.ComposerId,
+                ArrangerId = dto.ArrangerId,
+                LyricistId = dto.LyricistId,
+                GenreId = dto.GenreId,
+                MusicalKeyId = dto.MusicalKeyId,
                 Difficulty = dto.Difficulty,
                 Tempo = dto.Tempo,
                 TimeSignature = dto.TimeSignature,
@@ -209,10 +213,10 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
             };
 
             var result = await _mediator.Send(command);
-            
-            _logger.LogInformation("Created Draft LeadSheet {Title} by user {UserId}. ID: {LeadSheetId}, Status: {Status}", 
+
+            _logger.LogInformation("Created Draft LeadSheet {Title} by user {UserId}. ID: {LeadSheetId}, Status: {Status}",
                 dto.Title, userId, result.Id, result.Status);
-            
+
             return CreatedAtAction(
                 nameof(GetLeadSheet),
                 new { id = result.Id },
@@ -247,12 +251,11 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
             var command = new CreateLeadSheetWithUploadCommand
             {
                 Title = dto.Title,
-                Composer = dto.Composer,
-                Arranger = dto.Arranger,
-                Lyricist = dto.Lyricist,
-                Genre = dto.Genre,
-                Category = dto.Category,
-                KeySignature = dto.KeySignature,
+                ComposerId = dto.ComposerId,
+                ArrangerId = dto.ArrangerId,
+                LyricistId = dto.LyricistId,
+                GenreId = dto.GenreId,
+                MusicalKeyId = dto.MusicalKeyId,
                 Difficulty = dto.Difficulty,
                 Tempo = dto.Tempo,
                 TimeSignature = dto.TimeSignature,
@@ -270,10 +273,10 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
             };
 
             var result = await _mediator.Send(command);
-            
-            _logger.LogInformation("Created leadsheet with upload URLs: {Title} by user {UserId}. Status: {Status}", 
+
+            _logger.LogInformation("Created leadsheet with upload URLs: {Title} by user {UserId}. Status: {Status}",
                 dto.Title, userId, result.LeadSheet.Status);
-            
+
             return CreatedAtAction(
                 nameof(GetLeadSheet),
                 new { id = result.LeadSheet.Id },
@@ -377,12 +380,11 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
             var command = new UpdateLeadSheetCommand(
                 id,
                 dto.Title,
-                dto.Composer,
-                dto.Arranger,
-                dto.Lyricist,
-                dto.Genre,
-                dto.Category,
-                dto.KeySignature,
+                dto.ComposerId,
+                dto.ArrangerId,
+                dto.LyricistId,
+                dto.GenreId,
+                dto.MusicalKeyId,
                 dto.Difficulty,
                 dto.Tempo,
                 dto.TimeSignature,
@@ -485,9 +487,12 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
             }
 
             // Validate pagination parameters
-            if (page < 1) page = 1;
-            if (pageSize < 1) pageSize = 20;
-            if (pageSize > 100) pageSize = 100;
+            if (page < 1)
+                page = 1;
+            if (pageSize < 1)
+                pageSize = 20;
+            if (pageSize > 100)
+                pageSize = 100;
 
             var query = new GetMyLeadSheetsQuery(
                 userId,
@@ -551,12 +556,11 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
             var updateCommand = new UpdateLeadSheetCommand(
                 id,
                 currentLeadSheet.Title,
-                currentLeadSheet.Composer,
-                currentLeadSheet.Arranger,
-                currentLeadSheet.Lyricist,
-                currentLeadSheet.Genre,
-                Category.Jazz, // Default category - would need to be stored/retrieved
-                currentLeadSheet.KeySignature,
+                currentLeadSheet.ComposerId ?? Guid.Empty,
+                currentLeadSheet.ArrangerId,
+                currentLeadSheet.LyricistId,
+                currentLeadSheet.GenreId ?? Guid.Empty,
+                currentLeadSheet.MusicalKeyId ?? Guid.Empty,
                 currentLeadSheet.Difficulty,
                 currentLeadSheet.Tempo,
                 currentLeadSheet.TimeSignature,
@@ -570,7 +574,7 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
 
             var result = await _mediator.Send(updateCommand);
 
-            _logger.LogInformation("Toggled publish status for leadsheet {LeadSheetId} to {PublishStatus} by user {UserId}", 
+            _logger.LogInformation("Toggled publish status for leadsheet {LeadSheetId} to {PublishStatus} by user {UserId}",
                 id, publish, userId);
 
             return Ok(result);
@@ -625,7 +629,7 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
             }
 
             // For now, return current status - full implementation would require domain commands
-            _logger.LogInformation("Status transition requested for leadsheet {LeadSheetId} to {TargetStatus} by user {UserId}. Current status: {CurrentStatus}", 
+            _logger.LogInformation("Status transition requested for leadsheet {LeadSheetId} to {TargetStatus} by user {UserId}. Current status: {CurrentStatus}",
                 id, targetStatus, userId, currentLeadSheet.Status);
 
             return Ok(currentLeadSheet);
