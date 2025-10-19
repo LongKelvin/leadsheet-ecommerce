@@ -5,6 +5,7 @@ import { authGuard } from './core/guards/auth.guard';
 export const routes: Routes = [
   { path: '', component: HomeComponent, pathMatch: 'full' },
   { path: 'home', component: HomeComponent },
+  { path: 'confirm-email', redirectTo: '/auth/confirm-email', pathMatch: 'full' },
   {
     path: 'auth',
     loadChildren: () => import('./features/auth/auth-routing.module').then(m => m.AuthRoutingModule)

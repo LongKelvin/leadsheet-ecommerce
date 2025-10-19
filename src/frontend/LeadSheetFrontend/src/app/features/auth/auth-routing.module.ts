@@ -6,6 +6,7 @@ import { UserInformationComponent } from '../user/components/user-information/us
 import { ForgotPasswordComponent } from './components/forgot-password/forgot-password.component';
 import { ResetPasswordComponent } from './components/reset-password/reset-password.component';
 import { CallbackComponent } from './components/external-callback/external-callback.component';
+import { ConfirmEmailComponent } from './components/confirm-email/confirm-email.component';
 
 
 const routes: Routes = [
@@ -13,6 +14,7 @@ const routes: Routes = [
   { path: 'register', component: RegisterComponent },
   { path: 'forgot-password', component: ForgotPasswordComponent },
   { path: 'reset-password', component: ResetPasswordComponent },
+  { path: 'confirm-email', component: ConfirmEmailComponent },
   { path: 'callback', component: CallbackComponent },
   { path: '', redirectTo: 'login', pathMatch: 'full' }
 ];

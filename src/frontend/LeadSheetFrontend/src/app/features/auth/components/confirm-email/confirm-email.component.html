@@ -1,0 +1,51 @@
+<div class="form-outer-wrapper">
+  <div class="form-card">
+    <!-- Loading State -->
+    <div *ngIf="isLoading" class="loading-container">
+      <div class="loading-spinner"></div>
+      <h2 class="form-main-title">Confirming Your Email...</h2>
+      <p>Please wait while we verify your email address.</p>
+    </div>
+
+    <!-- Success State -->
+    <div *ngIf="!isLoading && isSuccess" class="success-container">
+      <div class="success-icon">
+        <svg viewBox="0 0 24 24" class="icon-success">
+          <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" fill="none" stroke-width="2"/>
+        </svg>
+      </div>
+      <h2 class="form-main-title">Email Confirmed Successfully!</h2>
+      <div class="success-message-content">
+        <p>Your email has been successfully verified. You can now log in to your account.</p>
+        <div class="form-action-group">
+          <button type="button" (click)="navigateToLogin()" class="btn btn-primary">
+            Go to Login
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error State -->
+    <div *ngIf="!isLoading && !isSuccess && errorMessage" class="error-container">
+      <div class="error-icon">
+        <svg viewBox="0 0 24 24" class="icon-error">
+          <path d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" fill="none" stroke-width="2"/>
+        </svg>
+      </div>
+      <h2 class="form-main-title">Email Confirmation Failed</h2>
+      <div class="error-message-content">
+        <p>{{ errorMessage }}</p>
+        <div class="form-action-group">
+          <button type="button" (click)="navigateToLogin()" class="btn btn-secondary">
+            Back to Login
+          </button>
+          <!-- Uncomment when resend functionality is implemented
+          <button type="button" (click)="resendConfirmation()" class="btn btn-primary">
+            Resend Confirmation Email
+          </button>
+          -->
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
