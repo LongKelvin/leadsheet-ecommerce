@@ -10,7 +10,8 @@ import { LeadSheetsApiClient, API_BASE_URL as LEADSHEET_API_BASE_URL } from './a
 import { 
   GenresApiClient, 
   MusicalKeysApiClient, 
-  MusiciansApiClient, 
+  MusiciansApiClient,
+  CurrenciesApiClient,
   API_BASE_URL as REFERENCE_DATA_API_BASE_URL 
 } from './api/reference-data-client';
 
@@ -42,6 +43,7 @@ export const appConfig: ApplicationConfig = {
     GenresApiClient,
     MusicalKeysApiClient,
     MusiciansApiClient,
+    CurrenciesApiClient,
     { provide: REFERENCE_DATA_API_BASE_URL, useValue: environment.apiUrl },
   ]
 };
