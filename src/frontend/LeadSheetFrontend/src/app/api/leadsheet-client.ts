@@ -978,6 +978,7 @@ export class LeadSheetDto implements ILeadSheetDto {
     status?: LeadSheetStatus;
     price?: number;
     currency?: string;
+    currencyInfo?: CurrencyDto | undefined;
     isPublished?: boolean;
     isFree?: boolean;
     licenseType?: LicenseType;
@@ -1029,6 +1030,7 @@ export class LeadSheetDto implements ILeadSheetDto {
             this.status = _data["status"];
             this.price = _data["price"];
             this.currency = _data["currency"];
+            this.currencyInfo = _data["currencyInfo"] ? CurrencyDto.fromJS(_data["currencyInfo"]) : undefined as any;
             this.isPublished = _data["isPublished"];
             this.isFree = _data["isFree"];
             this.licenseType = _data["licenseType"];
@@ -1080,6 +1082,7 @@ export class LeadSheetDto implements ILeadSheetDto {
         data["status"] = this.status;
         data["price"] = this.price;
         data["currency"] = this.currency;
+        data["currencyInfo"] = this.currencyInfo ? this.currencyInfo.toJSON() : undefined as any;
         data["isPublished"] = this.isPublished;
         data["isFree"] = this.isFree;
         data["licenseType"] = this.licenseType;
@@ -1124,6 +1127,7 @@ export interface ILeadSheetDto {
     status?: LeadSheetStatus;
     price?: number;
     currency?: string;
+    currencyInfo?: CurrencyDto | undefined;
     isPublished?: boolean;
     isFree?: boolean;
     licenseType?: LicenseType;
@@ -1205,6 +1209,70 @@ export enum LeadSheetStatus {
     Ready = 1,
     Published = 2,
     Archived = 3,
+}
+
+export class CurrencyDto implements ICurrencyDto {
+    id?: string;
+    code?: string;
+    symbol?: string;
+    name?: string;
+    decimalPlaces?: number;
+    isActive?: boolean;
+    createdAt?: Date;
+    updatedAt?: Date;
+
+    constructor(data?: ICurrencyDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.code = _data["code"];
+            this.symbol = _data["symbol"];
+            this.name = _data["name"];
+            this.decimalPlaces = _data["decimalPlaces"];
+            this.isActive = _data["isActive"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : undefined as any;
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : undefined as any;
+        }
+    }
+
+    static fromJS(data: any): CurrencyDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new CurrencyDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["code"] = this.code;
+        data["symbol"] = this.symbol;
+        data["name"] = this.name;
+        data["decimalPlaces"] = this.decimalPlaces;
+        data["isActive"] = this.isActive;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : undefined as any;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : undefined as any;
+        return data;
+    }
+}
+
+export interface ICurrencyDto {
+    id?: string;
+    code?: string;
+    symbol?: string;
+    name?: string;
+    decimalPlaces?: number;
+    isActive?: boolean;
+    createdAt?: Date;
+    updatedAt?: Date;
 }
 
 export enum LicenseType {
@@ -1995,7 +2063,7 @@ export class ApiException extends Error {
     result: any;
 
     constructor(message: string, status: number, response: string, headers: { [key: string]: any; }, result: any) {
-        super();
+        super(message);
 
         this.message = message;
         this.status = status;

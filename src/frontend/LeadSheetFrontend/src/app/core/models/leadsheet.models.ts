@@ -38,6 +38,10 @@ export interface LeadSheetDto {
   difficulty: string;
   description?: string;
   price: number;
+  currency: string;
+  currencyInfo?: CurrencyDto;
+  isFree: boolean;
+  licenseType: string;
   durationSeconds?: number;
   status: LeadSheetStatus;
   hasConfirmedFiles: boolean;
@@ -134,12 +138,46 @@ export class LeadSheetMapper {
       downloadCount: apiDto.downloadCount || 0,
       ratingAverage: apiDto.averageRating || 0,
       ratingCount: apiDto.ratingCount || 0,
+      currency: apiDto.currency || 'USD',
+      currencyInfo: apiDto.currencyInfo ? {
+        id: apiDto.currencyInfo.id || '',
+        code: apiDto.currencyInfo.code || '',
+        symbol: apiDto.currencyInfo.symbol || '',
+        name: apiDto.currencyInfo.name || '',
+        decimalPlaces: apiDto.currencyInfo.decimalPlaces || 2,
+        isActive: apiDto.currencyInfo.isActive || true,
+        createdAt: apiDto.currencyInfo.createdAt,
+        updatedAt: apiDto.currencyInfo.updatedAt
+      } : undefined,
+      isFree: apiDto.isFree || false,
+      licenseType: typeof apiDto.licenseType === 'string' ? apiDto.licenseType : (apiDto.licenseType?.toString() || 'personal'),
       tags: [] // TODO: Add tags from API once available
     };
   }
 }
 
+// Core models for leadsheet management
+// Supports draft workflow and file association patterns
+
+import { CurrencyDto } from './currency.models';
+
 export interface CreateDraftLeadSheetRequest {
+  title: string;
+  description?: string;
+  composerId?: string;
+  arrangerId?: string;
+  genreId?: string;
+  musicalKeyId?: string;
+  tempo?: number;
+  timeSignature?: string;
+  difficulty: string;
+  durationSeconds?: number;
+  price: number;
+  currency?: string;
+  licenseType?: string;
+}
+
+export interface CreateLeadSheetRequest {
   title: string;
   composer?: string; // Optional display name for UI
   composerId: string; // Required musician ID
