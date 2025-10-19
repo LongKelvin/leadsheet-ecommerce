@@ -182,7 +182,7 @@
                 </div>
               </div>
 
-              <!-- Two Column Layout -->
+              <!-- Two Column Layout - Genre and Key -->
               <div class="grid-2">
                 <!-- Genre -->
                 <div class="form-group">
@@ -223,7 +223,10 @@
                     </div>
                   }
                 </div>
+              </div>
 
+              <!-- Two Column Layout - Difficulty and Tempo -->
+              <div class="grid-2">
                 <!-- Difficulty -->
                 <div class="form-group">
                   <label for="difficulty" class="form-label required">Difficulty</label>
@@ -243,10 +246,7 @@
                     </div>
                   }
                 </div>
-              </div>
 
-              <!-- Two Column Layout - Additional Fields -->
-              <div class="grid-2">
                 <!-- Tempo -->
                 <div class="form-group">
                   <label for="tempo" class="form-label">Tempo (BPM)</label>
@@ -263,15 +263,15 @@
                     Typical range: 60-180 BPM
                   </div>
                 </div>
+              </div>
 
-                <!-- Pricing -->
-                <div class="form-group">
-                  <app-pricing-input
-                    [initialPricing]="currentPricing || undefined"
-                    (pricingChange)="onPricingChange($event)"
-                    (validityChange)="onPricingValidityChange($event)">
-                  </app-pricing-input>
-                </div>
+              <!-- Pricing Section -->
+              <div class="form-group">
+                <app-pricing-input
+                  [initialPricing]="currentPricing || undefined"
+                  (pricingChange)="onPricingChange($event)"
+                  (validityChange)="onPricingValidityChange($event)">
+                </app-pricing-input>
               </div>
 
               <!-- Description -->

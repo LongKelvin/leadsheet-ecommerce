@@ -155,7 +155,7 @@
               </div>
             </div>
 
-            <!-- Genre and Difficulty Layout -->
+            <!-- Two Column Layout - Genre and Key -->
             <div class="grid-2">
               <!-- Genre -->
               <div class="form-group">
@@ -177,29 +177,6 @@
                 }
               </div>
 
-              <!-- Difficulty -->
-              <div class="form-group">
-                <label for="difficulty" class="form-label required">Difficulty</label>
-                <select 
-                  id="difficulty"
-                  formControlName="difficulty"
-                  class="form-select"
-                  aria-describedby="difficulty-error">
-                  <option value="">Select difficulty</option>
-                  @for (level of difficultyLevels; track level.value) {
-                    <option [value]="level.value" [title]="level.description">{{ level.label }}</option>
-                  }
-                </select>
-                @if (isFieldInvalid('difficulty')) {
-                  <div id="difficulty-error" class="form-error" role="alert">
-                    Difficulty is required
-                  </div>
-                }
-              </div>
-            </div>
-
-            <!-- Three Column Layout -->
-            <div class="grid-3">
               <!-- Key -->
               <div class="form-group">
                 <label for="musicalKeyId" class="form-label required">Key</label>
@@ -216,6 +193,29 @@
                 @if (isFieldInvalid('musicalKeyId')) {
                   <div id="key-error" class="form-error" role="alert">
                     Key is required
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Two Column Layout - Difficulty and Tempo -->
+            <div class="grid-2">
+              <!-- Difficulty -->
+              <div class="form-group">
+                <label for="difficulty" class="form-label required">Difficulty</label>
+                <select 
+                  id="difficulty"
+                  formControlName="difficulty"
+                  class="form-select"
+                  aria-describedby="difficulty-error">
+                  <option value="">Select difficulty</option>
+                  @for (level of difficultyLevels; track level.value) {
+                    <option [value]="level.value" [title]="level.description">{{ level.label }}</option>
+                  }
+                </select>
+                @if (isFieldInvalid('difficulty')) {
+                  <div id="difficulty-error" class="form-error" role="alert">
+                    Difficulty is required
                   </div>
                 }
               </div>
@@ -236,21 +236,21 @@
                   Typical range: 60-180 BPM
                 </div>
               </div>
+            </div>
 
-              <!-- Pricing with VND/USD Currency Selection and Discount -->
-              <div class="form-group">
-                <label class="form-label required">Pricing & Currency</label>
-                <app-pricing-input
-                  [initialPricing]="currentPricing"
-                  (pricingChange)="onPricingChange($event)"
-                  (validityChange)="onPricingValidityChange($event)">
-                </app-pricing-input>
-                @if (!isPricingValid && currentPricing !== undefined) {
-                  <div class="form-error" role="alert">
-                    Please complete the pricing information
-                  </div>
-                }
-              </div>
+            <!-- Pricing Section -->
+            <div class="form-group">
+              <label class="form-label required">Pricing & Currency</label>
+              <app-pricing-input
+                [initialPricing]="currentPricing"
+                (pricingChange)="onPricingChange($event)"
+                (validityChange)="onPricingValidityChange($event)">
+              </app-pricing-input>
+              @if (!isPricingValid && currentPricing !== undefined) {
+                <div class="form-error" role="alert">
+                  Please complete the pricing information
+                </div>
+              }
             </div>
 
             <!-- Description -->
