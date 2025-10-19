@@ -1,0 +1,128 @@
+<div class="pricing-input-container">
+  <div class="pricing-header">
+    <label class="pricing-label">{{ label }}</label>
+    <span class="pricing-required" *ngIf="required">*</span>
+  </div>
+
+  <form [formGroup]="pricingForm" class="pricing-form">
+    <!-- Currency Selection -->
+    <div class="form-group currency-group">
+      <label for="currencyCode" class="form-label">Currency</label>
+      <select
+        id="currencyCode"
+        formControlName="currencyCode"
+        class="form-select currency-select"
+        [class.is-invalid]="pricingForm.get('currencyCode')?.invalid && pricingForm.get('currencyCode')?.touched">
+        <option value="" disabled>Select currency</option>
+        <option *ngFor="let currency of currencies" [value]="currency.code">
+          {{ currency.code }} ({{ currency.symbol }}) - {{ currency.name }}
+        </option>
+      </select>
+    </div>
+
+    <!-- Price Input -->
+    <div class="form-group price-group">
+      <label for="price" class="form-label">
+        Price 
+        <span class="currency-symbol" *ngIf="selectedCurrency">{{ getCurrencySymbol() }}</span>
+      </label>
+      <div class="price-input-wrapper">
+        <div class="currency-prefix" *ngIf="selectedCurrency">{{ getCurrencySymbol() }}</div>
+        <input
+          id="price"
+          type="number"
+          formControlName="price"
+          class="form-input price-input"
+          [class.is-invalid]="pricingForm.get('price')?.invalid && pricingForm.get('price')?.touched || validationError"
+          [placeholder]="selectedCurrency?.code === 'VND' ? '10000' : '9.99'"
+          [step]="selectedCurrency?.decimalPlaces === 0 ? '1' : '0.01'"
+          [min]="0">
+      </div>
+      
+      <!-- Validation Error -->
+      <div class="validation-error" *ngIf="validationError">
+        {{ validationError }}
+      </div>
+      
+      <!-- Form Validation Errors -->
+      <div class="validation-error" *ngIf="pricingForm.get('price')?.invalid && pricingForm.get('price')?.touched && !validationError">
+        <span *ngIf="pricingForm.get('price')?.errors?.['required']">Price is required</span>
+        <span *ngIf="pricingForm.get('price')?.errors?.['min']">Price must be greater than 0</span>
+      </div>
+    </div>
+
+    <!-- Suggested Prices -->
+    <div class="suggested-prices" *ngIf="showSuggestedPrices && suggestedPrices.length > 0 && selectedCurrency">
+      <label class="suggested-label">Suggested prices:</label>
+      <div class="suggested-buttons">
+        <button
+          *ngFor="let price of suggestedPrices"
+          type="button"
+          class="suggested-btn"
+          (click)="setSuggestedPrice(price)">
+          {{ selectedCurrency.symbol }}{{ price }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Discount Section -->
+    <div class="discount-section" *ngIf="showDiscount">
+      <div class="form-group discount-toggle">
+        <label class="checkbox-label">
+          <input
+            type="checkbox"
+            formControlName="hasDiscount"
+            class="checkbox-input"
+            (change)="toggleDiscount()">
+          <span class="checkbox-custom"></span>
+          <span class="checkbox-text">Apply discount</span>
+        </label>
+      </div>
+
+      <!-- Discount Percentage Input -->
+      <div class="form-group discount-group" *ngIf="pricingForm.get('hasDiscount')?.value">
+        <label for="discountPercentage" class="form-label">Discount Percentage</label>
+        <div class="discount-input-wrapper">
+          <input
+            id="discountPercentage"
+            type="number"
+            formControlName="discountPercentage"
+            class="form-input discount-input"
+            [class.is-invalid]="pricingForm.get('discountPercentage')?.invalid && pricingForm.get('discountPercentage')?.touched"
+            placeholder="10"
+            min="1"
+            max="99"
+            step="1">
+          <div class="percentage-suffix">%</div>
+        </div>
+        
+        <div class="validation-error" *ngIf="pricingForm.get('discountPercentage')?.invalid && pricingForm.get('discountPercentage')?.touched">
+          <span *ngIf="pricingForm.get('discountPercentage')?.errors?.['min']">Discount must be at least 1%</span>
+          <span *ngIf="pricingForm.get('discountPercentage')?.errors?.['max']">Discount cannot exceed 99%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Price Display -->
+    <div class="price-display" *ngIf="pricingDisplay && selectedCurrency">
+      <div class="price-summary">
+        <div class="original-price" [class.discounted]="pricingDisplay.hasDiscount">
+          {{ pricingDisplay.originalPrice }}
+        </div>
+        
+        <div class="discount-info" *ngIf="pricingDisplay.hasDiscount">
+          <div class="final-price">{{ pricingDisplay.discountedPrice }}</div>
+          <div class="savings">
+            Save {{ pricingDisplay.savings }} ({{ pricingDisplay.discountPercentage }}% off)
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <!-- Validation Status -->
+  <div class="validation-status" *ngIf="hasValidationError()">
+    <div class="validation-icon">⚠️</div>
+    <span class="validation-message">Please fix the pricing errors above</span>
+  </div>
+</div>
