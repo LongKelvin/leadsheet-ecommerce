@@ -176,7 +176,12 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
   // Pricing change handlers for VND/USD currency selection
   onPricingChange(pricingData: PricingData): void {
     this.currentPricing = pricingData;
-    console.log('Pricing updated:', pricingData);
+    console.log('LeadsheetCreate - Pricing updated:', {
+      currency: pricingData.currency,
+      currencyId: pricingData.currencyId,
+      price: pricingData.price,
+      licenseType: pricingData.licenseType
+    });
   }
 
   onPricingValidityChange(isValid: boolean): void {
@@ -242,11 +247,14 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
 
       console.log('Creating leadsheet with VND/USD pricing:', {
         currency: this.currentPricing.currency,
+        currencyId: this.currentPricing.currencyId,
         originalPrice: this.currentPricing.price,
         discount: this.currentPricing.discountPercentage,
         finalPrice: finalPrice,
         licenseType: this.currentPricing.licenseType
       });
+
+      console.log('Final API request being sent:', createRequest);
 
       this.createdLeadsheet = await this.leadsheetService.createDraft(createRequest).toPromise();
       

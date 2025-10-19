@@ -37,6 +37,12 @@ export class LeadsheetService {
 
   // CRUD Operations
   createDraft(request: CreateDraftLeadSheetRequest): Observable<CreateDraftLeadSheetResponse> {
+    // Debug logging for currency
+    console.log('LeadsheetService - createDraft request:', {
+      requestCurrency: request.currency,
+      requestLicenseType: request.licenseType
+    });
+    
     // Convert frontend request to backend DTO
     const dto = new CreateDraftLeadSheetDto({
       title: request.title,
@@ -53,10 +59,15 @@ export class LeadsheetService {
       chordProgression: undefined, // Not in frontend model yet
       form: undefined, // Not in frontend model yet
       price: request.price,
-      currency: 'USD', // Default
-      licenseType: LicenseType.Personal, // Default
+      currency: request.currency || 'USD', // Use request currency or default to USD
+      licenseType: this.mapLicenseType(request.licenseType) || LicenseType.Personal, // Use request license type or default
       copyright: undefined, // Not in frontend model yet
       publisher: undefined // Not in frontend model yet
+    });
+
+    console.log('LeadsheetService - DTO being sent to API:', {
+      dtoCurrency: dto.currency,
+      dtoLicenseType: dto.licenseType
     });
 
     return this.leadsheetApiClient.createDraftLeadSheet(dto).pipe(
@@ -291,6 +302,19 @@ export class LeadsheetService {
       case 'advanced': return ApiDifficultyLevel.Advanced;
       case 'professional': return ApiDifficultyLevel.Professional;
       default: return ApiDifficultyLevel.Beginner;
+    }
+  }
+
+  private mapLicenseType(frontendLicenseType?: string): LicenseType | undefined {
+    if (!frontendLicenseType) {
+      return undefined;
+    }
+    
+    switch (frontendLicenseType.toLowerCase()) {
+      case 'personal': return LicenseType.Personal;
+      case 'commercial': return LicenseType.Commercial;
+      case 'educational': return LicenseType.Educational;
+      default: return LicenseType.Personal;
     }
   }
 

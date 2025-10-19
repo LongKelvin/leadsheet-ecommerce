@@ -73,13 +73,13 @@ public class UpdateLeadSheetHandler : IRequestHandler<UpdateLeadSheetCommand, Le
             chordProgression: request.ChordProgression,
             form: request.Form);
 
-        // Update pricing - get existing pricing or create new one
-        var existingPricing = await _pricingRepository.GetActiveByLeadSheetIdAsync(leadSheet.Id, cancellationToken);
+        // Update pricing - use existing pricing from leadsheet to avoid EF tracking conflicts
+        var existingPricing = leadSheet.Pricing;
         if (existingPricing != null)
         {
             // Update existing pricing
             existingPricing.UpdateBasePrice(request.Price);
-            await _pricingRepository.UpdateAsync(existingPricing, cancellationToken);
+            // No need to call repository.UpdateAsync - the entity is already tracked
             
             // Update license type on leadsheet
             leadSheet.UpdateLicenseType(request.LicenseType);

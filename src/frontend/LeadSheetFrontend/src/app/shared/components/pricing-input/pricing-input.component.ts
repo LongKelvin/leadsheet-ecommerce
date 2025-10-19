@@ -114,13 +114,24 @@ export class PricingInputComponent implements OnInit, OnDestroy, OnChanges {
     }
 
     const formValue = this.pricingForm.value;
-    return {
+    const pricingData = {
       price: formValue.price,
       currency: formValue.currencyCode,
       currencyId: formValue.currencyId || this.selectedCurrency.id,
       licenseType: 'personal', // Default license type
       discountPercentage: formValue.hasDiscount ? formValue.discountPercentage : undefined
     };
+    
+    // Debug logging for currency selection
+    console.log('PricingInput - getCurrentPricingData():', {
+      formCurrencyCode: formValue.currencyCode,
+      formCurrencyId: formValue.currencyId,
+      selectedCurrencyCode: this.selectedCurrency?.code,
+      selectedCurrencyId: this.selectedCurrency?.id,
+      finalPricingData: pricingData
+    });
+    
+    return pricingData;
   }
 
   private createPricingForm(): FormGroup {
@@ -161,9 +172,13 @@ export class PricingInputComponent implements OnInit, OnDestroy, OnChanges {
         distinctUntilChanged()
       )
       .subscribe(currencyCode => {
+        console.log('PricingInput - currencyCode valueChanges:', currencyCode);
         const currency = this.currencies.find(c => c.code === currencyCode);
         if (currency) {
+          console.log('PricingInput - Found currency object:', currency);
           this.selectCurrency(currency);
+        } else {
+          console.log('PricingInput - Currency not found in list for code:', currencyCode);
         }
       });
 
@@ -198,10 +213,23 @@ export class PricingInputComponent implements OnInit, OnDestroy, OnChanges {
     this.selectedCurrency = currency;
     this.updateSuggestedPrices();
     
+    // Debug logging for currency selection
+    console.log('PricingInput - selectCurrency():', {
+      currencyCode: currency.code,
+      currencyId: currency.id,
+      currencyName: currency.name
+    });
+    
     // Update form currency code and ID if different
     const currentCode = this.pricingForm.get('currencyCode')?.value;
     const currentId = this.pricingForm.get('currencyId')?.value;
     if (currentCode !== currency.code || currentId !== currency.id) {
+      console.log('PricingInput - Updating form fields:', {
+        fromCode: currentCode,
+        toCode: currency.code,
+        fromId: currentId,
+        toId: currency.id
+      });
       this.pricingForm.patchValue({ 
         currencyCode: currency.code,
         currencyId: currency.id

@@ -148,7 +148,20 @@ public class LeadSheetPricingRepository : ILeadSheetPricingRepository
 
     public async Task UpdateAsync(LeadSheetPricing pricing, CancellationToken cancellationToken = default)
     {
-        _context.LeadSheetPricings.Update(pricing);
+        // Check if entity is already being tracked
+        var trackedEntity = _context.ChangeTracker.Entries<LeadSheetPricing>()
+            .FirstOrDefault(e => e.Entity.Id == pricing.Id);
+            
+        if (trackedEntity != null)
+        {
+            // Update the already tracked entity instead of trying to attach a new one
+            _context.Entry(trackedEntity.Entity).CurrentValues.SetValues(pricing);
+        }
+        else
+        {
+            // Entity not tracked, safe to update
+            _context.LeadSheetPricings.Update(pricing);
+        }
     }
 
     public async Task DeleteAsync(LeadSheetPricing pricing, CancellationToken cancellationToken = default)
