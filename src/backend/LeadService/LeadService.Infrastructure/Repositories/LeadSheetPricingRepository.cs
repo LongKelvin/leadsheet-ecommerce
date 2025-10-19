@@ -143,6 +143,7 @@ public class LeadSheetPricingRepository : ILeadSheetPricingRepository
     public async Task AddAsync(LeadSheetPricing pricing, CancellationToken cancellationToken = default)
     {
         await _context.LeadSheetPricings.AddAsync(pricing, cancellationToken);
+        await _context.SaveChangesAsync(cancellationToken);
     }
 
     public async Task UpdateAsync(LeadSheetPricing pricing, CancellationToken cancellationToken = default)

@@ -31,6 +31,7 @@ public class DatabaseSeeder
     {
         _logger.LogInformation("Starting LeadService database seeding...");
 
+        await CurrencySeeder.SeedCurrenciesAsync(_context);
         await SeedMusicGenresAsync();
         await SeedMusicalKeysAsync();
         await SeedPeopleAsync();
@@ -39,6 +40,8 @@ public class DatabaseSeeder
         await _context.SaveChangesAsync();
         _logger.LogInformation("LeadService database seeding completed.");
     }
+
+    
 
     private async Task SeedMusicGenresAsync()
     {

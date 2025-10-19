@@ -10,6 +10,7 @@ namespace LeadService.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Produces("application/json")]
+[ApiExplorerSettings(GroupName = "referencedata")]
 public class CurrenciesController : ControllerBase
 {
     private readonly ICurrencyRepository _currencyRepository;
