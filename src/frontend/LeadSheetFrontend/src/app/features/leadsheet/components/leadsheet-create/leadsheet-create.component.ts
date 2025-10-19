@@ -9,8 +9,11 @@ import { LeadsheetUploadService } from '../../../../core/services/file-upload.se
 import { FileViewerService } from '../../../../core/services/file-viewer.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { DifficultyLevelService, DifficultyLevel } from '../../../../core/services/difficulty-level.service';
+import { CurrencyService } from '../../../../core/services/currency.service';
 import { CreateDraftLeadSheetRequest } from '../../../../core/models/leadsheet.models';
 import { Genre } from '../../../../core/enums/leadsheet.enums';
+import { PricingData } from '../../../../core/models/currency.models';
+import { PricingInputComponent } from '../../../../shared/components/pricing-input/pricing-input.component';
 
 // Import generated API clients
 import { GenresApiClient, MusicalKeysApiClient, MusiciansApiClient } from '../../../../api/reference-data-client';
@@ -48,7 +51,8 @@ interface UploadErrors {
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    FormsModule
+    FormsModule,
+    PricingInputComponent
   ]
 })
 export class LeadsheetCreateComponent implements OnInit, OnDestroy {
@@ -64,6 +68,9 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
 
   leadsheetForm: FormGroup;
   
+  // Pricing management for VND/USD currency selection and discount support
+  currentPricing?: PricingData;
+  isPricingValid: boolean = false;
 
   uploadedFiles: UploadedFiles = {};
   uploadProgress: UploadProgress = { pdf: null, audio: null };
@@ -113,7 +120,8 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
     private genresApi: GenresApiClient,
     private musicalKeysApi: MusicalKeysApiClient,
     private musiciansApi: MusiciansApiClient,
-    private difficultyLevelService: DifficultyLevelService
+    private difficultyLevelService: DifficultyLevelService,
+    public currencyService: CurrencyService
   ) {
     this.leadsheetForm = this.createForm();
     
@@ -154,7 +162,7 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
       musicalKeyId: ['', [Validators.required]], // Changed to musicalKeyId for API
       difficulty: ['', [Validators.required]],
       tempo: [null, [Validators.min(40), Validators.max(300)]],
-      price: [null, [Validators.required, Validators.min(0), Validators.max(999.99)]],
+      // Note: price removed - now handled by PricingInputComponent
       description: ['', [Validators.maxLength(1000)]]
     });
   }
@@ -163,6 +171,21 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
   isFieldInvalid(fieldName: string): boolean {
     const field = this.leadsheetForm.get(fieldName);
     return !!(field && field.invalid && (field.dirty || field.touched));
+  }
+
+  // Pricing change handlers for VND/USD currency selection
+  onPricingChange(pricingData: PricingData): void {
+    this.currentPricing = pricingData;
+    console.log('Pricing updated:', pricingData);
+  }
+
+  onPricingValidityChange(isValid: boolean): void {
+    this.isPricingValid = isValid;
+  }
+
+  // Check if the entire form (including pricing) is valid
+  isFormValidForSubmission(): boolean {
+    return this.leadsheetForm.valid && this.isPricingValid && !!this.currentPricing;
   }
 
   // Step management
@@ -183,8 +206,13 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
 
   // Form submission
   async onSubmit(): Promise<void> {
-    if (this.leadsheetForm.invalid || this.isCreating) {
+    if (!this.isFormValidForSubmission() || this.isCreating) {
       this.leadsheetForm.markAllAsTouched();
+      return;
+    }
+
+    if (!this.currentPricing) {
+      console.error('No pricing data available');
       return;
     }
 
@@ -192,21 +220,33 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
     
     try {
       const formValue = this.leadsheetForm.value;
+      
+      // Calculate final price with discount if applicable
+      const finalPrice = this.currentPricing.finalPrice || this.currentPricing.price;
+      
       const createRequest: CreateDraftLeadSheetRequest = {
         title: formValue.title,
-        composer: formValue.composer,
         composerId: formValue.composerId, // Required musician ID
         genreId: formValue.genreId, // Use genreId instead of genre string
         musicalKeyId: formValue.musicalKeyId, // Use musicalKeyId instead of keySignature string
         difficulty: formValue.difficulty,
         tempo: formValue.tempo,
-        price: formValue.price,
+        // Use final price from PricingInputComponent (includes discount calculation)
+        price: finalPrice,
         description: formValue.description || undefined,
-        arranger: formValue.arranger || undefined, // Use form value for arranger
         arrangerId: formValue.arrangerId || undefined, // Optional musician ID
         timeSignature: '4/4',
-        tags: []
+        currency: this.currentPricing.currency,
+        licenseType: this.currentPricing.licenseType
       };
+
+      console.log('Creating leadsheet with VND/USD pricing:', {
+        currency: this.currentPricing.currency,
+        originalPrice: this.currentPricing.price,
+        discount: this.currentPricing.discountPercentage,
+        finalPrice: finalPrice,
+        licenseType: this.currentPricing.licenseType
+      });
 
       this.createdLeadsheet = await this.leadsheetService.createDraft(createRequest).toPromise();
       

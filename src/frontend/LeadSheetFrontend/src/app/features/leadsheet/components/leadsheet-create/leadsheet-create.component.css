@@ -853,3 +853,28 @@
   .form-actions .btn-outline { order: 2; }
   .form-actions .btn-primary { order: 3; }
 }
+
+/* ========== PRICING DISPLAY ========== */
+.price-original {
+  text-decoration: line-through;
+  color: var(--theme-text-secondary);
+  margin-right: 0.5rem;
+}
+
+.price-discounted {
+  font-weight: 600;
+  color: var(--theme-accent-success);
+  margin-right: 0.5rem;
+}
+
+.discount-badge {
+  display: inline-block;
+  background: var(--theme-accent-success);
+  color: white;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
