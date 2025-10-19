@@ -55,6 +55,11 @@ export class AuthService {
   private readonly TOKEN_KEY = 'auth_token';
   private readonly USER_KEY = 'auth_user';
   private readonly REFRESH_TOKEN_KEY = 'refresh_token';
+  private readonly TOKEN_EXPIRY_KEY = 'token_expiry';
+
+  // Token refresh timer
+  private refreshTimer: any = null;
+  private readonly REFRESH_THRESHOLD = 5 * 60 * 1000; // Refresh 5 minutes before expiry
 
   // State management using signals
   private readonly _authState = signal<AuthState>({
@@ -99,6 +104,14 @@ export class AuthService {
   }
 
   /**
+   * Public method to initialize authentication state from localStorage
+   * Used by app initializers
+   */
+  initializeFromStorage(): void {
+    this.initializeAuthState();
+  }
+
+  /**
    * Initialize authentication state from stored data
    */
   private initializeAuthState(): void {
@@ -110,17 +123,122 @@ export class AuthService {
       const userData = this.getStoredUser();
 
       if (token && userData) {
-        this.updateAuthState({
-          user: userData,
-          isAuthenticated: true,
-          isLoading: false,
-          token,
-        });
+        // Check if token is expired
+        if (this.isTokenExpired()) {
+          console.log('🕐 Token expired on initialization, attempting refresh...');
+          this.attemptTokenRefresh();
+        } else {
+          this.updateAuthState({
+            user: userData,
+            isAuthenticated: true,
+            isLoading: false,
+            token,
+          });
+          this.scheduleTokenRefresh();
+        }
       }
     } catch (error) {
       console.error('Error initializing auth state:', error);
       this.clearStoredData();
     }
+  }
+
+  /**
+   * Check if current token is expired
+   */
+  private isTokenExpired(): boolean {
+    if (!isPlatformBrowser(this.platformId)) {
+      return false;
+    }
+    
+    const expiryStr = localStorage.getItem(this.TOKEN_EXPIRY_KEY);
+    if (!expiryStr) {
+      return true; // No expiry stored, consider expired
+    }
+    
+    const expiry = new Date(expiryStr);
+    const now = new Date();
+    return now >= expiry;
+  }
+
+  /**
+   * Check if token will expire soon
+   */
+  private shouldRefreshToken(): boolean {
+    if (!isPlatformBrowser(this.platformId)) {
+      return false;
+    }
+    
+    const expiryStr = localStorage.getItem(this.TOKEN_EXPIRY_KEY);
+    if (!expiryStr) {
+      return true;
+    }
+    
+    const expiry = new Date(expiryStr);
+    const now = new Date();
+    const timeUntilExpiry = expiry.getTime() - now.getTime();
+    return timeUntilExpiry <= this.REFRESH_THRESHOLD;
+  }
+
+  /**
+   * Schedule automatic token refresh
+   */
+  private scheduleTokenRefresh(): void {
+    this.clearRefreshTimer();
+    
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+    
+    const expiryStr = localStorage.getItem(this.TOKEN_EXPIRY_KEY);
+    if (!expiryStr) {
+      return;
+    }
+    
+    const expiry = new Date(expiryStr);
+    const now = new Date();
+    const timeUntilRefresh = expiry.getTime() - now.getTime() - this.REFRESH_THRESHOLD;
+    
+    if (timeUntilRefresh > 0) {
+      console.log(`🕐 Token refresh scheduled in ${Math.round(timeUntilRefresh / 60000)} minutes`);
+      this.refreshTimer = setTimeout(() => {
+        this.attemptTokenRefresh();
+      }, timeUntilRefresh);
+    } else {
+      // Token should be refreshed immediately
+      this.attemptTokenRefresh();
+    }
+  }
+
+  /**
+   * Clear refresh timer
+   */
+  private clearRefreshTimer(): void {
+    if (this.refreshTimer) {
+      clearTimeout(this.refreshTimer);
+      this.refreshTimer = null;
+    }
+  }
+
+  /**
+   * Attempt token refresh silently
+   */
+  private attemptTokenRefresh(): void {
+    if (!this.isAuthenticated()) {
+      return;
+    }
+    
+    console.log('🔄 Attempting silent token refresh...');
+    this.refreshToken().subscribe({
+      next: (response) => {
+        console.log('✅ Silent token refresh successful');
+        this.scheduleTokenRefresh();
+      },
+      error: (err) => {
+        console.log('❌ Silent token refresh failed, logging out');
+        this.handleLogout();
+      }
+    });
   }
 
   /**
@@ -484,12 +602,14 @@ export class AuthService {
       })
       .pipe(
         tap((response) => {
-          this.storeToken(response.access_token);
+          const expiresIn = response.expires_in || 3600;
+          this.storeTokenWithExpiry(response.access_token, expiresIn);
           if (response.id_token)
-            localStorage.setItem('id_token', response.id_token); // Store id_token separately
+            localStorage.setItem('id_token', response.id_token);
           if (response.refresh_token)
             this.storeRefreshToken(response.refresh_token);
           localStorage.removeItem('oauth_code_verifier');
+          this.scheduleTokenRefresh();
         }),
         catchError((error) =>
           this.handleError(
@@ -562,11 +682,13 @@ export class AuthService {
       })
       .pipe(
         tap((response) => {
-          this.storeToken(response.access_token);
+          const expiresIn = response.expires_in || 3600;
+          this.storeTokenWithExpiry(response.access_token, expiresIn);
           if (response.id_token)
-            localStorage.setItem('id_token', response.id_token); // Store id_token separately
+            localStorage.setItem('id_token', response.id_token);
           if (response.refresh_token)
             this.storeRefreshToken(response.refresh_token);
+          this.scheduleTokenRefresh();
         }),
         catchError((error) =>
           this.handleError(
@@ -590,10 +712,11 @@ export class AuthService {
 
     const accessToken = tokenResponse.access_token;
     const refreshToken = tokenResponse.refresh_token;
+    const expiresIn = tokenResponse.expires_in || 3600; // Default to 1 hour
 
     const authUser = this.mapUserDtoToAuthUser(userData);
 
-    this.storeToken(accessToken);
+    this.storeTokenWithExpiry(accessToken, expiresIn);
     if (refreshToken) {
       this.storeRefreshToken(refreshToken);
     }
@@ -604,6 +727,8 @@ export class AuthService {
       isAuthenticated: true,
       token: accessToken,
     });
+    
+    this.scheduleTokenRefresh();
   }
 
   /**
@@ -851,6 +976,7 @@ export class AuthService {
   }
 
   private handleLogout(): void {
+    this.clearRefreshTimer();
     this.clearStoredData();
     this.updateAuthState({
       user: null,
@@ -917,6 +1043,22 @@ export class AuthService {
     }
   }
 
+  /**
+   * Store token with expiry information
+   */
+  private storeTokenWithExpiry(token: string, expiresInSeconds: number): void {
+    if (isPlatformBrowser(this.platformId)) {
+      localStorage.setItem(this.TOKEN_KEY, token);
+      
+      // Calculate expiry time
+      const now = new Date();
+      const expiry = new Date(now.getTime() + (expiresInSeconds * 1000));
+      localStorage.setItem(this.TOKEN_EXPIRY_KEY, expiry.toISOString());
+      
+      console.log(`🕐 Token stored, expires at: ${expiry.toLocaleString()}`);
+    }
+  }
+
   private getStoredToken(): string | null {
     if (isPlatformBrowser(this.platformId)) {
       return localStorage.getItem(this.TOKEN_KEY);
@@ -965,9 +1107,11 @@ export class AuthService {
       localStorage.removeItem(this.TOKEN_KEY);
       localStorage.removeItem(this.USER_KEY);
       localStorage.removeItem(this.REFRESH_TOKEN_KEY);
+      localStorage.removeItem(this.TOKEN_EXPIRY_KEY);
       localStorage.removeItem('oauth_state');
       localStorage.removeItem('oauth_code_verifier');
       localStorage.removeItem('return_url');
+      localStorage.removeItem('id_token');
     }
   }
 
@@ -981,6 +1125,34 @@ export class AuthService {
 
   hasValidToken(): boolean {
     const token = this.getToken();
-    return !!token;
+    if (!token) {
+      return false;
+    }
+    
+    // Check if token is expired
+    if (this.isTokenExpired()) {
+      console.log('🕐 Token is expired');
+      return false;
+    }
+    
+    return true;
+  }
+
+  /**
+   * Get time until token expires (in milliseconds)
+   */
+  getTimeUntilExpiry(): number {
+    if (!isPlatformBrowser(this.platformId)) {
+      return 0;
+    }
+    
+    const expiryStr = localStorage.getItem(this.TOKEN_EXPIRY_KEY);
+    if (!expiryStr) {
+      return 0;
+    }
+    
+    const expiry = new Date(expiryStr);
+    const now = new Date();
+    return Math.max(0, expiry.getTime() - now.getTime());
   }
 }

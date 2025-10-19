@@ -1,4 +1,4 @@
-import { ApplicationConfig, importProvidersFrom, provideZoneChangeDetection } from '@angular/core';
+import { ApplicationConfig, importProvidersFrom, provideZoneChangeDetection, APP_INITIALIZER } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 
@@ -19,6 +19,7 @@ import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/
 import { ReactiveFormsModule } from '@angular/forms';
 import { environment } from '../environments/environment';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
+import { initializeTokenMonitoring } from './core/initializers/token-monitor.initializer';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -28,6 +29,13 @@ export const appConfig: ApplicationConfig = {
     provideAnimationsAsync(), // Enable animations
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     importProvidersFrom(ReactiveFormsModule),
+
+    // Initialize token monitoring system
+    {
+      provide: APP_INITIALIZER,
+      useFactory: initializeTokenMonitoring,
+      multi: true
+    },
 
     // Configure API clients to use Gateway URLs
     AuthApiClient,
