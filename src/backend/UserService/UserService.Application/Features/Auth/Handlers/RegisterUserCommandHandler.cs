@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 using UserService.Application.Common.Constants;
 using UserService.Application.Common.Models;
 using UserService.Application.Common.Models.Email;
+using UserService.Application.Events;
 using UserService.Application.Features.Auth.Commands;
 using UserService.Application.Features.Users.DTOs;
 using UserService.Application.Features.Users.DTOs.Mappers;
@@ -21,13 +22,13 @@ namespace UserService.Application.Features.Auth.Handlers
     public class RegisterUserCommandHandler(
         UserManager<ApplicationUser> userManager,
         RoleManager<ApplicationRole> roleManager,
-        IEmailService emailService,
+        IMessagePublisher messagePublisher,
         IOptions<EmailFrontendOptions> emailFrontendOptions,
         ILogger<RegisterUserCommandHandler> logger) : IRequestHandler<RegisterUserCommand, Result<UserDto>>
     {
         private readonly UserManager<ApplicationUser> _userManager = userManager;
         private readonly RoleManager<ApplicationRole> _roleManager = roleManager;
-        private readonly IEmailService _emailService = emailService;
+        private readonly IMessagePublisher _messagePublisher = messagePublisher;
         private readonly IOptions<EmailFrontendOptions> _emailFrontendOptions = emailFrontendOptions;
         private readonly ILogger<RegisterUserCommandHandler> _logger = logger;
 
@@ -74,20 +75,54 @@ namespace UserService.Application.Features.Auth.Handlers
             }
 
 
-            // Send confirmation email
+            // Publish user registration event
+            var userRegisteredEvent = new UserRegisteredIntegrationEvent
+            {
+                UserId = user.Id,
+                Email = user.Email!,
+                UserName = user.UserName!,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                UserType = request.UserType.ToString(),
+                RegisteredAt = DateTime.UtcNow,
+                RequiresEmailConfirmation = true
+            };
+
             try
             {
-                var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-
-                // Load confirmationLink (needs frontend URL from config)
-                var confirmationLink = $"{_emailFrontendOptions.Value.ConfirmationUrl}/confirm-email?userId={user.Id}&token={System.Net.WebUtility.UrlEncode(token)}";
-
-                // Send verification email
-                await _emailService.SendVerificationEmailAsync(user.Email!, user.UserName!, confirmationLink);
+                await _messagePublisher.PublishAsync(userRegisteredEvent);
+                _logger.LogInformation("Published UserRegisteredIntegrationEvent for user {UserId}", user.Id);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to send email confirmation for user {UserId}", user.Id);
+                _logger.LogError(ex, "Failed to publish UserRegisteredIntegrationEvent for user {UserId}. User registration will continue.", user.Id);
+                // Don't fail the registration if event publishing fails
+            }
+
+            // Publish email confirmation request event
+            try
+            {
+                var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+                var confirmationLink = $"{_emailFrontendOptions.Value.ConfirmationUrl}/confirm-email?userId={user.Id}&token={System.Net.WebUtility.UrlEncode(token)}";
+
+                var emailConfirmationEvent = new UserEmailConfirmationRequestedIntegrationEvent
+                {
+                    UserId = user.Id,
+                    Email = user.Email!,
+                    UserName = user.UserName!,
+                    ConfirmationToken = token,
+                    ConfirmationUrl = confirmationLink,
+                    RequestedAt = DateTime.UtcNow,
+                    RetryCount = 0
+                };
+
+                await _messagePublisher.PublishAsync(emailConfirmationEvent);
+                _logger.LogInformation("Published UserEmailConfirmationRequestedIntegrationEvent for user {UserId}", user.Id);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to publish UserEmailConfirmationRequestedIntegrationEvent for user {UserId}. Email confirmation will need to be sent manually.", user.Id);
+                // Don't fail the registration if event publishing fails
             }
 
             var roles = await _userManager.GetRolesAsync(user);

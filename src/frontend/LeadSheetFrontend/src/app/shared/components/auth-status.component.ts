@@ -11,7 +11,7 @@ import { Subscription, interval } from 'rxjs';
   template: `
     <div class="auth-status-widget" [class.authenticated]="isAuthenticated" [class.warning]="willExpireSoon">
       <div class="status-header">
-        <h4>🔐 Authentication Status</h4>
+        <h4>Authentication Status</h4>
         <button (click)="toggleDetails()" class="toggle-btn">
           {{ showDetails ? '▼' : '▶' }} Details
         </button>
@@ -21,14 +21,14 @@ import { Subscription, interval } from 'rxjs';
         <div class="status-item">
           <span class="label">Status:</span>
           <span class="value" [class.success]="isAuthenticated" [class.error]="!isAuthenticated">
-            {{ isAuthenticated ? '✅ Authenticated' : '❌ Not Authenticated' }}
+            {{ isAuthenticated ? ' Authenticated' : 'Not Authenticated' }}
           </span>
         </div>
         
         <div class="status-item" *ngIf="isAuthenticated">
           <span class="label">Token:</span>
           <span class="value" [class.warning]="willExpireSoon">
-            {{ willExpireSoon ? '⏰ Expires Soon' : '✅ Valid' }}
+            {{ willExpireSoon ? 'Expires Soon' : 'Valid' }}
           </span>
         </div>
         
@@ -75,10 +75,10 @@ import { Subscription, interval } from 'rxjs';
         <div class="detail-section">
           <h5>Actions</h5>
           <div class="action-buttons">
-            <button (click)="forceTokenCheck()" class="action-btn">🔍 Check Token</button>
-            <button (click)="refreshToken()" class="action-btn" [disabled]="!isAuthenticated">🔄 Refresh Token</button>
-            <button (click)="clearStorage()" class="action-btn warning">🗑️ Clear Storage</button>
-            <button (click)="logout()" class="action-btn danger" [disabled]="!isAuthenticated">🚪 Logout</button>
+            <button (click)="forceTokenCheck()" class="action-btn">Check Token</button>
+            <button (click)="refreshToken()" class="action-btn" [disabled]="!isAuthenticated">Refresh Token</button>
+            <button (click)="clearStorage()" class="action-btn warning">Clear Storage</button>
+            <button (click)="logout()" class="action-btn danger" [disabled]="!isAuthenticated">Logout</button>
           </div>
         </div>
       </div>
@@ -259,8 +259,8 @@ export class AuthStatusComponent implements OnInit, OnDestroy {
 
   refreshToken(): void {
     this.authService.refreshToken().subscribe({
-      next: () => console.log('✅ Manual token refresh successful'),
-      error: (err) => console.log('❌ Manual token refresh failed', err)
+      next: () => console.log('Manual token refresh successful'),
+      error: (err) => console.log('Manual token refresh failed', err)
     });
   }
 
@@ -269,7 +269,7 @@ export class AuthStatusComponent implements OnInit, OnDestroy {
     localStorage.removeItem('refresh_token');
     localStorage.removeItem('auth_user');
     localStorage.removeItem('token_expiry');
-    console.log('🗑️ Cleared all authentication storage');
+    console.log('Cleared all authentication storage');
     this.updateState();
   }
 

@@ -60,4 +60,63 @@ namespace UserService.Application.Events
         
         public DateTime UpdatedAt { get; set; }
     }
+
+    /// <summary>
+    /// Event published when a user has been successfully registered.
+    /// This event can be consumed by other services for various post-registration actions.
+    /// </summary>
+    public class UserRegisteredIntegrationEvent
+    {
+        [JsonPropertyName("userId")]
+        public Guid UserId { get; set; }
+
+        [JsonPropertyName("email")]
+        public string Email { get; set; } = string.Empty;
+
+        [JsonPropertyName("userName")]
+        public string UserName { get; set; } = string.Empty;
+
+        [JsonPropertyName("firstName")]
+        public string FirstName { get; set; } = string.Empty;
+
+        [JsonPropertyName("lastName")]
+        public string LastName { get; set; } = string.Empty;
+
+        [JsonPropertyName("userType")]
+        public string UserType { get; set; } = string.Empty;
+
+        [JsonPropertyName("registeredAt")]
+        public DateTime RegisteredAt { get; set; }
+
+        [JsonPropertyName("requiresEmailConfirmation")]
+        public bool RequiresEmailConfirmation { get; set; }
+    }
+
+    /// <summary>
+    /// Event published to request email confirmation to be sent to a user.
+    /// This decouples email sending from the registration process.
+    /// </summary>
+    public class UserEmailConfirmationRequestedIntegrationEvent
+    {
+        [JsonPropertyName("userId")]
+        public Guid UserId { get; set; }
+
+        [JsonPropertyName("email")]
+        public string Email { get; set; } = string.Empty;
+
+        [JsonPropertyName("userName")]
+        public string UserName { get; set; } = string.Empty;
+
+        [JsonPropertyName("confirmationToken")]
+        public string ConfirmationToken { get; set; } = string.Empty;
+
+        [JsonPropertyName("confirmationUrl")]
+        public string ConfirmationUrl { get; set; } = string.Empty;
+
+        [JsonPropertyName("requestedAt")]
+        public DateTime RequestedAt { get; set; }
+
+        [JsonPropertyName("retryCount")]
+        public int RetryCount { get; set; } = 0;
+    }
 }

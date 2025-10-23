@@ -45,6 +45,15 @@ public class AuthController(
         return result.Succeeded ? Ok(result) : BadRequest(result);
     }
 
+    [HttpPost("request-email-confirmation")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(Result<bool>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> RequestEmailConfirmation([FromBody] RequestEmailConfirmationCommand request)
+    {
+        var result = await mediator.Send(request);
+        return result.Succeeded ? Ok(result) : BadRequest(result);
+    }
+
     [HttpPost("change-password")]
     [Authorize]
     [ProducesResponseType(typeof(Result), StatusCodes.Status200OK)]

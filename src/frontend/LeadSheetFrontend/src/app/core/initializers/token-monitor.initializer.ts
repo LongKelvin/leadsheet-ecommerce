@@ -11,7 +11,7 @@ export function initializeTokenMonitoring(): () => void {
     const tokenMonitor = inject(TokenMonitorService);
     const authService = inject(AuthService);
     
-    console.log('🚀 App Initializer: Starting token monitoring system...');
+    console.log('App Initializer: Starting token monitoring system...');
     
     // Initialize auth service from storage first
     authService.initializeFromStorage();
@@ -19,6 +19,6 @@ export function initializeTokenMonitoring(): () => void {
     // Start monitoring
     tokenMonitor.startMonitoring();
     
-    console.log('✅ App Initializer: Token monitoring system started');
+    console.log('App Initializer: Token monitoring system started');
   };
 }

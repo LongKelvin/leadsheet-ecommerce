@@ -64,5 +64,7 @@
         public const string AUDIT_LOG_ENTRY_CREATED = "AUDIT_LOG_ENTRY_CREATED"; // While a success, it's also a distinct code.
         public const string AUDIT_LOG_NOT_FOUND = "AUDIT_LOG_NOT_FOUND";
         public const string NO_AUDIT_LOGS_FOUND = "NO_AUDIT_LOGS_FOUND";
+
+        public static string INVALID_OPERATION  = "INVALID_OPERATION";
     }
 }
