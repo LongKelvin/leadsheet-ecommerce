@@ -58,7 +58,23 @@ namespace UserService.Application.Features.Auth.Handlers
             {
                 // Generate new confirmation token
                 var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-                var confirmationLink = $"{_emailFrontendOptions.Value.ConfirmationUrl}/confirm-email?userId={user.Id}&token={System.Net.WebUtility.UrlEncode(token)}";
+                
+                // Build confirmation URL using UriBuilder for proper URL construction
+                var baseUrl = _emailFrontendOptions.Value.ConfirmationUrl;
+                var uriBuilder = new UriBuilder(baseUrl);
+                
+                // Ensure the path ends with /confirm-email
+                if (!uriBuilder.Path.EndsWith("/confirm-email", StringComparison.OrdinalIgnoreCase))
+                {
+                    uriBuilder.Path = uriBuilder.Path.TrimEnd('/') + "/confirm-email";
+                }
+                
+                // Build query string with proper URL encoding for all parameters
+                var userId = System.Net.WebUtility.UrlEncode(user.Id.ToString());
+                var encodedToken = System.Net.WebUtility.UrlEncode(token);
+                uriBuilder.Query = $"userId={userId}&token={encodedToken}";
+                
+                var confirmationLink = uriBuilder.ToString();
 
                 // Publish email confirmation request event
                 var emailConfirmationEvent = new UserEmailConfirmationRequestedIntegrationEvent
