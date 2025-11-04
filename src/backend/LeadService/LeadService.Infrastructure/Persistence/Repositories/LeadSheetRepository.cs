@@ -55,7 +55,6 @@ public class LeadSheetRepository : ILeadSheetRepository
             .Include(x => x.Pricing).ThenInclude(p => p.Currency)
             .Include(x => x.Statistics)
             .Include(x => x.Copyright)
-            .Where(x => x.IsPublished)
             .OrderByDescending(x => x.CreatedAt)
             .Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)
@@ -174,7 +173,7 @@ public class LeadSheetRepository : ILeadSheetRepository
 
     public async Task<int> CountPublishedAsync(CancellationToken cancellationToken = default)
     {
-        return await _context.LeadSheets.CountAsync(x => x.IsPublished, cancellationToken);
+        return await _context.LeadSheets.CountAsync(x => x.IsPublished && x.Status == LeadSheetStatus.Published, cancellationToken);
     }
 
     // Enhanced pagination methods
