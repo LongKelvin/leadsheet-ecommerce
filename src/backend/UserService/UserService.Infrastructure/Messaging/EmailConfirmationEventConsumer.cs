@@ -16,10 +16,24 @@ namespace UserService.Infrastructure.Messaging
 {
     /// <summary>
     /// Background service that consumes email confirmation events from RabbitMQ
-    /// and processes them with retry logic using Polly.
+    /// and processes them with retry logic using a two-tier retry strategy.
+    /// 
+    /// Retry Strategy:
+    /// 1. Local Retries (MAX_LOCAL_RETRIES): Immediate retries with exponential backoff within the same message processing attempt.
+    ///    These handle transient errors quickly without requeuing the message.
+    /// 2. Global Retries (MAX_GLOBAL_RETRIES): Message requeue-based retries tracked via the event's RetryCount property.
+    ///    These handle more persistent issues by sending the message back to RabbitMQ for reprocessing after local retries are exhausted.
+    /// 
+    /// Total maximum attempts = (MAX_LOCAL_RETRIES + 1) × (MAX_GLOBAL_RETRIES + 1)
+    /// Example: With local=3 and global=5, a message can be attempted up to 4 × 6 = 24 times before being sent to dead letter queue.
     /// </summary>
     public class EmailConfirmationEventConsumer : BackgroundService
     {
+        // Retry configuration constants
+        private const int MAX_LOCAL_RETRIES = 3;
+        private const int MAX_GLOBAL_RETRIES = 5;
+        private const int BASE_DELAY_SECONDS = 2;
+
         private readonly IServiceProvider _serviceProvider;
         private readonly ILogger<EmailConfirmationEventConsumer> _logger;
         private readonly RabbitMQOptions _options;
@@ -140,12 +154,14 @@ namespace UserService.Infrastructure.Messaging
             }
         }
 
+        /// <summary>
+        /// Processes email confirmation event with local retry logic.
+        /// Uses exponential backoff to handle transient errors without requeuing the message.
+        /// If all local retries fail, the exception is thrown to trigger message requeue (global retry).
+        /// </summary>
         private async Task ProcessEmailConfirmationEventWithRetry(UserEmailConfirmationRequestedIntegrationEvent eventData)
         {
-            const int maxRetries = 3;
-            const int baseDelaySeconds = 2;
-
-            for (int attempt = 0; attempt <= maxRetries; attempt++)
+            for (int attempt = 0; attempt <= MAX_LOCAL_RETRIES; attempt++)
             {
                 try
                 {
@@ -154,28 +170,33 @@ namespace UserService.Infrastructure.Messaging
                     
                     await handler.HandleAsync(eventData);
                     
-                    _logger.LogInformation("Successfully processed email confirmation event for user {UserId} on attempt {Attempt}", 
-                        eventData.UserId, attempt + 1);
+                    _logger.LogInformation("Successfully processed email confirmation event for user {UserId} on local attempt {Attempt} (global attempt {GlobalAttempt})", 
+                        eventData.UserId, attempt + 1, eventData.RetryCount + 1);
                     return; // Success, exit retry loop
                 }
                 catch (Exception ex)
                 {
-                    if (attempt == maxRetries)
+                    if (attempt == MAX_LOCAL_RETRIES)
                     {
-                        _logger.LogError(ex, "Failed to process email confirmation event for user {UserId} after {MaxRetries} attempts", 
-                            eventData.UserId, maxRetries + 1);
-                        throw; // Re-throw to trigger message rejection
+                        _logger.LogError(ex, "Failed to process email confirmation event for user {UserId} after {MaxRetries} local attempts (global attempt {GlobalAttempt})", 
+                            eventData.UserId, MAX_LOCAL_RETRIES + 1, eventData.RetryCount + 1);
+                        throw; // Re-throw to trigger message rejection and global retry
                     }
 
-                    var delay = TimeSpan.FromSeconds(baseDelaySeconds * Math.Pow(2, attempt)); // Exponential backoff
-                    _logger.LogWarning(ex, "Attempt {Attempt} failed for email confirmation event for user {UserId}. Retrying in {Delay} seconds", 
-                        attempt + 1, eventData.UserId, delay.TotalSeconds);
+                    var delay = TimeSpan.FromSeconds(BASE_DELAY_SECONDS * Math.Pow(2, attempt)); // Exponential backoff
+                    _logger.LogWarning(ex, "Local attempt {Attempt}/{MaxAttempts} failed for email confirmation event for user {UserId}. Retrying in {Delay} seconds", 
+                        attempt + 1, MAX_LOCAL_RETRIES + 1, eventData.UserId, delay.TotalSeconds);
                     
                     await Task.Delay(delay);
                 }
             }
         }
 
+        /// <summary>
+        /// Determines whether a message should be requeued for global retry based on its retry count.
+        /// Messages that exceed MAX_GLOBAL_RETRIES are sent to the dead letter queue instead of being requeued.
+        /// This implements the global retry tier of our two-tier retry strategy.
+        /// </summary>
         private async Task<bool> ShouldRequeueMessage(string message, Exception exception)
         {
             try
@@ -188,14 +209,15 @@ namespace UserService.Infrastructure.Messaging
 
                 if (eventData != null)
                 {
-                    // Don't requeue if we've already retried too many times
-                    const int maxGlobalRetries = 5;
-                    if (eventData.RetryCount >= maxGlobalRetries)
+                    if (eventData.RetryCount >= MAX_GLOBAL_RETRIES)
                     {
-                        _logger.LogError("Message for user {UserId} has exceeded maximum retry count ({MaxRetries}), sending to dead letter", 
-                            eventData.UserId, maxGlobalRetries);
+                        _logger.LogError("Message for user {UserId} has exceeded maximum global retry count ({MaxRetries}), sending to dead letter. Total processing attempts: {TotalAttempts}", 
+                            eventData.UserId, MAX_GLOBAL_RETRIES, (eventData.RetryCount + 1) * (MAX_LOCAL_RETRIES + 1));
                         return false; // Don't requeue, let it go to dead letter queue
                     }
+                    
+                    _logger.LogInformation("Message for user {UserId} will be requeued for global retry {CurrentRetry}/{MaxRetries}", 
+                        eventData.UserId, eventData.RetryCount + 1, MAX_GLOBAL_RETRIES);
                 }
             }
             catch (Exception ex)
