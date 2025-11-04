@@ -172,10 +172,4 @@ export class TokenMonitorService {
     this.checkTokenStatus();
   }
 
-  /**
-   * Cleanup on destroy
-   */
-  ngOnDestroy(): void {
-    this.stopMonitoring();
-  }
 }
