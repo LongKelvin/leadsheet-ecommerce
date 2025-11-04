@@ -98,3 +98,52 @@ public class FileReplacedIntegrationEvent
     [JsonPropertyName("reason")]
     public string? Reason { get; set; }
 }
+
+/// <summary>
+/// Integration event received from SheetImageService when sheet music processing is completed.
+/// Contains thumbnail and preview information generated from the uploaded PDF.
+/// </summary>
+public class SheetPreviewGeneratedEvent
+{
+    [JsonPropertyName("eventType")]
+    public string EventType { get; set; } = "SheetPreviewGeneratedEvent";
+
+    [JsonPropertyName("leadsheetId")]
+    public Guid LeadsheetId { get; set; }
+
+    [JsonPropertyName("thumbnailFileId")]
+    public Guid? ThumbnailFileId { get; set; }
+
+    [JsonPropertyName("thumbnailObjectKey")]
+    public string? ThumbnailObjectKey { get; set; }
+
+    [JsonPropertyName("thumbnailUrl")]
+    public string? ThumbnailUrl { get; set; }
+
+    [JsonPropertyName("watermarkedFileId")]
+    public Guid? WatermarkedFileId { get; set; }
+
+    [JsonPropertyName("watermarkedObjectKey")]
+    public string? WatermarkedObjectKey { get; set; }
+
+    [JsonPropertyName("previewUrls")]
+    public Dictionary<string, string> PreviewUrls { get; set; } = new();
+
+    [JsonPropertyName("processedAt")]
+    public DateTime ProcessedAt { get; set; }
+
+    [JsonPropertyName("processingDurationMs")]
+    public long ProcessingDurationMs { get; set; }
+
+    [JsonPropertyName("success")]
+    public bool Success { get; set; }
+
+    [JsonPropertyName("errorMessage")]
+    public string? ErrorMessage { get; set; }
+
+    [JsonPropertyName("pageCount")]
+    public int? PageCount { get; set; }
+
+    [JsonPropertyName("processorVersion")]
+    public string ProcessorVersion { get; set; } = "1.0";
+}
