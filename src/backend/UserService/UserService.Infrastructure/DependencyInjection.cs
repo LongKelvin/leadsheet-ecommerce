@@ -200,9 +200,11 @@ namespace UserService.Infrastructure
 
             // Register event handlers
             services.AddScoped<FileUploadedIntegrationEventHandler>();
+            services.AddScoped<UserEmailConfirmationRequestedEventHandler>();
 
-            // Register background service with proper DI
+            // Register background services with proper DI
             services.AddHostedService<FileUploadedEventConsumer>();
+            services.AddHostedService<EmailConfirmationEventConsumer>();
 
             return services;
         }
