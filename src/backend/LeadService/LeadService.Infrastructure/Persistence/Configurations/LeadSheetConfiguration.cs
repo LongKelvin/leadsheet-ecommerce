@@ -81,6 +81,22 @@ public class LeadSheetConfiguration : IEntityTypeConfiguration<LeadSheet>
         builder.Property(x => x.PreviewDurationSeconds)
             .HasColumnName("preview_duration_seconds");
 
+        // Thumbnail and Preview URLs (for SheetImageService integration)
+        builder.Property(x => x.ThumbnailFileId)
+            .HasColumnName("thumbnail_file_id");
+
+        builder.Property(x => x.ThumbnailObjectKey)
+            .HasMaxLength(500)
+            .HasColumnName("thumbnail_object_key");
+
+        builder.Property(x => x.ThumbnailUrl)
+            .HasMaxLength(1000)
+            .HasColumnName("thumbnail_url");
+
+        builder.Property("_previewUrls")
+            .HasColumnName("preview_urls")
+            .HasColumnType("jsonb");
+
         // Ownership & Metadata
         builder.Property(x => x.CreatedBy)
             .IsRequired()
@@ -201,5 +217,6 @@ public class LeadSheetConfiguration : IEntityTypeConfiguration<LeadSheet>
         builder.Ignore(x => x.HasDiscount);        // Now computed from Pricing relationship
         builder.Ignore(x => x.IsPublic);           // Computed property
         builder.Ignore(x => x.IsDraft);            // Computed property
+        builder.Ignore(x => x.PreviewUrls);        // Readonly wrapper for _previewUrls
     }
 }
