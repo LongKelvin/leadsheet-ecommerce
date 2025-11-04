@@ -81,6 +81,13 @@ public class LeadSheet
     public int? PreviewPageCount { get; private set; } // For PDF previews
     public int? PreviewDurationSeconds { get; private set; } // For audio previews
 
+    // Thumbnail and Preview URLs (direct access optimization for SheetImageService)
+    public Guid? ThumbnailFileId { get; private set; } // Direct reference to thumbnail file
+    public string? ThumbnailObjectKey { get; private set; } // MinIO storage path
+    public string? ThumbnailUrl { get; private set; } // Public CDN/storage URL
+    private readonly Dictionary<string, string> _previewUrls = new(); // Page-level preview URLs (e.g., "page-1" => "url")
+    public IReadOnlyDictionary<string, string> PreviewUrls => _previewUrls;
+
     // Ownership & Metadata
     public Guid CreatedBy { get; private set; } // This handles the "seller" role
     public DateTime CreatedAt { get; private set; }
@@ -481,6 +488,58 @@ public class LeadSheet
 
         PreviewPageCount = pdfPreviewPages;
         PreviewDurationSeconds = audioPreviewSeconds;
+        UpdateTimestamp();
+    }
+
+    // Thumbnail Management (for SheetImageService integration)
+    public void UpdateThumbnail(Guid fileId, string objectKey, string? url = null)
+    {
+        if (fileId == Guid.Empty)
+            throw new DomainException("ThumbnailFileId cannot be empty");
+
+        if (string.IsNullOrWhiteSpace(objectKey))
+            throw new DomainException("ThumbnailObjectKey cannot be null or empty");
+
+        var previousFileId = ThumbnailFileId;
+        ThumbnailFileId = fileId;
+        ThumbnailObjectKey = objectKey;
+        ThumbnailUrl = url;
+
+        AddDomainEvent(new LeadSheetThumbnailUpdatedEvent(
+            Id,
+            fileId,
+            objectKey,
+            url,
+            previousFileId,
+            CreatedBy,
+            DateTime.UtcNow));
+
+        UpdateTimestamp();
+    }
+
+    public void AddPreviewUrl(string pageKey, string url)
+    {
+        if (string.IsNullOrWhiteSpace(pageKey))
+            throw new DomainException("Preview page key cannot be null or empty");
+
+        if (string.IsNullOrWhiteSpace(url))
+            throw new DomainException("Preview URL cannot be null or empty");
+
+        _previewUrls[pageKey] = url;
+
+        AddDomainEvent(new LeadSheetPreviewUrlAddedEvent(
+            Id,
+            pageKey,
+            url,
+            CreatedBy,
+            DateTime.UtcNow));
+
+        UpdateTimestamp();
+    }
+
+    public void ClearPreviewUrls()
+    {
+        _previewUrls.Clear();
         UpdateTimestamp();
     }
 
