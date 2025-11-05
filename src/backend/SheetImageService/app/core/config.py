@@ -3,18 +3,25 @@ Configuration management for SheetImageService.
 
 Uses pydantic-settings for type-safe environment variable loading following
 the same double-indirection pattern as .NET services where appropriate.
+
+Loads .env from devops folder using EnvLoader pattern (same as .NET services).
 """
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field
 from typing import Optional
 
+# Import env_loader to trigger .env loading from devops folder
+# This mimics the .NET Shared.Infrastructure.EnvLoader pattern
+from app.core import env_loader
+
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
     
     model_config = SettingsConfigDict(
-        env_file=".env",
+        # env_file removed - EnvLoader loads from devops/.env.local before Settings init
+        # This ensures consistency with .NET microservices pattern
         env_file_encoding="utf-8",
         case_sensitive=False
     )
@@ -27,8 +34,8 @@ class Settings(BaseSettings):
     # RabbitMQ Configuration
     rabbitmq_host: str = Field(default="localhost", description="RabbitMQ host")
     rabbitmq_port: int = Field(default=5672, description="RabbitMQ port")
-    rabbitmq_user: str = Field(default="guest", description="RabbitMQ username")
-    rabbitmq_password: str = Field(default="guest", description="RabbitMQ password")
+    rabbitmq_user: str = Field(default="leadsheet_rabbit", description="RabbitMQ username")
+    rabbitmq_password: str = Field(default="admin@123", description="RabbitMQ password")
     rabbitmq_vhost: str = Field(default="/", description="RabbitMQ virtual host")
     rabbitmq_consume_exchange: str = Field(
         default="filestorage.events",

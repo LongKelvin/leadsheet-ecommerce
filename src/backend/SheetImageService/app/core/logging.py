@@ -37,7 +37,7 @@ def configure_logging():
             },
         },
         "root": {
-            "level": settings.log_level,
+            "level": settings.log_level.upper(),  # Normalize to uppercase (DEBUG, INFO, etc.)
             "handlers": ["console"],
         },
     }
