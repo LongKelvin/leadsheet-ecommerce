@@ -11,7 +11,7 @@ from unittest.mock import Mock, AsyncMock
 from app.config import Settings
 from app.services.storage_service import StorageService
 from app.services.pdf_processor import PDFProcessor
-from app.services.publisher import EventPublisher
+from app.messaging.publisher import EventPublisher
 
 
 @pytest.fixture(scope="session")
@@ -31,15 +31,16 @@ def test_settings():
         rabbitmq_port=5672,
         rabbitmq_user="test",
         rabbitmq_password="test",
-        rabbitmq_exchange_in="test.filestorage.events",
-        rabbitmq_exchange_out="test.sheetprocessing.events",
+        filestorage_exchange="test.filestorage.events",
+        sheetprocessing_exchange="test.sheetprocessing.events",
         rabbitmq_queue="test.sheetimage.file.uploaded",
         minio_endpoint="localhost:9000",
         minio_access_key="testkey",
         minio_secret_key="testsecret",
         minio_bucket="test-leadsheet-files",
         processor_version="1.0.0-test",
-        thumbnail_size=200,
+        thumbnail_width=300,
+        thumbnail_height=400,
         preview_pages=3
     )
 

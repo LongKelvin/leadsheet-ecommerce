@@ -17,7 +17,7 @@ from app.config import settings
 from app.models.events import FileUploadedIntegrationEvent, SheetPreviewGeneratedEvent
 from app.services.pdf_processor import PDFProcessor, PDFProcessingError
 from app.services.storage_service import StorageService, StorageError
-from app.services.publisher import EventPublisher, PublisherError
+from app.messaging.publisher import EventPublisher, PublisherError
 
 
 logger = logging.getLogger(__name__)
