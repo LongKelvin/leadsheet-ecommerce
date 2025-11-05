@@ -5,14 +5,13 @@ These schemas match the C# event definitions in FileStorageService and LeadServi
 for seamless cross-language event-driven communication.
 """
 
-from dataclasses import dataclass, field
+from pydantic import BaseModel, Field
 from datetime import datetime
 from typing import Optional, Dict
 from uuid import UUID, uuid4
 
 
-@dataclass
-class FileUploadedIntegrationEvent:
+class FileUploadedIntegrationEvent(BaseModel):
     """
     Event published by FileStorageService when a file is uploaded.
     
@@ -20,29 +19,37 @@ class FileUploadedIntegrationEvent:
     Must match C# schema in FileStorageService.Application.Events.
     """
     
-    # Base event properties
-    event_id: UUID = field(default_factory=uuid4)
-    occurred_at: datetime = field(default_factory=datetime.utcnow)
-    event_type: str = "FileUploadedIntegrationEvent"
+    # Base event properties (camelCase aliases for C# compatibility)
+    event_id: UUID = Field(default_factory=uuid4, alias="eventId")
+    occurred_at: datetime = Field(default_factory=datetime.utcnow, alias="occurredAt")
+    event_type: str = Field(default="FileUploadedIntegrationEvent", alias="eventType")
     
     # File properties
-    file_id: UUID = field(default_factory=uuid4)
-    object_key: str = ""
-    file_name: str = ""
-    content_type: str = ""
-    file_size: int = 0
+    file_id: UUID = Field(default_factory=uuid4, alias="fileId")
+    object_key: str = Field(default="", alias="objectKey")
+    file_name: str = Field(default="", alias="fileName")
+    content_type: str = Field(default="", alias="contentType")
+    file_size: int = Field(default=0, alias="fileSize")
     
     # Ownership and context
-    owner_id: UUID = field(default_factory=uuid4)
-    uploaded_at: datetime = field(default_factory=datetime.utcnow)
+    owner_id: UUID = Field(default_factory=uuid4, alias="ownerId")
+    uploaded_at: datetime = Field(default_factory=datetime.utcnow, alias="uploadedAt")
     
     # Business context
     purpose: str = ""  # "main", "audio", "thumbnail", etc.
-    entity_type: str = ""  # "leadsheets", "user", etc.
-    entity_id: UUID = field(default_factory=uuid4)
+    entity_type: str = Field(default="", alias="entityType")
+    entity_id: UUID = Field(default_factory=uuid4, alias="entityId")
     
     # Storage metadata
-    storage_provider: str = "MinIO"
+    storage_provider: str = Field(default="MinIO", alias="storageProvider")
+    
+    model_config = {
+        "populate_by_name": True,  # Allow both camelCase and snake_case
+        "json_encoders": {
+            UUID: str,
+            datetime: lambda v: v.isoformat()
+        }
+    }
     
     def should_process(self) -> bool:
         """
@@ -55,30 +62,9 @@ class FileUploadedIntegrationEvent:
             self.purpose.lower() == "main" and
             self.content_type == "application/pdf"
         )
-    
-    @classmethod
-    def from_dict(cls, data: dict) -> "FileUploadedIntegrationEvent":
-        """Create event from dictionary (JSON deserialization)."""
-        return cls(
-            event_id=UUID(data.get("eventId", data.get("event_id", str(uuid4())))),
-            occurred_at=datetime.fromisoformat(data.get("occurredAt", data.get("occurred_at", datetime.utcnow().isoformat())).replace("Z", "+00:00")),
-            event_type=data.get("eventType", data.get("event_type", "FileUploadedIntegrationEvent")),
-            file_id=UUID(data.get("fileId", data.get("file_id"))),
-            object_key=data.get("objectKey", data.get("object_key")),
-            file_name=data.get("fileName", data.get("file_name")),
-            content_type=data.get("contentType", data.get("content_type")),
-            file_size=data.get("fileSize", data.get("file_size")),
-            owner_id=UUID(data.get("ownerId", data.get("owner_id"))),
-            uploaded_at=datetime.fromisoformat(data.get("uploadedAt", data.get("uploaded_at", datetime.utcnow().isoformat())).replace("Z", "+00:00")),
-            purpose=data.get("purpose", ""),
-            entity_type=data.get("entityType", data.get("entity_type")),
-            entity_id=UUID(data.get("entityId", data.get("entity_id"))),
-            storage_provider=data.get("storageProvider", data.get("storage_provider", "MinIO"))
-        )
 
 
-@dataclass
-class SheetPreviewGeneratedEvent:
+class SheetPreviewGeneratedEvent(BaseModel):
     """
     Event published by SheetImageService when processing completes.
     
@@ -86,51 +72,38 @@ class SheetPreviewGeneratedEvent:
     Must match C# schema in LeadService.Application.Events.
     """
     
-    # Base event properties
-    event_id: UUID = field(default_factory=uuid4)
-    occurred_at: datetime = field(default_factory=datetime.utcnow)
-    event_type: str = "SheetPreviewGeneratedEvent"
+    # Base event properties (camelCase aliases for C# compatibility)
+    event_id: UUID = Field(default_factory=uuid4, alias="eventId")
+    occurred_at: datetime = Field(default_factory=datetime.utcnow, alias="occurredAt")
+    event_type: str = Field(default="SheetPreviewGeneratedEvent", alias="eventType")
     
     # Leadsheet reference
-    leadsheet_id: UUID = field(default_factory=uuid4)
+    leadsheet_id: UUID = Field(default_factory=uuid4, alias="leadsheetId")
     
     # Thumbnail results
-    thumbnail_file_id: Optional[UUID] = None
-    thumbnail_object_key: Optional[str] = None
-    thumbnail_url: Optional[str] = None
+    thumbnail_file_id: Optional[UUID] = Field(default=None, alias="thumbnailFileId")
+    thumbnail_object_key: Optional[str] = Field(default=None, alias="thumbnailObjectKey")
+    thumbnail_url: Optional[str] = Field(default=None, alias="thumbnailUrl")
     
     # Watermarked preview (optional - for future implementation)
-    watermarked_file_id: Optional[UUID] = None
-    watermarked_object_key: Optional[str] = None
+    watermarked_file_id: Optional[UUID] = Field(default=None, alias="watermarkedFileId")
+    watermarked_object_key: Optional[str] = Field(default=None, alias="watermarkedObjectKey")
     
     # Preview page URLs (page_1, page_2, etc.)
-    preview_urls: Dict[str, str] = field(default_factory=dict)
+    preview_urls: Dict[str, str] = Field(default_factory=dict, alias="previewUrls")
     
     # Processing metadata
-    processed_at: datetime = field(default_factory=datetime.utcnow)
-    processing_duration_ms: int = 0
+    processed_at: datetime = Field(default_factory=datetime.utcnow, alias="processedAt")
+    processing_duration_ms: int = Field(default=0, alias="processingDurationMs")
     success: bool = True
-    error_message: Optional[str] = None
-    page_count: int = 0
-    processor_version: str = "1.0.0"
+    error_message: Optional[str] = Field(default=None, alias="errorMessage")
+    page_count: int = Field(default=0, alias="pageCount")
+    processor_version: str = Field(default="1.0.0", alias="processorVersion")
     
-    def to_dict(self) -> dict:
-        """Convert to dictionary for JSON serialization (camelCase for C# compatibility)."""
-        return {
-            "eventId": str(self.event_id),
-            "occurredAt": self.occurred_at.isoformat() + "Z",
-            "eventType": self.event_type,
-            "leadsheetId": str(self.leadsheet_id),
-            "thumbnailFileId": str(self.thumbnail_file_id) if self.thumbnail_file_id else None,
-            "thumbnailObjectKey": self.thumbnail_object_key,
-            "thumbnailUrl": self.thumbnail_url,
-            "watermarkedFileId": str(self.watermarked_file_id) if self.watermarked_file_id else None,
-            "watermarkedObjectKey": self.watermarked_object_key,
-            "previewUrls": self.preview_urls,
-            "processedAt": self.processed_at.isoformat() + "Z",
-            "processingDurationMs": self.processing_duration_ms,
-            "success": self.success,
-            "errorMessage": self.error_message,
-            "pageCount": self.page_count,
-            "processorVersion": self.processor_version
+    model_config = {
+        "populate_by_name": True,  # Allow both camelCase and snake_case
+        "json_encoders": {
+            UUID: str,
+            datetime: lambda v: v.isoformat()
         }
+    }

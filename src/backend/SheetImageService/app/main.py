@@ -10,7 +10,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 import logging
 from logging.config import dictConfig
-import asyncio
 
 from app.config import settings
 from app.consumers.leadsheet_consumer import LeadsheetConsumer
@@ -60,7 +59,7 @@ async def lifespan(app: FastAPI):
     
     # Startup
     logger.info("Starting SheetImageService...")
-    logger.info(f"Configuration: {settings.model_dump(exclude={'rabbitmq_pass', 'minio_secret_key'})}")
+    logger.info(f"Configuration: {settings.model_dump(exclude={'rabbitmq_password', 'minio_secret_key'})}")
     
     try:
         consumer = LeadsheetConsumer()

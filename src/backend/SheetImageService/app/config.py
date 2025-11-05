@@ -34,6 +34,10 @@ class Settings(BaseSettings):
         default="filestorage.events",
         description="Exchange to consume FileUploadedEvent from"
     )
+    filestorage_exchange: str = Field(
+        default="filestorage.events",
+        description="Exchange to consume FileUploadedEvent from (alias)"
+    )
     sheetprocessing_exchange: str = Field(
         default="sheetprocessing.events",
         description="Exchange to publish SheetPreviewGeneratedEvent to"
@@ -41,6 +45,10 @@ class Settings(BaseSettings):
     rabbitmq_queue: str = Field(
         default="sheetimageservice.file.uploaded",
         description="Queue name for consuming file upload events"
+    )
+    queue_name: str = Field(
+        default="sheetimageservice.file.uploaded",
+        description="Queue name for consuming file upload events (alias)"
     )
     
     # MinIO Configuration
