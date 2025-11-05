@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 import aio_pika
 from aio_pika import ExchangeType
-from app.config import get_settings
+from app.core.config import settings as get_settings
 
 logger = logging.getLogger(__name__)
 

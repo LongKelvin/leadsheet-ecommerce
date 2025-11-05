@@ -10,7 +10,7 @@ import logging
 from typing import Optional
 from uuid import uuid4, UUID
 
-from app.config import settings
+from app.core.config import settings
 
 
 logger = logging.getLogger(__name__)

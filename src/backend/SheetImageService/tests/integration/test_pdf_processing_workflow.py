@@ -9,7 +9,7 @@ import os
 from unittest.mock import patch, AsyncMock, Mock
 from uuid import UUID
 from app.messaging.consumer import EventConsumer
-from app.config import settings
+from app.core.config import settings
 
 
 class TestPDFProcessingWorkflow:

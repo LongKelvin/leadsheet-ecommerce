@@ -13,7 +13,7 @@ from uuid import UUID
 from datetime import datetime
 import asyncio
 
-from app.config import settings
+from app.core.config import settings
 from app.models.events import FileUploadedIntegrationEvent, SheetPreviewGeneratedEvent
 from app.services.pdf_processor import PDFProcessor, PDFProcessingError
 from app.services.storage_service import StorageService, StorageError

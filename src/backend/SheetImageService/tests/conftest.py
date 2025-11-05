@@ -8,7 +8,7 @@ import asyncio
 from typing import AsyncGenerator
 import tempfile
 from unittest.mock import Mock, AsyncMock
-from app.config import Settings
+from app.core.config import Settings
 from app.services.storage_service import StorageService
 from app.services.pdf_processor import PDFProcessor
 from app.messaging.publisher import EventPublisher

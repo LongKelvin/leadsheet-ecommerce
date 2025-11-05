@@ -11,7 +11,7 @@ import logging
 import math
 from typing import List, Tuple, Dict
 
-from app.config import settings
+from app.core.config import settings
 
 
 logger = logging.getLogger(__name__)

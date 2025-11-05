@@ -14,7 +14,7 @@ import aio_pika
 from aio_pika import Message, Connection, Channel, Exchange
 from aio_pika.exceptions import AMQPException
 
-from app.config import settings
+from app.core.config import settings
 from app.models.events import SheetPreviewGeneratedEvent
 
 logger = logging.getLogger(__name__)
