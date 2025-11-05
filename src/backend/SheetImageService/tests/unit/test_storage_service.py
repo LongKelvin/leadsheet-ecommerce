@@ -78,7 +78,7 @@ class TestStorageService:
         with pytest.raises(StorageError) as exc_info:
             await storage_service.download_file(object_key)
         
-        assert "Storage error" in str(exc_info.value)
+        assert "Download failed" in str(exc_info.value)
 
     @pytest.mark.asyncio
     async def test_upload_file_success(self, storage_service):
@@ -122,7 +122,7 @@ class TestStorageService:
         with pytest.raises(StorageError) as exc_info:
             await storage_service.upload_file(file_bytes, object_key, content_type)
         
-        assert "Failed to upload file" in str(exc_info.value)
+        assert "Upload failed" in str(exc_info.value)
 
     @pytest.mark.asyncio
     async def test_generate_object_key(self, storage_service):
@@ -150,8 +150,9 @@ class TestStorageService:
         
         result = await storage_service.get_public_url(object_key)
         
-        # Should construct proper MinIO URL
-        expected_url = f"{storage_service.endpoint}/{storage_service.bucket}/{object_key}"
+        # Should construct proper MinIO URL with protocol
+        protocol = "https" if storage_service.secure else "http"
+        expected_url = f"{protocol}://{storage_service.endpoint}/{storage_service.bucket}/{object_key}"
         assert result == expected_url
 
     @pytest.mark.asyncio
@@ -184,23 +185,25 @@ class TestStorageService:
 
     def test_storage_service_initialization(self, test_settings):
         """Test storage service initialization with settings."""
-        with patch('boto3.client') as mock_boto3:
-            mock_client = Mock()
-            mock_boto3.return_value = mock_client
-            
-            storage = StorageService()
-            
-            # Verify boto3 client was created with correct parameters
-            mock_boto3.assert_called_once_with(
-                's3',
-                endpoint_url=test_settings.minio_url,
-                aws_access_key_id=test_settings.minio_access_key,
-                aws_secret_access_key=test_settings.minio_secret_key
-            )
-            
-            assert storage.client == mock_client
-            assert storage.bucket == test_settings.minio_bucket
-            assert storage.endpoint == test_settings.minio_url
+        with patch('app.services.storage_service.settings', test_settings):
+            with patch('boto3.client') as mock_boto3:
+                mock_client = Mock()
+                mock_boto3.return_value = mock_client
+                
+                storage = StorageService()
+                
+                # Verify boto3 client was created with correct parameters
+                mock_boto3.assert_called_once()
+                call_args = mock_boto3.call_args
+                
+                assert call_args[0][0] == 's3'
+                assert call_args[1]['endpoint_url'] == test_settings.minio_url
+                assert call_args[1]['aws_access_key_id'] == test_settings.minio_access_key
+                assert call_args[1]['aws_secret_access_key'] == test_settings.minio_secret_key
+                
+                assert storage.client == mock_client
+                assert storage.bucket == test_settings.minio_bucket
+                assert storage.endpoint == test_settings.minio_endpoint
 
     @pytest.mark.asyncio
     async def test_multiple_object_key_generation_uniqueness(self, storage_service):

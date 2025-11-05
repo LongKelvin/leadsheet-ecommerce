@@ -17,7 +17,8 @@ class TestPDFProcessor:
     @pytest.fixture
     def pdf_processor(self, test_settings):
         """Create PDF processor instance for testing."""
-        return PDFProcessor(test_settings)
+        with patch('app.services.pdf_processor.settings', test_settings):
+            return PDFProcessor()
 
     @pytest.mark.asyncio
     async def test_process_leadsheet_success(self, pdf_processor, sample_pdf_bytes):

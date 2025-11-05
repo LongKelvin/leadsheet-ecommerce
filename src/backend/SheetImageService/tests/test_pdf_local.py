@@ -9,6 +9,12 @@ from pathlib import Path
 from datetime import datetime
 import argparse
 
+# Add parent directory to Python path so we can import from 'app'
+current_dir = Path(__file__).parent
+parent_dir = current_dir.parent
+if str(parent_dir) not in sys.path:
+    sys.path.insert(0, str(parent_dir))
+
 
 def create_mock_settings():
     """Create mock settings for testing"""
