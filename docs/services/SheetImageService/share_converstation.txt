@@ -1,0 +1,58 @@
+how is the workflow?
+
+here is my proposal, let review and feedback if it's fit for industry
+
+I want you to analyze the leadsheet creat and edit in #file:leadsheet-create and #file:leadsheet-edit 
+how they call from FE to back-end, and how each services handle before we go deeper
+
+from what I know FE will  call leadsheet api to create a draft leadsheet with meta-data, and then leadsheet create a temp url of file-storeag services for FE to upload pdf file directly to file-storage-services, then when file uploaded, file storeage services publish a message to leadsheet to update it sql metadata database with the key-object of new uploaded file
+
+now this process need to be enhance:
+when filestoreageservice uploaded it will publish message for  sheetmusicimageservcice to create thumbnail and pdf preview page,
+after that sheetimagesercie will also publish a event for file storage to sent it generated file to file-storeage then save it to bucket
+
+then file storeage send an event to leadsheet to update database with preview file, image ... and so all
+You said:
+so this is fine to you?
+You said:
+for another suystem, how it handle the step like this for ecommerce system?
+You said:
+but I am confuse for leadsheet, when user/anonymous access website and want to visit to search leadsheet to buy
+things is: all image thumbnail and preview pdf is storage in file-storage services
+so for example
+when leadhseet load product (1000,10000) it must call file storage multiple times to: resolve image thumnail, preview pdf for each product at the same time
+
+so it;s really that way?
+You said:
+currently, pdf main file is store as object key in leadhseet db and need to call file-storage to resolve the public URL,
+You said:
+ok back to this
+Proposed Enhanced Workflow (with SheetImageService)
+
+You want to add thumbnail & PDF preview generation. The flow becomes:
+
+Frontend calls LeadsheetService → create draft leadsheet.
+
+LeadsheetService requests temp URL from FileStorageService.
+
+Frontend uploads PDF directly to FileStorageService.
+
+FileStorageService publishes FileUploaded event.
+
+SheetImageService listens for FileUploaded → generates:
+
+PDF preview page (first page)
+
+Thumbnail image
+
+SheetImageService publishes new events:
+
+ThumbnailGenerated
+
+PreviewPdfGenerated
+
+FileStorageService listens → uploads generated files to bucket.
+
+After upload, FileStorageService publishes events (or maybe reuse FileUploaded) → LeadsheetService updates metadata with URLs for preview & thumbnail.
+
+what if when create leadsheet, the sheetimagesercie is down for some reason?
