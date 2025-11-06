@@ -46,6 +46,14 @@ public class FileUploadedIntegrationEvent
     [JsonPropertyName("storageProvider")]
     public string StorageProvider { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Public URL to access the file (CDN URL or presigned URL).
+    /// REQUIRED field from FileStorageService - always populated.
+    /// Used to cache URL in LeadSheet entity for zero-latency frontend access.
+    /// </summary>
+    [JsonPropertyName("publicUrl")]
+    public string PublicUrl { get; set; } = null!;
+
     // Computed property for domain logic - maps OwnerId to UserId for business context
     public Guid UserId => OwnerId;
 }

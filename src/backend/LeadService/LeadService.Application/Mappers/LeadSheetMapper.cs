@@ -75,10 +75,10 @@ public static class LeadSheetMapper
                 DisplaySize = FormatFileSize(thumbnail.FileSizeBytes ?? 0)
             } : null,
             
-            // File URLs for API compatibility
-            MainFileUrl = mainFile?.ObjectKey,
-            AudioPreviewUrl = audioPreview?.ObjectKey,
-            ThumbnailUrl = thumbnail?.ObjectKey,
+            // File URLs for API compatibility - use cached public URLs for zero-latency frontend access
+            MainFileUrl = leadSheet.MainFileUrl ?? mainFile?.ObjectKey,
+            AudioPreviewUrl = leadSheet.AudioPreviewUrl ?? audioPreview?.ObjectKey,
+            ThumbnailUrl = leadSheet.ThumbnailUrl ?? thumbnail?.ObjectKey,
             
             // Status tracking
             Status = leadSheet.Status,

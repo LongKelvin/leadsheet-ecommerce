@@ -75,22 +75,69 @@ public class FileUploadedIntegrationEventHandler
                 "Successfully processed file attachment for LeadSheet {LeadSheetId}: FileId={FileId}, Purpose={Purpose}, FileType={FileType}, IsConfirmed={IsConfirmed}",
                 eventData.EntityId, eventData.FileId, eventData.Purpose, fileType, leadSheetFile.IsConfirmed);
 
-            // For main files, we still need to transition the LeadSheet status if it's in Draft
-            if (string.Equals(eventData.Purpose, FileConstants.LeadSheetFilePurposes.Main, StringComparison.OrdinalIgnoreCase))
+            // Cache the public URL in LeadSheet entity for zero-latency frontend access
+            var leadSheet = await _leadSheetRepository.GetByIdAsync(eventData.EntityId, cancellationToken);
+            if (leadSheet == null)
             {
-                // Get the LeadSheet with its files to check and update its status
-                var leadSheet = await _leadSheetRepository.GetByIdAsync(eventData.EntityId, cancellationToken);
-                if (leadSheet != null && leadSheet.Status == LeadSheetStatus.Draft)
-                {
-                    // The file was created and marked as confirmed in AddFileAsync, so we can transition to Ready
-                    leadSheet.TransitionToReady("Main file upload confirmed via integration event");
-                    await _leadSheetRepository.UpdateAsync(leadSheet, cancellationToken);
+                _logger.LogWarning("LeadSheet not found when attempting to cache URL: {LeadSheetId}", eventData.EntityId);
+                return;
+            }
+
+            // Update URL cache based on file purpose
+            switch (eventData.Purpose?.ToLowerInvariant())
+            {
+                case "main":
+                    leadSheet.UpdateMainFile(
+                        fileId: eventData.FileId,
+                        objectKey: eventData.ObjectKey,
+                        url: eventData.PublicUrl);
+                    
+                    // Transition to Ready status if still in Draft
+                    if (leadSheet.Status == LeadSheetStatus.Draft)
+                    {
+                        leadSheet.TransitionToReady("Main file upload confirmed via integration event");
+                    }
                     
                     _logger.LogInformation(
-                        "LeadSheet {LeadSheetId} transitioned from Draft to Ready status after main file upload confirmation",
-                        leadSheet.Id);
-                }
+                        "Cached main file URL for LeadSheet {LeadSheetId}: PublicUrl={PublicUrl}",
+                        leadSheet.Id, eventData.PublicUrl);
+                    break;
+
+                case "thumbnail":
+                    leadSheet.UpdateThumbnail(
+                        fileId: eventData.FileId,
+                        objectKey: eventData.ObjectKey,
+                        url: eventData.PublicUrl);
+                    
+                    _logger.LogInformation(
+                        "Cached thumbnail URL for LeadSheet {LeadSheetId}: PublicUrl={PublicUrl}",
+                        leadSheet.Id, eventData.PublicUrl);
+                    break;
+
+                case "audio":
+                    leadSheet.UpdateAudioPreview(
+                        fileId: eventData.FileId,
+                        objectKey: eventData.ObjectKey,
+                        url: eventData.PublicUrl);
+                    
+                    _logger.LogInformation(
+                        "Cached audio preview URL for LeadSheet {LeadSheetId}: PublicUrl={PublicUrl}",
+                        leadSheet.Id, eventData.PublicUrl);
+                    break;
+
+                default:
+                    _logger.LogDebug(
+                        "No URL caching required for purpose: {Purpose}",
+                        eventData.Purpose);
+                    return; // Don't update repository for other purposes
             }
+
+            // Save the updated LeadSheet with cached URL
+            await _leadSheetRepository.UpdateAsync(leadSheet, cancellationToken);
+            
+            _logger.LogInformation(
+                "Successfully updated LeadSheet {LeadSheetId} with cached URL for {Purpose} file",
+                leadSheet.Id, eventData.Purpose);
         }
         catch (Exception ex)
         {
