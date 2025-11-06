@@ -107,7 +107,18 @@ namespace FileStorageService.Api.Controllers
                 AuthToken = string.IsNullOrEmpty(authorization) ? GetAuthTokenFromHeader() : authorization.Replace("Bearer ", "")
             };
             var result = await _mediator.Send(command);
-            return Ok(result);
+            
+            // Return 201 Created for main files (frontend needs URL immediately)
+            // Return 202 Accepted for thumbnails/previews (fire-and-forget, async processing)
+            if (request.Purpose?.ToLowerInvariant() == "main")
+            {
+                return CreatedAtAction(
+                    nameof(Download), 
+                    new { id = result.FileId }, 
+                    result);
+            }
+            
+            return Accepted(result);
         }
 
         /// <summary>Generate pre-signed upload URL for direct client uploads - Critical for Draft workflow</summary>

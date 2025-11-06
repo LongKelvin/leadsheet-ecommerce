@@ -75,20 +75,24 @@ public class ConfirmUploadHandler(
         // Publish domain event (for internal domain handlers)
         await _eventPublisher.PublishAsync(domainEvent, cancellationToken);
 
+        // Generate public URL for the uploaded file
+        var publicUrl = await _fileStorageService.GetPublicUrlAsync(objectKey, cancellationToken);
+
         // Create and publish integration event for cross-service communication (RabbitMQ)
         var integrationEvent = FileUploadedIntegrationEvent.FromDomainEvent(
             domainEvent,
             metadata.Name,
             metadata.ContentType,
-            request.ActualFileSize ?? 0);
+            request.ActualFileSize ?? 0,
+            publicUrl);
 
         try
         {
             await _eventPublisher.PublishAsync(integrationEvent, cancellationToken);
 
             _logger.LogInformation(
-                "Published FileUploadedIntegrationEvent to RabbitMQ: FileId={FileId}, EntityType={EntityType}, EntityId={EntityId}, Purpose={Purpose}",
-                integrationEvent.FileId, integrationEvent.EntityType, integrationEvent.EntityId, integrationEvent.Purpose);
+                "Published FileUploadedIntegrationEvent to RabbitMQ: FileId={FileId}, EntityType={EntityType}, EntityId={EntityId}, Purpose={Purpose}, PublicUrl={PublicUrl}",
+                integrationEvent.FileId, integrationEvent.EntityType, integrationEvent.EntityId, integrationEvent.Purpose, integrationEvent.PublicUrl);
         }
         catch (Exception ex)
         {

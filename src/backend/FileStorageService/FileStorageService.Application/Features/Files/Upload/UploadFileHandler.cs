@@ -49,6 +49,9 @@ public class UploadFileHandler(
         // Store file in MinIO using the improved object key
         await _fileStorageService.UploadFileAsync(objectKey, request.File.Content, contentType, fileSize, cancellationToken);
 
+        // Generate public URL for the uploaded file
+        var publicUrl = await _fileStorageService.GetPublicUrlAsync(objectKey, cancellationToken);
+
         // Create and save meta-data
         var metadata = CreateFileMetadata(request, fileId, objectKey.Value);
         await _metadataRepository.SaveAsync(metadata, cancellationToken);
@@ -66,7 +69,7 @@ public class UploadFileHandler(
                 request.File.Size),
             cancellationToken);
 
-        // Return response with new properties
+        // Return response with new properties including publicUrl
         return new FileResponseDto
         {
             FileId = fileId,
@@ -78,7 +81,8 @@ public class UploadFileHandler(
             CreatedAt = DateTime.UtcNow,
             Purpose = request.Purpose ?? "general",
             IsPublic = DetermineIfPublic(request.Purpose),
-            Url = GenerateAccessUrl(fileId, request.Purpose)
+            Url = GenerateAccessUrl(fileId, request.Purpose),
+            PublicUrl = publicUrl  // Add publicUrl to response
         };
     }
 

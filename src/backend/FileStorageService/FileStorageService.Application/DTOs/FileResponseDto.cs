@@ -14,6 +14,12 @@ public class FileResponseDto
     public string? Url { get; set; } // Pre-signed or SAS URL
     public string? Purpose { get; set; }
     public bool IsPublic { get; set; }
+    
+    /// <summary>
+    /// Public URL to access the file (CDN URL or presigned URL with long expiry).
+    /// Always populated for frontend caching and zero-latency access.
+    /// </summary>
+    public string? PublicUrl { get; set; }
 
     public FileResponseDto()
     {

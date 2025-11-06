@@ -45,13 +45,22 @@ public class FileUploadedIntegrationEvent
     public string StorageProvider { get; set; } = "MinIO";
 
     /// <summary>
+    /// Public URL to access the file (CDN URL or presigned URL).
+    /// REQUIRED field - always populated for frontend caching.
+    /// Null-forgiving operator ensures compile-time contract enforcement.
+    /// </summary>
+    [JsonPropertyName("publicUrl")]
+    public string PublicUrl { get; set; } = null!;
+
+    /// <summary>
     /// Create integration event from domain event
     /// </summary>
     public static FileUploadedIntegrationEvent FromDomainEvent(
         Domain.Events.FileUploadedEvent domainEvent,
         string fileName,
         string contentType,
-        long fileSize)
+        long fileSize,
+        string publicUrl)
     {
         return new FileUploadedIntegrationEvent
         {
@@ -66,7 +75,8 @@ public class FileUploadedIntegrationEvent
             FileName = fileName,
             ContentType = contentType,
             FileSize = fileSize,
-            StorageProvider = "MinIO"
+            StorageProvider = "MinIO",
+            PublicUrl = publicUrl
         };
     }
 }
