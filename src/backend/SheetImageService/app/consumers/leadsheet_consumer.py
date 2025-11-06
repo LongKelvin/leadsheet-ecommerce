@@ -17,6 +17,7 @@ from app.core.config import settings
 from app.models.events import FileUploadedIntegrationEvent, SheetPreviewGeneratedEvent
 from app.services.pdf_processor import PDFProcessor, PDFProcessingError
 from app.services.storage_service import StorageService, StorageError
+from app.services.filestorage_client import FileStorageClient, FileStorageClientError
 from app.messaging.publisher import EventPublisher, PublisherError
 
 
@@ -33,7 +34,8 @@ class LeadsheetConsumer:
         self.queue: Optional[aio_pika.Queue] = None
         
         self.pdf_processor = PDFProcessor()
-        self.storage = StorageService()
+        self.storage = StorageService()  # Keep for backward compatibility (direct MinIO access)
+        self.filestorage_client = FileStorageClient()  # Preferred: API-based file operations
         self.publisher = EventPublisher()
     
     async def start(self):
@@ -184,35 +186,51 @@ class LeadsheetConsumer:
                 pdf_bytes
             )
             
-            # Upload thumbnail to MinIO
-            thumbnail_object_key = await self.storage.generate_object_key(
-                leadsheet_id, "thumbnail", "jpg"
+            # Upload thumbnail via FileStorageService API
+            thumbnail_response = await self.filestorage_client.upload_file(
+                file_bytes=thumbnail_bytes,
+                file_name="thumbnail.jpg",
+                content_type=thumbnail_content_type,
+                entity_type="leadsheets",
+                entity_id=leadsheet_id,
+                purpose="thumbnail",
+                owner_id=event.owner_id
             )
-            await self.storage.upload_file(
-                thumbnail_bytes, thumbnail_object_key, thumbnail_content_type
-            )
-            thumbnail_url = await self.storage.get_public_url(thumbnail_object_key)
             
-            logger.info(f"Thumbnail uploaded: {thumbnail_object_key}")
+            thumbnail_object_key = thumbnail_response["object_key"]
+            thumbnail_url = thumbnail_response.get("download_url", thumbnail_response.get("url"))
+            thumbnail_file_id = UUID(thumbnail_response["file_id"])
+            
+            logger.info(
+                f"Thumbnail uploaded via FileStorageService: "
+                f"file_id={thumbnail_file_id}, status={thumbnail_response['status_code']}"
+            )
             
             # Generate preview pages
             logger.info("Generating preview pages...")
             preview_images, metadata = await self.pdf_processor.generate_preview_pages(pdf_bytes)
             
-            # Upload preview pages
+            # Upload preview pages via FileStorageService API
             preview_urls = {}
             for idx, preview_bytes in enumerate(preview_images):
                 page_num = idx + 1
-                preview_object_key = await self.storage.generate_object_key(
-                    leadsheet_id, f"preview/page{page_num}", "png"
+                
+                preview_response = await self.filestorage_client.upload_file(
+                    file_bytes=preview_bytes,
+                    file_name=f"preview_page{page_num}.png",
+                    content_type="image/png",
+                    entity_type="leadsheets",
+                    entity_id=leadsheet_id,
+                    purpose=f"preview/page{page_num}",  # Hierarchical purpose
+                    owner_id=event.owner_id
                 )
-                await self.storage.upload_file(
-                    preview_bytes, preview_object_key, "image/png"
-                )
-                preview_url = await self.storage.get_public_url(preview_object_key)
+                
+                preview_url = preview_response.get("download_url", preview_response.get("url"))
                 preview_urls[f"page{page_num}"] = preview_url
             
-            logger.info(f"Uploaded {len(preview_images)} preview pages")
+            logger.info(
+                f"Uploaded {len(preview_images)} preview pages via FileStorageService"
+            )
             
             # Calculate processing duration
             duration_ms = int((datetime.utcnow() - start_time).total_seconds() * 1000)
@@ -220,7 +238,7 @@ class LeadsheetConsumer:
             # Publish success event
             result_event = SheetPreviewGeneratedEvent(
                 leadsheet_id=leadsheet_id,
-                thumbnail_file_id=UUID(thumbnail_object_key.split('/')[-1].split('.')[0]),
+                thumbnail_file_id=thumbnail_file_id,  # Use actual UUID from FileStorageService API
                 thumbnail_object_key=thumbnail_object_key,
                 thumbnail_url=thumbnail_url,
                 preview_urls=preview_urls,
@@ -237,7 +255,7 @@ class LeadsheetConsumer:
                 f"Successfully processed leadsheet {leadsheet_id} in {duration_ms}ms"
             )
             
-        except (PDFProcessingError, StorageError, PublisherError) as e:
+        except (PDFProcessingError, StorageError, PublisherError, FileStorageClientError) as e:
             # Known errors - publish failure event
             logger.error(f"Processing failed for leadsheet {leadsheet_id}: {e}")
             await self._publish_failure_event(leadsheet_id, str(e), start_time)

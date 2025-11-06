@@ -58,12 +58,23 @@ class Settings(BaseSettings):
         description="Queue name for consuming file upload events (alias)"
     )
     
-    # MinIO Configuration
+    # MinIO Configuration (legacy - for direct storage access if needed)
     minio_endpoint: str = Field(default="localhost:9000", description="MinIO endpoint")
     minio_access_key: str = Field(default="minioadmin", description="MinIO access key")
     minio_secret_key: str = Field(default="minioadmin", description="MinIO secret key")
     minio_bucket: str = Field(default="leadsheet-files", description="MinIO bucket name")
     minio_secure: bool = Field(default=False, description="Use HTTPS for MinIO")
+    
+    # FileStorageService Integration (preferred method for file operations)
+    filestorage_service_url: str = Field(
+        default="http://filestorage:5004",
+        env="FILESTORAGE_SERVICE_URL",
+        description="FileStorageService internal endpoint for file operations"
+    )
+    filestorage_timeout_seconds: int = Field(
+        default=30,
+        description="Timeout for FileStorageService HTTP requests in seconds"
+    )
     
     # Processing Configuration
     thumbnail_width: int = Field(default=300, description="Thumbnail width in pixels")
