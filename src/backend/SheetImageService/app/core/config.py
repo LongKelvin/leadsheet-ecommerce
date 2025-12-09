@@ -71,6 +71,11 @@ class Settings(BaseSettings):
         env="FILESTORAGE_SERVICE_URL",
         description="FileStorageService internal endpoint for file operations"
     )
+    filestorage_service_token: str = Field(
+        default="dev-service-token",
+        env="FILESTORAGE_SERVICE_TOKEN",
+        description="Service-to-service authentication token for FileStorageService"
+    )
     filestorage_timeout_seconds: int = Field(
         default=30,
         description="Timeout for FileStorageService HTTP requests in seconds"

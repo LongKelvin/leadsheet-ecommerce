@@ -91,9 +91,14 @@ class FileStorageClient:
                 "ownerId": str(owner_id)
             }
             
+            # Prepare headers with service token for authentication
+            headers = {
+                "Authorization": f"Bearer {settings.filestorage_service_token}"
+            }
+            
             # Make HTTP request with timeout
             async with httpx.AsyncClient(timeout=self.timeout) as client:
-                response = await client.post(url, files=files, data=data)
+                response = await client.post(url, files=files, data=data, headers=headers)
             
             # Accept both 201 (Created) and 202 (Accepted) status codes
             # 201: Synchronous upload completed
@@ -160,8 +165,13 @@ class FileStorageClient:
             
             logger.info(f"Downloading file from FileStorageService: object_key={object_key}")
             
+            # Prepare headers with service token for authentication
+            headers = {
+                "Authorization": f"Bearer {settings.filestorage_service_token}"
+            }
+            
             async with httpx.AsyncClient(timeout=self.timeout) as client:
-                response = await client.get(url)
+                response = await client.get(url, headers=headers)
             
             if response.status_code != 200:
                 error_msg = (
