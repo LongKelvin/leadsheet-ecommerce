@@ -122,23 +122,34 @@ public class UploadFileHandler(
         // Create business-aligned object key structure based on entity type
         return entityType.ToLowerInvariant() switch
         {
-            "leadsheet" => new ObjectKey($"leadsheets/{entityId}/{purpose}/{fileId}{extension}"),
-            "product" => new ObjectKey($"products/{entityId}/{purpose}/{fileId}{extension}"),
-            "order" => new ObjectKey($"orders/{entityId}/{purpose}/{fileId}{extension}"),
-            "user" => new ObjectKey($"users/{entityId}/{purpose}/{fileId}{extension}"),
+            "leadsheet" or "leadsheets" => new ObjectKey($"leadsheets/{entityId}/{purpose}/{fileId}{extension}"),
+            "product" or "products" => new ObjectKey($"products/{entityId}/{purpose}/{fileId}{extension}"),
+            "order" or "orders" => new ObjectKey($"orders/{entityId}/{purpose}/{fileId}{extension}"),
+            "user" or "users" => new ObjectKey($"users/{entityId}/{purpose}/{fileId}{extension}"),
             _ => new ObjectKey($"misc/{entityType}/{entityId}/{purpose}/{fileId}{extension}")
         };
     }
 
     private static string DeterminePurpose(string? purpose)
     {
-        return purpose?.ToLowerInvariant() switch
+        if (string.IsNullOrWhiteSpace(purpose))
+            return "general";
+
+        var purposeLower = purpose.ToLowerInvariant();
+
+        // Support hierarchical purposes (e.g., "preview/page1", "preview/page2")
+        if (purposeLower.StartsWith("preview/"))
+            return purpose.ToLowerInvariant();
+
+        return purposeLower switch
         {
             "avatar" => "avatar",
             "audio" => "audio",
             "midi" => "midi",
             "main" => "main",
             "watermarked" => "watermarked",
+            "thumbnail" => "thumbnail",
+            "preview" => "preview",
             "preview-image" => "preview-image",
             "preview-pdf" => "preview-pdf",
             "image" => "image",
@@ -157,6 +168,8 @@ public class UploadFileHandler(
             "demo-audio" => true,
             "preview-image" => true,
             "preview-pdf" => true,
+            "thumbnail" => true,
+            "preview" => true,
             "avatar" => true,  // Add avatar as public
             _ => false
         };
@@ -171,7 +184,7 @@ public class UploadFileHandler(
             var baseUrl = Environment.GetEnvironmentVariable("APIGATEWAY_SERVICE_URL") ?? "http://localhost:5041";
             return $"{baseUrl}/api/files/public/{fileId}";
         }
-        
+
         return null;
     }
 

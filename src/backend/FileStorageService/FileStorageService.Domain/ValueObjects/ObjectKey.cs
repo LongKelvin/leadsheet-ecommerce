@@ -71,18 +71,19 @@ public sealed record ObjectKey
         var parts = value.Split('/');
         
         // Must have at least 4 parts: entityType/entityId/purpose/filename
+        // Note: purpose can be hierarchical (e.g., "preview/page1"), so we may have more parts
         if (parts.Length < 4) return false;
-
-        // EntityId must be a valid GUID
-        if (!Guid.TryParse(parts[1], out _)) return false;
-
-        // Filename must have extension
-        var filename = parts[^1];
-        if (!filename.Contains('.')) return false;
 
         // EntityType must be known
         var knownTypes = new[] { "users", "leadsheets", "products", "orders" };
         if (!knownTypes.Contains(parts[0].ToLowerInvariant())) return false;
+
+        // EntityId must be a valid GUID (second part)
+        if (!Guid.TryParse(parts[1], out _)) return false;
+
+        // Filename must have extension (last part)
+        var filename = parts[^1];
+        if (!filename.Contains('.')) return false;
 
         return true;
     }
