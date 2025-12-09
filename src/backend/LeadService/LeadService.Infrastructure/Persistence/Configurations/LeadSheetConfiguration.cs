@@ -58,7 +58,7 @@ public class LeadSheetConfiguration : IEntityTypeConfiguration<LeadSheet>
             .HasMaxLength(100)
             .HasColumnName("form");
 
-        // E-commerce Properties
+        // Visibility & Access Control
         builder.Property(x => x.Visibility)
             .IsRequired()
             .HasConversion<int>()
@@ -73,6 +73,13 @@ public class LeadSheetConfiguration : IEntityTypeConfiguration<LeadSheet>
             .IsRequired()
             .HasConversion<int>()
             .HasColumnName("license_type");
+
+        // Status for Draft workflow
+        builder.Property(x => x.Status)
+            .IsRequired()
+            .HasConversion<int>()
+            .HasColumnName("status")
+            .HasDefaultValue(LeadSheetStatus.Draft);
 
         // Preview System
         builder.Property(x => x.PreviewPageCount)
@@ -93,9 +100,43 @@ public class LeadSheetConfiguration : IEntityTypeConfiguration<LeadSheet>
             .HasMaxLength(1000)
             .HasColumnName("thumbnail_url");
 
+        // Main File URLs (direct access optimization)
+        builder.Property(x => x.MainFileFileId)
+            .HasColumnName("main_file_file_id");
+
+        builder.Property(x => x.MainFileObjectKey)
+            .HasMaxLength(500)
+            .HasColumnName("main_file_object_key");
+
+        builder.Property(x => x.MainFileUrl)
+            .HasMaxLength(1000)
+            .HasColumnName("main_file_url");
+
+        // Audio Preview URLs (direct access optimization)
+        builder.Property(x => x.AudioPreviewFileId)
+            .HasColumnName("audio_preview_file_id");
+
+        builder.Property(x => x.AudioPreviewObjectKey)
+            .HasMaxLength(500)
+            .HasColumnName("audio_preview_object_key");
+
+        builder.Property(x => x.AudioPreviewUrl)
+            .HasMaxLength(1000)
+            .HasColumnName("audio_preview_url");
+
         builder.Property("_previewUrls")
             .HasColumnName("preview_urls")
             .HasColumnType("jsonb");
+
+        // Foreign Keys for related entities
+        builder.Property(x => x.PricingId)
+            .HasColumnName("pricing_id");
+
+        builder.Property(x => x.StatisticsId)
+            .HasColumnName("statistics_id");
+
+        builder.Property(x => x.CopyrightId)
+            .HasColumnName("copyright_id");
 
         // Ownership & Metadata
         builder.Property(x => x.CreatedBy)

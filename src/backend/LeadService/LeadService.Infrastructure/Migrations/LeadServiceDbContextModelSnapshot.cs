@@ -275,13 +275,28 @@ namespace LeadService.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("AudioPreviewFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("audio_preview_file_id");
+
+                    b.Property<string>("AudioPreviewObjectKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("audio_preview_object_key");
+
+                    b.Property<string>("AudioPreviewUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("audio_preview_url");
+
                     b.Property<string>("ChordProgression")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("chord_progression");
 
                     b.Property<Guid?>("CopyrightId")
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasColumnName("copyright_id");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -319,6 +334,20 @@ namespace LeadService.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("license_type");
 
+                    b.Property<Guid?>("MainFileFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("main_file_file_id");
+
+                    b.Property<string>("MainFileObjectKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("main_file_object_key");
+
+                    b.Property<string>("MainFileUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("main_file_url");
+
                     b.Property<Guid?>("MusicalKeyId")
                         .HasColumnType("uuid")
                         .HasColumnName("musical_key_id");
@@ -332,13 +361,18 @@ namespace LeadService.Infrastructure.Migrations
                         .HasColumnName("preview_page_count");
 
                     b.Property<Guid?>("PricingId")
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasColumnName("pricing_id");
 
                     b.Property<Guid?>("StatisticsId")
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasColumnName("statistics_id");
 
                     b.Property<int>("Status")
-                        .HasColumnType("integer");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("status");
 
                     b.Property<int?>("Tempo")
                         .HasColumnType("integer")
