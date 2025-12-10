@@ -108,6 +108,36 @@ services:
     networks:
       - leadsheet_network
 
+  # Sheet Image Processing Service (.NET Background Worker)
+  sheetimageprocessing-service:
+    profiles: ["processing"]
+    build:
+      context: ../src/backend
+      dockerfile: SheetImageProcessingService/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+      STORAGE_PROVIDER: Minio
+      RABBITMQ_EXCHANGE: filestorage.events
+      RABBITMQ_QUEUE_NAME: sheetprocessing.file.uploaded
+      PROCESSING_BUCKET_NAME: ${FILE_STORAGE_BUCKET}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT}
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    container_name: sheetimageprocessing-service
+    networks:
+      - leadsheet_network
+    healthcheck:
+      test: ["CMD", "dotnet", "SheetImageProcessingService.Host.dll", "--health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
 networks:
   leadsheet_network:
     driver: bridge

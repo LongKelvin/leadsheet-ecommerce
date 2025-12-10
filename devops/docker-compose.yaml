@@ -368,6 +368,49 @@ services:
     networks:
       - leadsheet-network
 
+  sheetimageprocessing:
+    profiles: ["processing", "all"]
+    container_name: sheetimageprocessing
+    build:
+      context: ../src/backend
+      dockerfile: SheetImageProcessingService/Dockerfile
+    env_file:
+      - .env.docker
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Docker
+      - DOTNET_RUNNING_IN_CONTAINER=true
+      - STORAGE_PROVIDER=Minio
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=${MINIO_ROOT_USER}
+      - MINIO_SECRET_KEY=${MINIO_ROOT_PASSWORD}
+      - MINIO_USE_SSL=false
+      - MINIO_REGION=us-east-1
+      - RABBITMQ_HOST=${RABBITMQ_HOST}
+      - RABBITMQ_PORT=${RABBITMQ_PORT}
+      - RABBITMQ_USERNAME=${RABBITMQ_USER}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASS}
+      - RABBITMQ_VIRTUALHOST=/
+      - RABBITMQ_EXCHANGE=filestorage.events
+      - RABBITMQ_QUEUE_NAME=sheetprocessing.file.uploaded
+      - PROCESSING_BUCKET_NAME=${FILE_STORAGE_BUCKET}
+    volumes:
+      - ./.env.docker:/src/backend/.env.docker
+      - ./.env.docker:/app/.env.docker
+    healthcheck:
+      test: ["CMD", "dotnet", "SheetImageProcessingService.Host.dll", "--health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - leadsheet-network
+
   # Infrastructure services
   prometheus:
     container_name: prometheus
