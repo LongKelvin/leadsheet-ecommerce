@@ -34,8 +34,13 @@ public class ObjectNotFoundException : Exception
     /// </summary>
     /// <param name="bucket">The bucket name</param>
     /// <param name="key">The object key</param>
-    public ObjectNotFoundException(string bucket, string key) 
+    public ObjectNotFoundException(string bucket, string key)
         : base($"Object '{key}' not found in bucket '{bucket}'.")
+    {
+    }
+
+    public ObjectNotFoundException(string bucket, string key, Exception innerException)
+        : base($"Object '{key}' not found in bucket '{bucket}'.", innerException)
     {
     }
 }
