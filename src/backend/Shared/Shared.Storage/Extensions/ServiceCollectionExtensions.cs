@@ -49,61 +49,42 @@ public static class ServiceCollectionExtensions
     /// <returns>The service collection for chaining</returns>
     public static IServiceCollection AddMinioStorage(this IServiceCollection services, IConfiguration config)
     {
-        // Read configuration using double-indirection pattern
+        // Read configuration directly from appsettings or environment variables
         var minioSection = config.GetSection("Storage:Minio");
         
-        var endpointKey = minioSection["Endpoint"];
-        var accessKeyKey = minioSection["AccessKey"];
-        var secretKeyKey = minioSection["SecretKey"];
-        var useSslKey = minioSection["UseSsl"];
-        var regionKey = minioSection["Region"];
-
-        if (string.IsNullOrWhiteSpace(endpointKey))
-        {
-            throw new InvalidOperationException("Storage:Minio:Endpoint configuration key is required.");
-        }
-
-        if (string.IsNullOrWhiteSpace(accessKeyKey))
-        {
-            throw new InvalidOperationException("Storage:Minio:AccessKey configuration key is required.");
-        }
-
-        if (string.IsNullOrWhiteSpace(secretKeyKey))
-        {
-            throw new InvalidOperationException("Storage:Minio:SecretKey configuration key is required.");
-        }
-
-        // Get actual values from environment variables
-        var endpoint = Environment.GetEnvironmentVariable(endpointKey);
-        var accessKey = Environment.GetEnvironmentVariable(accessKeyKey);
-        var secretKey = Environment.GetEnvironmentVariable(secretKeyKey);
-        var useSslValue = Environment.GetEnvironmentVariable(useSslKey ?? "");
-        var region = !string.IsNullOrWhiteSpace(regionKey) ? Environment.GetEnvironmentVariable(regionKey) : null;
+        var endpoint = minioSection["Endpoint"];
+        var accessKey = minioSection["AccessKey"];
+        var secretKey = minioSection["SecretKey"];
+        var useSslValue = minioSection["UseSsl"];
+        var region = minioSection["Region"];
 
         if (string.IsNullOrWhiteSpace(endpoint))
         {
-            throw new InvalidOperationException($"Environment variable '{endpointKey}' is not set or is empty.");
+            throw new InvalidOperationException("Storage:Minio:Endpoint configuration is required.");
         }
 
         if (string.IsNullOrWhiteSpace(accessKey))
         {
-            throw new InvalidOperationException($"Environment variable '{accessKeyKey}' is not set or is empty.");
+            throw new InvalidOperationException("Storage:Minio:AccessKey configuration is required.");
         }
 
         if (string.IsNullOrWhiteSpace(secretKey))
         {
-            throw new InvalidOperationException($"Environment variable '{secretKeyKey}' is not set or is empty.");
+            throw new InvalidOperationException("Storage:Minio:SecretKey configuration is required.");
         }
 
-        // Parse UseSsl (default to true)
-        var useSsl = string.IsNullOrWhiteSpace(useSslValue) || 
-                     bool.Parse(useSslValue);
+        // Parse boolean value (handles both bool and string "true"/"false")
+        var useSsl = false;
+        if (!string.IsNullOrWhiteSpace(useSslValue))
+        {
+            useSsl = bool.TryParse(useSslValue, out var parsed) ? parsed : false;
+        }
 
         var options = new MinioOptions
         {
-            Endpoint = endpoint,
-            AccessKey = accessKey,
-            SecretKey = secretKey,
+            Endpoint = endpoint!,
+            AccessKey = accessKey!,
+            SecretKey = secretKey!,
             UseSsl = useSsl,
             Region = region
         };
@@ -128,27 +109,19 @@ public static class ServiceCollectionExtensions
     /// <returns>The service collection for chaining</returns>
     public static IServiceCollection AddAzureBlobStorage(this IServiceCollection services, IConfiguration config)
     {
-        // Read configuration using double-indirection pattern
+        // Read configuration directly from appsettings or environment variables
         var azureSection = config.GetSection("Storage:Azure");
         
-        var connectionStringKey = azureSection["ConnectionString"];
-
-        if (string.IsNullOrWhiteSpace(connectionStringKey))
-        {
-            throw new InvalidOperationException("Storage:Azure:ConnectionString configuration key is required.");
-        }
-
-        // Get actual value from environment variable
-        var connectionString = Environment.GetEnvironmentVariable(connectionStringKey);
+        var connectionString = azureSection["ConnectionString"];
 
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            throw new InvalidOperationException($"Environment variable '{connectionStringKey}' is not set or is empty.");
+            throw new InvalidOperationException("Storage:Azure:ConnectionString configuration is required.");
         }
 
         var options = new AzureBlobOptions
         {
-            ConnectionString = connectionString
+            ConnectionString = connectionString!
         };
 
         options.Validate();
