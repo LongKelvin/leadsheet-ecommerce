@@ -11,24 +11,16 @@ public sealed record LeadSheetPreviewGeneratedEvent
     public Guid LeadSheetId { get; init; }
 
     /// <summary>
-    /// Gets the object key for the thumbnail image (300x400).
+    /// Gets the object key for the thumbnail image (1024px max width, aspect ratio preserved).
+    /// Stored at: leadsheets/{id}/thumbnail/thumbnail.png
     /// </summary>
     public string ThumbnailKey { get; init; } = string.Empty;
 
     /// <summary>
-    /// Gets the object key for preview page 1.
+    /// Gets all preview page object keys (preview_1.png, preview_2.png, etc.).
+    /// Stored at: leadsheets/{id}/previews/preview_N.png
     /// </summary>
-    public string Preview1Key { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Gets the object key for preview page 2.
-    /// </summary>
-    public string? Preview2Key { get; init; }
-
-    /// <summary>
-    /// Gets the object key for preview page 3.
-    /// </summary>
-    public string? Preview3Key { get; init; }
+    public List<string> PreviewKeys { get; init; } = new();
 
     /// <summary>
     /// Gets the timestamp when the previews were generated.

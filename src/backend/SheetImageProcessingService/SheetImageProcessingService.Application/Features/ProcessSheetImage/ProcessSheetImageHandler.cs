@@ -84,9 +84,7 @@ public sealed class ProcessSheetImageHandler : IRequestHandler<ProcessSheetImage
         {
             LeadSheetId = leadSheetId,
             ThumbnailKey = result.ThumbnailKey!,
-            Preview1Key = result.Preview1Key!,
-            Preview2Key = result.Preview2Key,
-            Preview3Key = result.Preview3Key,
+            PreviewKeys = result.PreviewKeys,
             TotalPages = result.TotalPages,
             GeneratedAt = DateTime.UtcNow
         };
@@ -94,8 +92,8 @@ public sealed class ProcessSheetImageHandler : IRequestHandler<ProcessSheetImage
         await _eventPublisher.PublishAsync(domainEvent, cancellationToken);
 
         _logger.LogInformation(
-            "Published LeadSheetPreviewGeneratedEvent for lead sheet {LeadSheetId}",
-            leadSheetId);
+            "Published LeadSheetPreviewGeneratedEvent for lead sheet {LeadSheetId} with {PreviewCount} previews",
+            leadSheetId, result.PreviewKeys.Count);
     }
 
     private async Task PublishProcessingFailedEventAsync(

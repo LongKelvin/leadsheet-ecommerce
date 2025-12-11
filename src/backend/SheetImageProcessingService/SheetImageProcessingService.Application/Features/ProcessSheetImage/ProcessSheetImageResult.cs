@@ -16,19 +16,9 @@ public sealed record ProcessSheetImageResult
     public string? ThumbnailKey { get; init; }
 
     /// <summary>
-    /// Gets the preview page 1 object key if successful.
+    /// Gets all preview page object keys (preview_1.png, preview_2.png, etc.)
     /// </summary>
-    public string? Preview1Key { get; init; }
-
-    /// <summary>
-    /// Gets the preview page 2 object key if successful.
-    /// </summary>
-    public string? Preview2Key { get; init; }
-
-    /// <summary>
-    /// Gets the preview page 3 object key if successful.
-    /// </summary>
-    public string? Preview3Key { get; init; }
+    public List<string> PreviewKeys { get; init; } = new();
 
     /// <summary>
     /// Gets the total number of pages in the PDF.
@@ -43,14 +33,12 @@ public sealed record ProcessSheetImageResult
     /// <summary>
     /// Creates a success result.
     /// </summary>
-    public static ProcessSheetImageResult Success(string thumbnailKey, string preview1Key, string? preview2Key, string? preview3Key, int totalPages) =>
+    public static ProcessSheetImageResult Success(string thumbnailKey, List<string> previewKeys, int totalPages) =>
         new()
         {
             IsSuccess = true,
             ThumbnailKey = thumbnailKey,
-            Preview1Key = preview1Key,
-            Preview2Key = preview2Key,
-            Preview3Key = preview3Key,
+            PreviewKeys = previewKeys,
             TotalPages = totalPages
         };
 

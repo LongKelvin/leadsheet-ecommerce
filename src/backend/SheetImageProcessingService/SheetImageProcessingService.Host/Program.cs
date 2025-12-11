@@ -6,6 +6,36 @@ using Shared.Infrastructure.Configurations;
 using SheetImageProcessingService.Application;
 using SheetImageProcessingService.Infrastructure;
 
+//// Debug arguments override
+//args = new[]
+//{
+//    "--process",
+//    @"C:\Users\KLO1HC\Downloads\spring-let-pdfs\spring-violin2-let.pdf",
+//    "--output",
+//    @"C:\Users\KLO1HC\Downloads\tests"
+//};
+
+//// Check for debug mode arguments
+//if (args.Length > 0 && args[0] == "--process")
+//{
+//    // Debug mode: process PDF locally without RabbitMQ/MinIO
+//    if (args.Length < 3)
+//    {
+//        Console.WriteLine("Usage: dotnet run -- --process <input-pdf-path> --output <output-folder> [--watermark <text>]");
+//        Console.WriteLine();
+//        Console.WriteLine("Example:");
+//        Console.WriteLine("  dotnet run -- --process ./sample.pdf --output ./debug-output");
+//        Console.WriteLine("  dotnet run -- --process ./sample.pdf --output ./debug-output --watermark \"DRAFT\"");
+//        return 1;
+//    }
+
+//    var inputPdf = args[1];
+//    var outputFolder = args.Length > 3 && args[2] == "--output" ? args[3] : "./debug-output";
+//    var watermark = args.Length > 5 && args[4] == "--watermark" ? args[5] : null;
+
+//    return await DebugModeProcessor.ProcessPdfAsync(inputPdf, outputFolder, watermark);
+//}
+
 // Configure Serilog early
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Information()
