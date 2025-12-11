@@ -31,7 +31,7 @@ public class ProcessingOptions
     /// Watermark text to apply to images.
     /// </summary>
     [Required]
-    public string WatermarkText { get; set; } = "PREVIEW";
+    public string WatermarkText { get; set; } = "LEADSHEET PREVIEW";
 
     /// <summary>
     /// Watermark font size in points.

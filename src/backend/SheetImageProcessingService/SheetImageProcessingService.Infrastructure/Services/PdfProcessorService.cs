@@ -1,17 +1,21 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+
+using PDFiumSharp;
+using PDFiumSharp.Enums;
+
+using Shared.Storage.Abstractions;
+
 using SheetImageProcessingService.Application.Features.ProcessSheetImage;
 using SheetImageProcessingService.Application.Interfaces;
 using SheetImageProcessingService.Domain.ValueObjects;
 using SheetImageProcessingService.Infrastructure.Configuration;
-using Shared.Storage.Abstractions;
+
+using SixLabors.Fonts;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Drawing.Processing;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
-using SixLabors.Fonts;
-using PDFiumSharp;
-using System.Numerics;
 
 namespace SheetImageProcessingService.Infrastructure.Services;
 
@@ -57,13 +61,15 @@ public class PdfProcessorService : IPdfProcessorService
             await pdfStream.CopyToAsync(memoryStream, cancellationToken);
             var pdfBytes = memoryStream.ToArray();
 
+            _logger.LogInformation("PDF bytes loaded: {ByteCount} bytes", pdfBytes.Length);
+
             // Load PDF document with PDFium
             using var pdfDocument = new PdfDocument(pdfBytes);
             var totalPages = pdfDocument.Pages.Count;
 
             _logger.LogInformation("PDF loaded successfully: {TotalPages} pages", totalPages);
 
-            // Generate thumbnail from first page
+            // Generate thumbnail from first page (stored at leadsheets/{id}/thumbnail/thumbnail.png)
             var thumbnailKey = await GenerateThumbnailAsync(
                 pdfDocument,
                 leadSheetId,
@@ -71,21 +77,19 @@ public class PdfProcessorService : IPdfProcessorService
 
             _logger.LogInformation("Thumbnail generated: {ThumbnailKey}", thumbnailKey);
 
-            // Generate preview images for first 3 pages
+            // Generate preview images for ALL pages (stored at leadsheets/{id}/previews/preview_N.png)
             var previewKeys = await GeneratePreviewsAsync(
                 pdfDocument,
                 leadSheetId,
                 totalPages,
                 cancellationToken);
 
-            _logger.LogInformation("Previews generated: Preview1={Preview1}, Preview2={Preview2}, Preview3={Preview3}",
-                previewKeys.Preview1, previewKeys.Preview2, previewKeys.Preview3);
+            _logger.LogInformation("Generated {PreviewCount} previews for {TotalPages} pages",
+                previewKeys.Count, totalPages);
 
             return ProcessSheetImageResult.Success(
                 thumbnailKey,
-                previewKeys.Preview1,
-                previewKeys.Preview2,
-                previewKeys.Preview3,
+                previewKeys,
                 totalPages);
         }
         catch (Exception ex)
@@ -102,55 +106,96 @@ public class PdfProcessorService : IPdfProcessorService
         CancellationToken cancellationToken)
     {
         var firstPage = pdfDocument.Pages[0];
-        var dimensions = ImageDimensions.Thumbnail;
+
+        // Thumbnail sizing: max width 1024px, aspect ratio preserved
+        var pageWidth = firstPage.Width;
+        var pageHeight = firstPage.Height;
+        var aspectRatio = pageWidth / pageHeight;
+
+        const int maxWidth = 1024;
+        var targetWidth = maxWidth;
+        var targetHeight = (int)(targetWidth / aspectRatio);
+
+        _logger.LogInformation("Thumbnail dimensions: {Width}x{Height} (from {PageWidth}x{PageHeight})",
+            targetWidth, targetHeight, pageWidth, pageHeight);
+
+        var dimensions = new ImageDimensions(targetWidth, targetHeight);
 
         using var image = RenderPageToImage(firstPage, dimensions);
-        ApplyWatermark(image, _options.WatermarkText);
 
-        var objectKey = GenerateObjectKey(leadSheetId, "thumbnail", 1);
+        _logger.LogInformation("Thumbnail rendered successfully: {Width}x{Height}",
+            image.Width, image.Height);
+
+        // Apply watermark in TOP-RIGHT corner (not diagonal center)
+        ApplyWatermarkTopRight(image, _options.WatermarkText);
+
+        // Deterministic object key: leadsheets/{id}/thumbnail/thumbnail.png
+        var objectKey = $"leadsheets/{leadSheetId:D}/thumbnail/thumbnail.png";
         await UploadImageToStorageAsync(image, objectKey, cancellationToken);
 
         return objectKey;
     }
 
-    private async Task<(string Preview1, string? Preview2, string? Preview3)> GeneratePreviewsAsync(
+    private async Task<List<string>> GeneratePreviewsAsync(
         PdfDocument pdfDocument,
         Guid leadSheetId,
         int totalPages,
         CancellationToken cancellationToken)
     {
-        var pagesToProcess = Math.Min(3, totalPages);
-        string? preview1 = null, preview2 = null, preview3 = null;
+        var previewKeys = new List<string>(totalPages);
 
-        for (int pageNumber = 1; pageNumber <= pagesToProcess; pageNumber++)
+        // Process ALL pages, not just first 3
+        for (int pageNumber = 1; pageNumber <= totalPages; pageNumber++)
         {
             var page = pdfDocument.Pages[pageNumber - 1]; // 0-indexed
-            var dimensions = ImageDimensions.PreviewWidth(_options.PreviewWidth);
 
-            using var image = RenderPageToImage(page, dimensions);
-            ApplyWatermark(image, _options.WatermarkText);
+            // Preview sizing: max dimension 1920px, aspect ratio preserved
+            var pageWidth = page.Width;
+            var pageHeight = page.Height;
+            var aspectRatio = pageWidth / pageHeight;
 
-            var objectKey = GenerateObjectKey(leadSheetId, "preview", pageNumber);
-            await UploadImageToStorageAsync(image, objectKey, cancellationToken);
+            const int maxDimension = 1920;
+            int targetWidth, targetHeight;
 
-            switch (pageNumber)
+            if (pageWidth > pageHeight)
             {
-                case 1:
-                    preview1 = objectKey;
-                    break;
-                case 2:
-                    preview2 = objectKey;
-                    break;
-                case 3:
-                    preview3 = objectKey;
-                    break;
+                // Landscape: limit width
+                targetWidth = Math.Min((int)pageWidth, maxDimension);
+                targetHeight = (int)(targetWidth / aspectRatio);
+            }
+            else
+            {
+                // Portrait: limit height
+                targetHeight = Math.Min((int)pageHeight, maxDimension);
+                targetWidth = (int)(targetHeight * aspectRatio);
             }
 
+            _logger.LogInformation("Preview {PageNumber} dimensions: {Width}x{Height} (from {PageWidth}x{PageHeight})",
+                pageNumber, targetWidth, targetHeight, pageWidth, pageHeight);
+
+            var dimensions = new ImageDimensions(targetWidth, targetHeight);
+
+            using var image = RenderPageToImage(page, dimensions);
+
+            _logger.LogInformation("Preview {PageNumber} rendered: {Width}x{Height}",
+                pageNumber, image.Width, image.Height);
+
+            // Apply diagonal watermark to previews
+            ApplyWatermarkDiagonal(image, _options.WatermarkText);
+
+            _logger.LogInformation("Watermark applied to preview {PageNumber}", pageNumber);
+
+            // Deterministic object key: leadsheets/{id}/previews/preview_N.png (1-indexed)
+            var objectKey = $"leadsheets/{leadSheetId:D}/previews/preview_{pageNumber}.png";
+            await UploadImageToStorageAsync(image, objectKey, cancellationToken);
+
+            previewKeys.Add(objectKey);
+
             _logger.LogDebug("Generated preview {PageNumber}/{TotalPages}: {ObjectKey}",
-                pageNumber, pagesToProcess, objectKey);
+                pageNumber, totalPages, objectKey);
         }
 
-        return (preview1!, preview2, preview3);
+        return previewKeys;
     }
 
     private Image<Rgba32> RenderPageToImage(PdfPage page, ImageDimensions dimensions)
@@ -186,11 +231,39 @@ public class PdfProcessorService : IPdfProcessorService
         _logger.LogDebug("Rendering page: {PageWidth}x{PageHeight} -> {TargetWidth}x{TargetHeight}",
             pageWidth, pageHeight, targetWidth, targetHeight);
 
-        // Render the PDF page to a bitmap using PDFium
-        using var pdfBitmap = new PDFiumBitmap(targetWidth, targetHeight, true);
-        
-        // Render with white background
-        page.Render(pdfBitmap);
+        // Create bitmap with alpha channel (true = has alpha)
+        using var pdfBitmap = new PDFiumBitmap(targetWidth, targetHeight, hasAlpha: true);
+
+        _logger.LogDebug("PDFiumBitmap created: {Width}x{Height}, Stride: {Stride}",
+            targetWidth, targetHeight, pdfBitmap.Stride);
+
+        // Fill with white background before rendering
+        // Color format: 0xAARRGGBB (white with full opacity = 0xFFFFFFFF)
+        pdfBitmap.FillRectangle(0, 0, targetWidth, targetHeight, 0xFFFFFFFF);
+
+        _logger.LogDebug("Bitmap filled with white");
+
+        // Use proper rendering flags for quality
+        var renderFlags = RenderingFlags.Annotations;
+
+        _logger.LogDebug("Starting PDF render with flags: {Flags}", renderFlags);
+
+        try
+        {
+            // Render the page - using the overload with explicit parameters
+            page.Render(
+                pdfBitmap,
+                (0, 0, targetWidth, targetHeight),
+                PageOrientations.Normal,
+                renderFlags);
+
+            _logger.LogDebug("PDF page rendered successfully");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to render PDF page");
+            throw;
+        }
 
         // Convert PDFium bitmap to ImageSharp image
         var image = ConvertPDFiumBitmapToImage(pdfBitmap, targetWidth, targetHeight);
@@ -209,6 +282,9 @@ public class PdfProcessorService : IPdfProcessorService
         var stride = pdfBitmap.Stride;
         var buffer = pdfBitmap.Scan0;
 
+        _logger.LogDebug("Converting PDFium bitmap: stride={Stride}, buffer={Buffer}",
+            stride, buffer);
+
         // PDFium uses BGRA format
         unsafe
         {
@@ -223,7 +299,7 @@ public class PdfProcessorService : IPdfProcessorService
                     for (int x = 0; x < width; x++)
                     {
                         var pixelOffset = bufferOffset + (x * 4);
-                        
+
                         // PDFium format: BGRA
                         var b = ptr[pixelOffset];
                         var g = ptr[pixelOffset + 1];
@@ -236,17 +312,60 @@ public class PdfProcessorService : IPdfProcessorService
             });
         }
 
+        _logger.LogDebug("Bitmap conversion completed");
+
         return image;
     }
 
-    private void ApplyWatermark(Image<Rgba32> image, string watermarkText)
+    private void ApplyWatermarkDiagonal(Image<Rgba32> image, string watermarkText)
     {
+        if (string.IsNullOrWhiteSpace(watermarkText))
+            return;
+
+        var fontFamily = SystemFonts.TryGet("Arial", out var f) ? f : SystemFonts.Families.First();
+        var fontSize = MathF.Min(image.Width, image.Height) / 10f;
+        var font = fontFamily.CreateFont(fontSize, FontStyle.Bold);
+
+        var color = Color.ParseHex(_options.WatermarkColor).WithAlpha(0.45f);
+
+        var center = new PointF(image.Width / 2f, image.Height / 2f);
+
+        image.Mutate(ctx =>
+        {
+            var builder = new AffineTransformBuilder();
+            builder.AppendTranslation(center);
+            builder.AppendRotationDegrees(-45f);
+            builder.AppendTranslation(-center);
+
+            var options = new RichTextOptions(font)
+            {
+                Origin = center,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+
+            // Shadow + main text
+            ctx.DrawText(options, watermarkText, Color.Black.WithAlpha(0.3f));
+            ctx.DrawText(options, watermarkText, color);
+        });
+    }
+
+    private void ApplyWatermarkTopRight(Image<Rgba32> image, string watermarkText)
+    {
+        if (string.IsNullOrWhiteSpace(watermarkText))
+        {
+            _logger.LogWarning("Watermark text is empty, skipping watermark");
+            return;
+        }
+
         try
         {
+            _logger.LogInformation("Applying top-right watermark: '{Text}'", watermarkText);
+
             // Try to use Arial, fallback to system default if not available
-            var fontFamily = SystemFonts.Families.FirstOrDefault(f => 
+            var fontFamily = SystemFonts.Families.FirstOrDefault(f =>
                 f.Name.Equals("Arial", StringComparison.OrdinalIgnoreCase));
-            
+
             // If Arial not found, use first available font
             if (fontFamily.Name == null || string.IsNullOrEmpty(fontFamily.Name))
             {
@@ -257,35 +376,47 @@ public class PdfProcessorService : IPdfProcessorService
                 fontFamily = SystemFonts.Families.First();
             }
 
-            var font = fontFamily.CreateFont(_options.WatermarkFontSize, FontStyle.Bold);
-            var color = Color.ParseHex(_options.WatermarkColor);
-            
-            var options = new RichTextOptions(font)
+            // Smaller font for top-right corner watermark
+            var fontSize = _options.WatermarkFontSize / 2;
+            var font = fontFamily.CreateFont(fontSize, FontStyle.Bold);
+
+            // Parse color
+            var colorHex = _options.WatermarkColor;
+            if (!colorHex.StartsWith("#"))
             {
-                Origin = new PointF(image.Width / 2f, image.Height / 2f),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                WrappingLength = image.Width
+                colorHex = "#" + colorHex;
+            }
+            var color = Color.ParseHex(colorHex);
+
+            // Measure text to position in top-right
+            var textOptions = new RichTextOptions(font)
+            {
+                Origin = new PointF(0, 0)
+            };
+            var textBounds = TextMeasurer.MeasureBounds(watermarkText, textOptions);
+
+            // Position in top-right corner with padding
+            const int padding = 20;
+            var x = image.Width - textBounds.Width - padding;
+            var y = padding;
+
+            var drawOptions = new RichTextOptions(font)
+            {
+                Origin = new PointF(x, y),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Top
             };
 
             image.Mutate(ctx =>
             {
-                // Rotate context for diagonal watermark (45 degrees)
-                var center = new PointF(image.Width / 2f, image.Height / 2f);
-                var builder = new AffineTransformBuilder();
-                builder.PrependRotationDegrees(-45f, center);
-                ctx.Transform(builder);
-
-                // Draw watermark text with semi-transparent effect
-                ctx.DrawText(options, watermarkText, color);
+                ctx.DrawText(drawOptions, watermarkText, color);
             });
 
-            _logger.LogDebug("Applied watermark: '{WatermarkText}' at {FontSize}pt",
-                watermarkText, _options.WatermarkFontSize);
+            _logger.LogInformation("Top-right watermark applied successfully");
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to apply watermark, continuing without it");
+            _logger.LogError(ex, "Failed to apply top-right watermark");
             // Continue processing even if watermark fails
         }
     }
@@ -305,14 +436,7 @@ public class PdfProcessorService : IPdfProcessorService
             memoryStream,
             "image/png");
 
-        _logger.LogDebug("Uploaded image to storage: {ObjectKey} ({Size} bytes)",
+        _logger.LogInformation("Uploaded image to storage: {ObjectKey} ({Size} bytes)",
             objectKey, memoryStream.Length);
-    }
-
-    private string GenerateObjectKey(Guid leadSheetId, string type, int pageNumber)
-    {
-        // Pattern: leadsheets/{leadSheetId}/previews/{type}-{pageNumber}-{timestamp}.png
-        var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        return $"leadsheets/{leadSheetId:D}/previews/{type}-{pageNumber}-{timestamp}.png";
     }
 }
