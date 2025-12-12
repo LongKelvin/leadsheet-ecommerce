@@ -50,47 +50,109 @@ public class PdfProcessorService : IPdfProcessorService
         try
         {
             // Download PDF from storage
-            _logger.LogDebug("Downloading PDF from storage: {ObjectKey}", originalObjectKey.Value);
+            _logger.LogInformation("Downloading PDF from storage: Bucket={Bucket}, ObjectKey={ObjectKey}", 
+                _options.BucketName, originalObjectKey.Value);
+            
             await using var pdfStream = await _objectStorage.DownloadObjectAsync(
                 _options.BucketName,
                 originalObjectKey,
                 cancellationToken);
+
+            if (pdfStream == null)
+            {
+                throw new InvalidOperationException("Downloaded stream is null");
+            }
 
             // Load entire PDF into memory (PDFiumSharp requires byte array)
             using var memoryStream = new MemoryStream();
             await pdfStream.CopyToAsync(memoryStream, cancellationToken);
             var pdfBytes = memoryStream.ToArray();
 
-            _logger.LogInformation("PDF bytes loaded: {ByteCount} bytes", pdfBytes.Length);
+            _logger.LogInformation("PDF bytes loaded: {ByteCount} bytes from bucket {Bucket}", 
+                pdfBytes.Length, _options.BucketName);
+
+            if (pdfBytes.Length == 0)
+            {
+                throw new InvalidOperationException("Downloaded PDF is empty (0 bytes)");
+            }
+
+            // Validate PDF header (should start with %PDF-)
+            var pdfHeader = System.Text.Encoding.ASCII.GetString(pdfBytes.Take(5).ToArray());
+            if (!pdfHeader.StartsWith("%PDF-"))
+            {
+                _logger.LogError("Invalid PDF header: {Header} (expected %PDF-)", pdfHeader);
+                throw new InvalidOperationException($"Invalid PDF file: header is '{pdfHeader}', expected '%PDF-'");
+            }
+
+            _logger.LogDebug("PDF header validated: {Header}", pdfHeader);
+
+            // DIAGNOSTIC: Save PDF to disk for inspection
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                try
+                {
+                    var debugPath = Path.Combine(Path.GetTempPath(), $"sheet_debug_{leadSheetId}.pdf");
+                    await File.WriteAllBytesAsync(debugPath, pdfBytes, cancellationToken);
+                    _logger.LogDebug("DEBUG: Saved PDF to {Path} for inspection", debugPath);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to save debug PDF");
+                }
+            }
 
             // Load PDF document with PDFium
-            using var pdfDocument = new PdfDocument(pdfBytes);
-            var totalPages = pdfDocument.Pages.Count;
+            _logger.LogInformation("Loading PDF document with PDFium...");
+            PdfDocument pdfDocument;
+            try
+            {
+                pdfDocument = new PdfDocument(pdfBytes);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "PDFium failed to load PDF - may be password-protected or corrupted");
+                throw new InvalidOperationException("PDFium failed to load PDF. The file may be password-protected, encrypted, or corrupted.", ex);
+            }
+            
+            using (pdfDocument)
+            {
+                if (pdfDocument == null)
+                {
+                    throw new InvalidOperationException("PDFium failed to create PdfDocument instance");
+                }
+                
+                var totalPages = pdfDocument.Pages.Count;
 
-            _logger.LogInformation("PDF loaded successfully: {TotalPages} pages", totalPages);
+                if (totalPages == 0)
+                {
+                    throw new InvalidOperationException("PDF has 0 pages");
+                }
 
-            // Generate thumbnail from first page (stored at leadsheets/{id}/thumbnail/thumbnail.png)
-            var thumbnailKey = await GenerateThumbnailAsync(
-                pdfDocument,
-                leadSheetId,
-                cancellationToken);
+                _logger.LogInformation("PDF loaded successfully: {TotalPages} pages", totalPages);
 
-            _logger.LogInformation("Thumbnail generated: {ThumbnailKey}", thumbnailKey);
+                // Generate thumbnail from first page (stored at leadsheets/{id}/thumbnail/thumbnail.png)
+                var thumbnailKey = await GenerateThumbnailAsync(
+                    pdfDocument,
+                    leadSheetId,
+                    cancellationToken);
 
-            // Generate preview images for ALL pages (stored at leadsheets/{id}/previews/preview_N.png)
-            var previewKeys = await GeneratePreviewsAsync(
-                pdfDocument,
-                leadSheetId,
-                totalPages,
-                cancellationToken);
+                _logger.LogInformation("Thumbnail generated: {ThumbnailKey}", thumbnailKey);
 
-            _logger.LogInformation("Generated {PreviewCount} previews for {TotalPages} pages",
-                previewKeys.Count, totalPages);
+                // Generate preview images for ALL pages (stored at leadsheets/{id}/previews/preview_N.png)
+                var previewKeys = await GeneratePreviewsAsync(
+                    pdfDocument,
+                    leadSheetId,
+                    totalPages,
+                    cancellationToken);
 
-            return ProcessSheetImageResult.Success(
-                thumbnailKey,
-                previewKeys,
-                totalPages);
+                _logger.LogInformation("Generated {PreviewCount} previews for {TotalPages} pages",
+                    previewKeys.Count, totalPages);
+
+                return ProcessSheetImageResult.Success(
+                    thumbnailKey,
+                    previewKeys,
+                    totalPages);
+            }
         }
         catch (Exception ex)
         {
@@ -105,7 +167,23 @@ public class PdfProcessorService : IPdfProcessorService
         Guid leadSheetId,
         CancellationToken cancellationToken)
     {
-        var firstPage = pdfDocument.Pages[0];
+        _logger.LogInformation("Generating thumbnail from first page...");
+        
+        PdfPage firstPage;
+        try
+        {
+            firstPage = pdfDocument.Pages[0];
+            
+            if (firstPage == null)
+            {
+                throw new InvalidOperationException("First page is null");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to access first page of PDF");
+            throw new InvalidOperationException("Failed to access PDF page - PDF may be corrupted or password-protected", ex);
+        }
 
         // Thumbnail sizing: max width 1024px, aspect ratio preserved
         var pageWidth = firstPage.Width;
@@ -147,7 +225,22 @@ public class PdfProcessorService : IPdfProcessorService
         // Process ALL pages, not just first 3
         for (int pageNumber = 1; pageNumber <= totalPages; pageNumber++)
         {
-            var page = pdfDocument.Pages[pageNumber - 1]; // 0-indexed
+            PdfPage page;
+            try
+            {
+                _logger.LogDebug("Accessing page {PageNumber} of {TotalPages}...", pageNumber, totalPages);
+                page = pdfDocument.Pages[pageNumber - 1]; // 0-indexed
+                
+                if (page == null)
+                {
+                    throw new InvalidOperationException($"Page {pageNumber} is null");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to access page {PageNumber} of {TotalPages}", pageNumber, totalPages);
+                throw new InvalidOperationException($"Failed to access PDF page {pageNumber} - PDF may be corrupted or password-protected", ex);
+            }
 
             // Preview sizing: max dimension 1920px, aspect ratio preserved
             var pageWidth = page.Width;
