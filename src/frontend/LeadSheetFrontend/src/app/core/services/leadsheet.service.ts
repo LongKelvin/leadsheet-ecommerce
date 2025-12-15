@@ -42,12 +42,12 @@ export class LeadsheetService {
       requestCurrency: request.currency,
       requestLicenseType: request.licenseType
     });
-    
+
     // Convert frontend request to backend DTO
     const dto = new CreateDraftLeadSheetDto({
       title: request.title,
       composerId: request.composerId, // Use the selected musician ID
-      arrangerId: request.arrangerId, // Use the selected musician ID  
+      arrangerId: request.arrangerId, // Use the selected musician ID
       lyricistId: undefined, // Not in frontend model yet
       genreId: request.genreId,
       musicalKeyId: request.musicalKeyId,
@@ -86,18 +86,70 @@ export class LeadsheetService {
       .pipe(catchError(this.handleError));
   }
 
-  getLeadsheet(id: string): Observable<LeadSheetDto> {
-    return this.leadsheetApiClient.getLeadSheet(id).pipe(
-      map(apiDto => LeadSheetMapper.mapFromApi(apiDto)),
-      tap((response) => {
-        console.log('Mapped leadsheet response:', response);
-      }),
+  getLeadSheets(options?: {
+    page?: number;
+    pageSize?: number;
+    search?: string;
+    isPublished?: boolean;
+  }): Observable<LeadSheetDto[]> {
+    return this.leadsheetApiClient.getLeadSheets(
+      options?.page,
+      options?.pageSize,
+      options?.search,
+      undefined, // genre
+      undefined, // difficulty
+      undefined, // minPrice
+      undefined, // maxPrice
+      options?.isPublished
+    ).pipe(
+      map(apiDtos => apiDtos.map(apiDto => LeadSheetMapper.mapFromApi(apiDto))),
       catchError((error) => {
-        console.error('Error fetching leadsheet:', error);
-        return throwError(() => new Error('Failed to fetch leadsheet. Please try again.'));
+        console.error('Error fetching leadsheets:', error);
+        return throwError(() => new Error('Failed to fetch leadsheets. Please try again.'));
       })
     );
   }
+
+  // getLeadsheet(id: string): Observable<LeadSheetDto> {
+  //   return this.leadsheetApiClient.getLeadSheet(id).pipe(
+  //     map(apiDto => LeadSheetMapper.mapFromApi(apiDto)),
+  //     tap((response) => {
+  //       console.log('Mapped leadsheet response:', response);
+  //     }),
+  //     catchError((error) => {
+  //       console.error('Error fetching leadsheet:', error);
+  //       return throwError(() => new Error('Failed to fetch leadsheet. Please try again.'));
+  //     })
+  //   );
+  // }
+
+  getLeadsheet(id: string): Observable<LeadSheetDto> {
+    console.debug('[LeadSheetService] getLeadsheet called', { id });
+
+    return this.leadsheetApiClient.getLeadSheet(id).pipe(
+      tap(apiDto => {
+        console.debug('[LeadSheetService] API response received', apiDto);
+      }),
+
+      map(apiDto => {
+        const mapped = LeadSheetMapper.mapFromApi(apiDto);
+        console.debug('[LeadSheetService] Mapped LeadSheetDto', mapped);
+        return mapped;
+      }),
+
+      catchError(error => {
+        console.error('[LeadSheetService] getLeadsheet failed', {
+          id,
+          error
+        });
+
+        return throwError(() => new Error(
+          'Failed to fetch leadsheet. Please try again.'
+        ));
+      })
+    );
+  }
+
 
   getMyLeadsheets(): Observable<LeadSheetDto[]> {
     return this.leadsheetApiClient.getMyLeadSheets().pipe(
@@ -149,11 +201,11 @@ export class LeadsheetService {
     if (!request.composerId || !this.isValidGuid(request.composerId)) {
       return throwError(() => new Error('A valid composer must be selected.'));
     }
-    
+
     if (!request.genreId || !this.isValidGuid(request.genreId)) {
       return throwError(() => new Error('A valid genre must be selected.'));
     }
-    
+
     if (!request.musicalKeyId || !this.isValidGuid(request.musicalKeyId)) {
       return throwError(() => new Error('A valid musical key must be selected.'));
     }
@@ -188,7 +240,7 @@ export class LeadsheetService {
       }),
       catchError((error) => {
         console.error('Error updating leadsheet - Full error:', error);
-        
+
         // Extract validation errors from backend response
         let errorMessage = 'Failed to update leadsheet.';
         if (error.error && error.error.errors) {
@@ -204,7 +256,7 @@ export class LeadsheetService {
         } else if (error.error && error.error.message) {
           errorMessage = error.error.message;
         }
-        
+
         return throwError(() => new Error(errorMessage));
       })
     );
@@ -281,7 +333,7 @@ export class LeadsheetService {
 
   // Mapping methods for enum conversion
   // Note: mapGenre() removed - now using reference data IDs directly
-  
+
   private mapDifficulty(frontendDifficulty: string | number): ApiDifficultyLevel {
     // Handle both string and number inputs
     if (typeof frontendDifficulty === 'number') {
@@ -294,7 +346,7 @@ export class LeadsheetService {
         default: return ApiDifficultyLevel.Beginner;
       }
     }
-    
+
     // Handle string values (legacy support)
     switch (frontendDifficulty.toLowerCase()) {
       case 'beginner': return ApiDifficultyLevel.Beginner;
@@ -309,7 +361,7 @@ export class LeadsheetService {
     if (!frontendLicenseType) {
       return undefined;
     }
-    
+
     switch (frontendLicenseType.toLowerCase()) {
       case 'personal': return LicenseType.Personal;
       case 'commercial': return LicenseType.Commercial;

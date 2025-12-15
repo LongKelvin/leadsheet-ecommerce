@@ -11,6 +11,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/leadsheet/components/leadsheet-public-catalog/leadsheet-public-catalog.component').then(m => m.LeadsheetPublicCatalogComponent)
   },
   {
+    path: 'leadsheet/:id',
+    loadComponent: () => import('./features/leadsheet-product-detail/leadsheet-product-detail.component').then(m => m.LeadsheetProductDetailComponent)
+  },
+  {
     path: 'auth',
     loadChildren: () => import('./features/auth/auth-routing.module').then(m => m.AuthRoutingModule)
   },

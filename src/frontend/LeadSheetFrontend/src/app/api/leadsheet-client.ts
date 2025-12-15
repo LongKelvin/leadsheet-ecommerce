@@ -972,6 +972,7 @@ export class LeadSheetDto implements ILeadSheetDto {
     mainFile?: FileReferenceDto | undefined;
     audioPreview?: FileReferenceDto | undefined;
     thumbnail?: FileReferenceDto | undefined;
+    pdfPreviewUrls?: { [key: string]: string; } | undefined;
     mainFileUrl?: string | undefined;
     audioPreviewUrl?: string | undefined;
     thumbnailUrl?: string | undefined;
@@ -1024,6 +1025,13 @@ export class LeadSheetDto implements ILeadSheetDto {
             this.mainFile = _data["mainFile"] ? FileReferenceDto.fromJS(_data["mainFile"]) : undefined as any;
             this.audioPreview = _data["audioPreview"] ? FileReferenceDto.fromJS(_data["audioPreview"]) : undefined as any;
             this.thumbnail = _data["thumbnail"] ? FileReferenceDto.fromJS(_data["thumbnail"]) : undefined as any;
+            if (_data["pdfPreviewUrls"]) {
+                this.pdfPreviewUrls = {} as any;
+                for (let key in _data["pdfPreviewUrls"]) {
+                    if (_data["pdfPreviewUrls"].hasOwnProperty(key))
+                        (this.pdfPreviewUrls as any)![key] = _data["pdfPreviewUrls"][key];
+                }
+            }
             this.mainFileUrl = _data["mainFileUrl"];
             this.audioPreviewUrl = _data["audioPreviewUrl"];
             this.thumbnailUrl = _data["thumbnailUrl"];
@@ -1076,6 +1084,13 @@ export class LeadSheetDto implements ILeadSheetDto {
         data["mainFile"] = this.mainFile ? this.mainFile.toJSON() : undefined as any;
         data["audioPreview"] = this.audioPreview ? this.audioPreview.toJSON() : undefined as any;
         data["thumbnail"] = this.thumbnail ? this.thumbnail.toJSON() : undefined as any;
+        if (this.pdfPreviewUrls) {
+            data["pdfPreviewUrls"] = {};
+            for (let key in this.pdfPreviewUrls) {
+                if (this.pdfPreviewUrls.hasOwnProperty(key))
+                    (data["pdfPreviewUrls"] as any)[key] = (this.pdfPreviewUrls as any)[key];
+            }
+        }
         data["mainFileUrl"] = this.mainFileUrl;
         data["audioPreviewUrl"] = this.audioPreviewUrl;
         data["thumbnailUrl"] = this.thumbnailUrl;
@@ -1121,6 +1136,7 @@ export interface ILeadSheetDto {
     mainFile?: FileReferenceDto | undefined;
     audioPreview?: FileReferenceDto | undefined;
     thumbnail?: FileReferenceDto | undefined;
+    pdfPreviewUrls?: { [key: string]: string; } | undefined;
     mainFileUrl?: string | undefined;
     audioPreviewUrl?: string | undefined;
     thumbnailUrl?: string | undefined;
@@ -2063,7 +2079,7 @@ export class ApiException extends Error {
     result: any;
 
     constructor(message: string, status: number, response: string, headers: { [key: string]: any; }, result: any) {
-        super(message);
+        super();
 
         this.message = message;
         this.status = status;
