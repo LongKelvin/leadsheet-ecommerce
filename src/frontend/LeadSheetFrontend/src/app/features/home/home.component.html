@@ -36,88 +36,118 @@
         </div>
       </section>
 
-      <!-- New Arrivals Section -->
+      <!-- Available Lead Sheets Section -->
       <section class="page-section">
-        <h2 class="section-title">New Arrivals</h2>
-        <div class="scroll-x-container content-cards-container">
-          <div class="content-card">
-            <div class="card-image" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuASdfbOC_tb9R_ccsk2UzIxHzp_N_Nl4wsFZxmy9aWE7FWc9_gkgPtxhIco_2fCpz1oSZu2ofeK5egC2I94YhBjRlE1UVaOyTkKB9AGZpBninyL1bLMA1X1j6u59xSOzP6osPYcX_Va6zTab8dtsReL8wCZi8nGoyXC0xpeO3N0eK1mIyONupVFT3bEetqE30tA4MQGSLKkpTGj2stlx_q126kN8olOSrlr_5bhLhQAEWFShA43K-wgOKLNKBU7VQ-47nyvsDuVZMXk");'></div>
-            <div class="card-details">
-              <p class="card-title">Song Title 1</p>
-              <p class="card-subtitle">Artist Name 1</p>
-            </div>
-          </div>
-          <div class="content-card">
-            <div class="card-image" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuB60ujYAC6uEg77Er5e-Ighmle-c84Eh1vFxAyPmmBhMQil9Oip9_rQp5SOUo5jUuIPuywVJmXiyZM-v0oNz-XrFm1Qj7PQJ_pWsTEvi10_WjVFeL9pUGb6_lOPQgQ_72P-D9MR2pq6Jpac1-C7SKjiwcbF9s-UouhbY2IUeBToPwle4f4x1USXaiNXyjIQ7CifGgvZNCcNpujAgxm6IRnFz4XTdHj65JrazxhhK15a8FR7JkGxIMlT2JU9S6TWF9Eh-6uaUInzQxUB");'></div>
-            <div class="card-details">
-              <p class="card-title">Song Title 2</p>
-              <p class="card-subtitle">Artist Name 2</p>
-            </div>
-          </div>
-          <div class="content-card">
-            <div class="card-image" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuDwxlBzLI1Grs_us9W6Z_jEdeMtkm8pmKwVQjXcLDi3fdjQvcvjvfkE3kkKaZvgm_Vw67cZJX1c_SbKpnIvUs9UjO4xV94VtCbNBLqb22uEFayW23TGkYo9BGNvWxjU3P05Ne7EfWR6dz4ipNds1ez0Mf2ggi6FZPGfUoHBBbUdG3zSZVWmX-bk_54a6i-VqzA-gKcFaBxD80QMb1siSs-bGpf7rUG4DK6vFjXk3lQmXNEkgkrIne8GWcseBc1dUBhbxlaVC7JrIrv5");'></div>
-            <div class="card-details">
-              <p class="card-title">Song Title 3</p>
-              <p class="card-subtitle">Artist Name 3</p>
-            </div>
-          </div>
-          <div class="content-card">
-            <div class="card-image" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuDwE0BXVzlJIMUQON9DJxsD4IItG5eOPR_jWnrPterx6ZgoDyf7WTI6OwMG17VXXlR_-f7zkc7SomYB6-PbPNr1wpQeI9jWlIg_MzWDmUUw0p-FWWFh-5dsNvpBn1d9Lh9DgnF7UPYRywF3QCwktqXBszf7RcoCOrs7m3CZiBxZjwy5tiKsHsXtQTwySIwzxD_UN1f5nQeshJOnAdwPoOWz7BVLZQvcXav55aXxbFvBlWrV50DXWs7UOYyWji1ZlwI78Q8QiAA2tvYg");'></div>
-            <div class="card-details">
-              <p class="card-title">Song Title 4</p>
-              <p class="card-subtitle">Artist Name 4</p>
-            </div>
-          </div>
-          <div class="content-card">
-            <div class="card-image" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuC5P0U2_pmAo2sekugiCb_SoFeFTYCfA85yruLgnYsd0ZQuWozPGCskwZ8ZY6ilSk_Ns98XzsjBlBvU-rfbOn_NJYSMt781mKqh6ddfxYLi64FJJ1G1ebzx2GnhnVNfT7eiy-nIt4KKUgt2wmnOfEXh_S-FjQ2HOQ97YtcgKANEXkgSc4mCJpPraur9VnTLd0_xXy4Y3Zv1BRwPFXh4XomJESwy49rHIsmiy9E4UkyA3sTeiUbETt2YhuND9lyO4XVMTlZTmFiKRWSb");'></div>
-            <div class="card-details">
-              <p class="card-title">Song Title 5</p>
-              <p class="card-subtitle">Artist Name 5</p>
-            </div>
+        <div class="section-header">
+          <h2 class="section-title">Available Lead Sheets</h2>
+          <div class="section-controls">
+            <button class="view-toggle-btn" [class.active]="viewMode === 'grid'" (click)="setViewMode('grid')" title="Grid View">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+              </svg>
+            </button>
+            <button class="view-toggle-btn" [class.active]="viewMode === 'horizontal'" (click)="setViewMode('horizontal')" title="Horizontal Scroll">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+              </svg>
+            </button>
           </div>
         </div>
-      </section>
 
-      <!-- Popular Sheet Music Section -->
-      <section class="page-section">
-        <h2 class="section-title">Popular Sheet Music</h2>
-        <div class="scroll-x-container content-cards-container">
-          <div class="content-card">
-            <div class="card-image" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuDz3hrKm__4kFSU0uWHDG0ejnWNfoHwOW7EmKb8QRl6c8NIKzUUCrQaDoz04sWSHXEMaWdOGnkFDKuza4lAT_I6aX2MSqfDRQTpdnYbLovTvPTlJO5IALFq2_pSaCvPEyUKJEPJ8_YF7onKy5G8bZorOaJpD7w-2UQbt0Yrve8LVQxj4zDdivgoc8GzwArn4-IUGcWZUGCF3wfSEozaVrTR-DDtikOUI_PNFlLqNTemPLj5oBRQtfzYY8hraDvX3wBfTt019lQN5lRs");'></div>
-            <div class="card-details">
-              <p class="card-title">Song Title 6</p>
-              <p class="card-subtitle">Artist Name 6</p>
+        @if (leadSheets$ | async; as leadSheets) {
+          @if (leadSheets.length > 0) {
+            <!-- Grid View -->
+            @if (viewMode === 'grid') {
+              <div class="grid-container">
+                @for (sheet of displayedLeadSheets; track sheet.id) {
+                  <div class="grid-card" (click)="viewLeadSheet(sheet.id)">
+                    <div class="grid-card-image" [style.background-image]="'url(' + (sheet.thumbnailUrl || getDefaultThumbnail()) + ')'"></div>
+                    <div class="grid-card-content">
+                      <h3 class="grid-card-title">{{ sheet.title }}</h3>
+                      <p class="grid-card-composer">{{ sheet.composerName }}</p>
+                      <div class="grid-card-footer">
+                        @if (sheet.genre) {
+                          <span class="grid-card-genre">{{ sheet.genre }}</span>
+                        }
+                        @if (sheet.price) {
+                          <span class="grid-card-price">{{ formatPrice(sheet.price, sheet.currency) }}</span>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+
+              <!-- Pagination Controls -->
+              @if (totalPages > 1) {
+                <div class="pagination-container">
+                  <button class="pagination-btn" (click)="previousPage()" [disabled]="currentPage === 1">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                    </svg>
+                    Previous
+                  </button>
+
+                  <div class="pagination-info">
+                    <span class="page-number">Page {{ currentPage }} of {{ totalPages }}</span>
+                    <span class="total-items">({{ leadSheets.length }} lead sheets)</span>
+                  </div>
+
+                  <button class="pagination-btn" (click)="nextPage()" [disabled]="currentPage === totalPages">
+                    Next
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                    </svg>
+                  </button>
+                </div>
+              }
+            }
+
+            <!-- Horizontal Scroll View -->
+            @if (viewMode === 'horizontal') {
+              <div class="horizontal-scroll-wrapper">
+                <button class="scroll-nav-btn left" (click)="scrollLeft()" [disabled]="!canScrollLeft" title="Scroll Left">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                  </svg>
+                </button>
+
+                <div class="horizontal-scroll-container" #scrollContainer (scroll)="onScroll()">
+                  @for (sheet of leadSheets; track sheet.id) {
+                    <div class="horizontal-card" (click)="viewLeadSheet(sheet.id)">
+                      <div class="horizontal-card-image" [style.background-image]="'url(' + (sheet.thumbnailUrl || getDefaultThumbnail()) + ')'"></div>
+                      <div class="horizontal-card-details">
+                        <p class="horizontal-card-title">{{ sheet.title }}</p>
+                        <p class="horizontal-card-subtitle">{{ sheet.composerName }}</p>
+                        @if (sheet.price) {
+                          <p class="horizontal-card-price">{{ formatPrice(sheet.price, sheet.currency) }}</p>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+
+                <button class="scroll-nav-btn right" (click)="scrollRight()" [disabled]="!canScrollRight" title="Scroll Right">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                  </svg>
+                </button>
+              </div>
+            }
+          } @else {
+            <div class="empty-state">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 9l10.5-3m0 6.553v3.75a2.25 2.25 0 01-1.632 2.163l-1.32.377a1.803 1.803 0 11-.99-3.467l2.31-.66a2.25 2.25 0 001.632-2.163zm0 0V2.25L9 5.25v10.303m0 0v3.75a2.25 2.25 0 01-1.632 2.163l-1.32.377a1.803 1.803 0 01-.99-3.467l2.31-.66A2.25 2.25 0 009 15.553z" />
+              </svg>
+              <p class="empty-state-text">No lead sheets available</p>
             </div>
+          }
+        } @else {
+          <div class="loading-state">
+            <div class="spinner"></div>
+            <p class="loading-text">Loading lead sheets...</p>
           </div>
-          <div class="content-card">
-            <div class="card-image" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuDqqm_OSAhp7Qcax_nXZ4oYdhSFEy8uayGHarnMkOYTW34-cojUS70D05KUxiPYA-qb7wjrjBC3kkRIDUhAlWAmbverP0PWrttwEQgnLPhnQnZfbScTGRMVTId0oxBXnN6XsOZSlo2mUuBjzuj7snuAfr3U7IQqURiuVIsHwBlEsZf6HTBqcCWy1hPtwsaEwYR0mk_omhstCSM-yS78huLVSMkVVvc3rJHUGHoOSXge1CsSq_XuPicjF2g-XU");'></div>
-            <div class="card-details">
-              <p class="card-title">Song Title 7</p>
-              <p class="card-subtitle">Artist Name 7</p>
-            </div>
-          </div>
-          <div class="content-card">
-            <div class="card-image" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuC17h7NYjG7crwD-hrf-laHSK8e3JTxkVQUSGhyso_aSIWEkGHxyLD6kVfBKOkQxw-2BycCmchHtCJe9nwKTGjWshpS78jinUDQxsaYjvR6JtBAqr3CDKXbPjF6fNyRRnDka33LB13533kYuJmmcMBNJpV5a4rEB1rkPPi9VJArn9cWRJG90TA3iSiaakSoVsLuH3g9llt5r8A-Fql4LheKwIWPq8c0wnuZ8ibkW6ocr7ikZWkFF9qvi0Z1jIhPZ1OBafl33aR_qxri");'></div>
-            <div class="card-details">
-              <p class="card-title">Song Title 8</p>
-              <p class="card-subtitle">Artist Name 8</p>
-            </div>
-          </div>
-          <div class="content-card">
-            <div class="card-image" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuAdi661qerfkd51PLUD6R4kD3wxABKMwAjRj3UfbnIbTyrsdmhTc25Egcdj87IBlqzmlAAIdj92bNv4Gcr_iiNvhn59rvzt5Fziw6I3daWvT8XGlZmHK-ArZ7KhhdegIIy4hKkgG3LkSlDkWEwI1FZFpgcBzXIcyQY8uPjb9coIF6g2TZJJ1WrhQ_BvLZkdDjckEp3Yy23aZ6UWbnd29B3ZZcRtYVqh4dRyFVX-YOLLad_BAY_Hp5b404AkRScovRQL_Qneui4BXYv");'></div>
-            <div class="card-details">
-              <p class="card-title">Song Title 9</p>
-              <p class="card-subtitle">Artist Name 9</p>
-            </div>
-          </div>
-          <div class="content-card">
-            <div class="card-image" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuBekM9DTMV014PGDFhVn1ApKpwD4JVNI5Q_ckMrHIkkElXvsC-i-3p5q_Fnm0ut7BjkKBnUJ7Kq2-IsqSOpgYLxbWfRTWVH2emt1CRJzAFgHQMYl1AWWVwJgH71gXl9lAghGKN1AIfSHaNmA6QN8FvjQH2OsXkJZgQozFElSx9C2ArY1mWXeUZhUlZkFHhlG84dZUs0vLEiuawAQ4IeqJdF_9ZV9HpaWdwp95lqvlBlTyMeuqKHtoTRu2Y_ACOOJTm2T4SsouZBlTAw");'></div>
-            <div class="card-details">
-              <p class="card-title">Song Title 10</p>
-              <p class="card-subtitle">Artist Name 10</p>
-            </div>
-          </div>
-        </div>
+        }
       </section>
 
       <!-- Browse by Genre Section -->
