@@ -25,7 +25,7 @@ public static class LeadSheetMapper
         {
             Id = leadSheet.Id,
             Title = leadSheet.Title,
-            
+
             // Reference data with IDs and names
             ComposerId = primaryComposer?.PersonId,
             ComposerName = primaryComposer?.Person?.Name,
@@ -44,7 +44,7 @@ public static class LeadSheetMapper
             Description = leadSheet.Description,
             ChordProgression = leadSheet.ChordProgression,
             Form = leadSheet.Form,
-            
+
             MainFile = mainFile != null ? new FileReferenceDto
             {
                 FileId = mainFile.FileId,
@@ -54,7 +54,7 @@ public static class LeadSheetMapper
                 FileSize = mainFile.FileSizeBytes ?? 0,
                 DisplaySize = FormatFileSize(mainFile.FileSizeBytes ?? 0)
             } : null,
-            
+
             AudioPreview = audioPreview != null ? new FileReferenceDto
             {
                 FileId = audioPreview.FileId,
@@ -64,7 +64,7 @@ public static class LeadSheetMapper
                 FileSize = audioPreview.FileSizeBytes ?? 0,
                 DisplaySize = FormatFileSize(audioPreview.FileSizeBytes ?? 0)
             } : null,
-            
+
             Thumbnail = thumbnail != null ? new FileReferenceDto
             {
                 FileId = thumbnail.FileId,
@@ -74,27 +74,29 @@ public static class LeadSheetMapper
                 FileSize = thumbnail.FileSizeBytes ?? 0,
                 DisplaySize = FormatFileSize(thumbnail.FileSizeBytes ?? 0)
             } : null,
-            
+
+            PdfPreviewUrls = leadSheet.PreviewUrls.ToDictionary(),
+
             // File URLs for API compatibility - use cached public URLs for zero-latency frontend access
             MainFileUrl = leadSheet.MainFileUrl ?? mainFile?.ObjectKey,
             AudioPreviewUrl = leadSheet.AudioPreviewUrl ?? audioPreview?.ObjectKey,
             ThumbnailUrl = leadSheet.ThumbnailUrl ?? thumbnail?.ObjectKey,
-            
+
             // Status tracking
             Status = leadSheet.Status,
-            
+
             Price = leadSheet.CurrentPrice,
             Currency = leadSheet.Pricing?.Currency?.Code ?? "USD",
             CurrencyInfo = leadSheet.Pricing?.Currency != null ? CurrencyMapper.ToDto(leadSheet.Pricing.Currency) : null,
             IsPublished = leadSheet.IsPublished,
             IsFree = leadSheet.IsFree,
             LicenseType = leadSheet.LicenseType,
-            
+
             CreatedBy = leadSheet.CreatedBy,
             CreatedAt = leadSheet.CreatedAt,
             UpdatedAt = leadSheet.UpdatedAt,
             Version = leadSheet.Version,
-            
+
             DownloadCount = leadSheet.Statistics?.DownloadCount ?? 0,
             ViewCount = leadSheet.Statistics?.ViewCount ?? 0,
             AverageRating = leadSheet.Statistics?.AverageRating ?? 0,
@@ -104,9 +106,12 @@ public static class LeadSheetMapper
 
     private static string FormatFileSize(long bytes)
     {
-        if (bytes < 1024) return $"{bytes} B";
-        if (bytes < 1024 * 1024) return $"{bytes / 1024:F1} KB";
-        if (bytes < 1024 * 1024 * 1024) return $"{bytes / (1024 * 1024):F1} MB";
+        if (bytes < 1024)
+            return $"{bytes} B";
+        if (bytes < 1024 * 1024)
+            return $"{bytes / 1024:F1} KB";
+        if (bytes < 1024 * 1024 * 1024)
+            return $"{bytes / (1024 * 1024):F1} MB";
         return $"{bytes / (1024 * 1024 * 1024):F1} GB";
     }
 }
