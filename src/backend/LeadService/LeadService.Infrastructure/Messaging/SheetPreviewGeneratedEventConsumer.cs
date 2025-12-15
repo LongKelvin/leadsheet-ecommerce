@@ -1,15 +1,15 @@
 using System.Text;
 using System.Text.Json;
 
+using LeadService.Application.Events;
+using LeadService.Application.Events.Handlers;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
-
-using LeadService.Application.Events;
-using LeadService.Application.Events.Handlers;
 
 namespace LeadService.Infrastructure.Messaging;
 
@@ -62,21 +62,13 @@ public class SheetPreviewGeneratedEventConsumer : BackgroundService
             _logger.LogInformation("Connecting to RabbitMQ: {HostName}:{Port}, Exchange: {ExchangeName}, Queue: {QueueName}",
                 _options.HostName, _options.Port, exchangeName, queueName);
 
-            // Declare exchange as Topic for selective routing
-            try
-            {
-                await _channel.ExchangeDeclareAsync(exchangeName, ExchangeType.Topic, durable: true, autoDelete: false, arguments: null);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Exchange {ExchangeName} may already exist with different parameters, using passive declaration", exchangeName);
-                await _channel.ExchangeDeclarePassiveAsync(exchangeName);
-            }
+            // Declare exchange as Fanout to match existing filestorage.events exchange type
+            await _channel.ExchangeDeclareAsync(exchangeName, ExchangeType.Fanout, durable: true, autoDelete: false, arguments: null);
 
             await _channel.QueueDeclareAsync(queueName, durable: true, exclusive: false, autoDelete: false, arguments: null);
-            
-            // Bind to specific routing key for sheet preview events
-            await _channel.QueueBindAsync(queueName, exchangeName, routingKey: "sheet.preview.generated");
+
+            // Bind queue to exchange (no routing key needed for Fanout exchange)
+            await _channel.QueueBindAsync(queueName, exchangeName, routingKey: "");
 
             var consumer = new AsyncEventingBasicConsumer(_channel);
             consumer.ReceivedAsync += async (model, ea) =>
@@ -98,8 +90,8 @@ public class SheetPreviewGeneratedEventConsumer : BackgroundService
 
                     if (integrationEvent != null)
                     {
-                        _logger.LogInformation("Successfully deserialized SheetPreviewGeneratedEvent: LeadsheetId={LeadsheetId}, Success={Success}, ThumbnailFileId={ThumbnailFileId}, PreviewUrlCount={PreviewUrlCount}",
-                            integrationEvent.LeadsheetId, integrationEvent.Success, integrationEvent.ThumbnailFileId, integrationEvent.PreviewUrls?.Count ?? 0);
+                        _logger.LogInformation("Successfully deserialized SheetPreviewGeneratedEvent: LeadsheetId={LeadsheetId}, ThumbnailFileId={ThumbnailFileId}, PreviewUrlCount={PreviewUrlCount}",
+                            integrationEvent.LeadSheetId, integrationEvent.ThumbnailKey, integrationEvent.PreviewKeys?.Count ?? 0);
 
                         // Process the event using scoped handler
                         using var scope = _serviceProvider.CreateScope();
@@ -108,7 +100,7 @@ public class SheetPreviewGeneratedEventConsumer : BackgroundService
 
                         await _channel.BasicAckAsync(ea.DeliveryTag, multiple: false);
                         _logger.LogInformation("Successfully processed SheetPreviewGeneratedEvent for leadsheet {LeadsheetId}",
-                            integrationEvent.LeadsheetId);
+                            integrationEvent.LeadSheetId);
                     }
                     else
                     {
@@ -131,7 +123,7 @@ public class SheetPreviewGeneratedEventConsumer : BackgroundService
 
             await _channel.BasicConsumeAsync(queueName, autoAck: false, consumer: consumer);
 
-            _logger.LogInformation("Started consuming SheetPreviewGeneratedEvent from queue {QueueName} with routing key 'sheet.preview.generated'", queueName);
+            _logger.LogInformation("Started consuming SheetPreviewGeneratedEvent from queue {QueueName}", queueName);
 
             // Keep service running
             await Task.Delay(Timeout.Infinite, stoppingToken);

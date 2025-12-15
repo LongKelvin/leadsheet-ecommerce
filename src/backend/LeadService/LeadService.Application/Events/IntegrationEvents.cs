@@ -108,50 +108,40 @@ public class FileReplacedIntegrationEvent
 }
 
 /// <summary>
-/// Integration event received from SheetImageService when sheet music processing is completed.
+/// Integration event received from SheetImageProcessingService when sheet music processing is completed.
 /// Contains thumbnail and preview information generated from the uploaded PDF.
+/// This event structure matches exactly what SheetImageProcessingService publishes.
 /// </summary>
 public class SheetPreviewGeneratedEvent
 {
-    [JsonPropertyName("eventType")]
-    public string EventType { get; set; } = "SheetPreviewGeneratedEvent";
+    /// <summary>
+    /// ID of the leadsheet that was processed
+    /// </summary>
+    [JsonPropertyName("leadSheetId")]
+    public Guid LeadSheetId { get; set; }
 
-    [JsonPropertyName("leadsheetId")]
-    public Guid LeadsheetId { get; set; }
+    /// <summary>
+    /// Object key for the thumbnail image in MinIO (e.g., "leadsheets/{id}/thumbnail/thumbnail.png")
+    /// </summary>
+    [JsonPropertyName("thumbnailKey")]
+    public string ThumbnailKey { get; set; } = string.Empty;
 
-    [JsonPropertyName("thumbnailFileId")]
-    public Guid? ThumbnailFileId { get; set; }
+    /// <summary>
+    /// List of object keys for preview page images in MinIO
+    /// (e.g., ["leadsheets/{id}/previews/preview_1.png", "leadsheets/{id}/previews/preview_2.png"])
+    /// </summary>
+    [JsonPropertyName("previewKeys")]
+    public List<string> PreviewKeys { get; set; } = new();
 
-    [JsonPropertyName("thumbnailObjectKey")]
-    public string? ThumbnailObjectKey { get; set; }
+    /// <summary>
+    /// Timestamp when the previews were generated
+    /// </summary>
+    [JsonPropertyName("generatedAt")]
+    public DateTime GeneratedAt { get; set; }
 
-    [JsonPropertyName("thumbnailUrl")]
-    public string? ThumbnailUrl { get; set; }
-
-    [JsonPropertyName("watermarkedFileId")]
-    public Guid? WatermarkedFileId { get; set; }
-
-    [JsonPropertyName("watermarkedObjectKey")]
-    public string? WatermarkedObjectKey { get; set; }
-
-    [JsonPropertyName("previewUrls")]
-    public Dictionary<string, string> PreviewUrls { get; set; } = new();
-
-    [JsonPropertyName("processedAt")]
-    public DateTime ProcessedAt { get; set; }
-
-    [JsonPropertyName("processingDurationMs")]
-    public long ProcessingDurationMs { get; set; }
-
-    [JsonPropertyName("success")]
-    public bool Success { get; set; }
-
-    [JsonPropertyName("errorMessage")]
-    public string? ErrorMessage { get; set; }
-
-    [JsonPropertyName("pageCount")]
-    public int? PageCount { get; set; }
-
-    [JsonPropertyName("processorVersion")]
-    public string ProcessorVersion { get; set; } = "1.0";
+    /// <summary>
+    /// Total number of pages in the PDF
+    /// </summary>
+    [JsonPropertyName("totalPages")]
+    public int TotalPages { get; set; }
 }

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
 using LeadService.Application.Events;
@@ -6,19 +7,23 @@ using LeadService.Domain.Interfaces;
 namespace LeadService.Application.Events.Handlers;
 
 /// <summary>
-/// Handles SheetPreviewGeneratedEvent from Python SheetImageService.
-/// Updates LeadSheet entity with thumbnail information and preview URLs after image processing completes.
+/// Handles SheetPreviewGeneratedEvent from SheetImageProcessingService.
+/// Updates LeadSheet entity with thumbnail and preview URLs after image processing completes.
+/// Constructs full public URLs from MinIO object keys for zero-latency frontend access.
 /// </summary>
 public class SheetPreviewGeneratedEventHandler
 {
     private readonly ILeadSheetRepository _leadSheetRepository;
+    private readonly IConfiguration _configuration;
     private readonly ILogger<SheetPreviewGeneratedEventHandler> _logger;
 
     public SheetPreviewGeneratedEventHandler(
         ILeadSheetRepository leadSheetRepository,
+        IConfiguration configuration,
         ILogger<SheetPreviewGeneratedEventHandler> logger)
     {
         _leadSheetRepository = leadSheetRepository;
+        _configuration = configuration;
         _logger = logger;
     }
 
@@ -26,71 +31,100 @@ public class SheetPreviewGeneratedEventHandler
     {
         try
         {
-            _logger.LogInformation("Processing SheetPreviewGeneratedEvent: LeadsheetId={LeadsheetId}, Success={Success}, ProcessingDuration={ProcessingDurationMs}ms, PageCount={PageCount}",
-                eventData.LeadsheetId, eventData.Success, eventData.ProcessingDurationMs, eventData.PageCount);
-
-            // Check if processing was successful
-            if (!eventData.Success)
-            {
-                _logger.LogWarning("Sheet preview generation failed for leadsheet {LeadsheetId}. Error: {ErrorMessage}",
-                    eventData.LeadsheetId, eventData.ErrorMessage);
-                return;
-            }
+            _logger.LogInformation(
+                "Processing SheetPreviewGeneratedEvent: LeadSheetId={LeadSheetId}, ThumbnailKey={ThumbnailKey}, PreviewCount={PreviewCount}, TotalPages={TotalPages}, GeneratedAt={GeneratedAt}",
+                eventData.LeadSheetId, eventData.ThumbnailKey, eventData.PreviewKeys.Count, eventData.TotalPages, eventData.GeneratedAt);
 
             // Retrieve leadsheet entity
-            var leadSheet = await _leadSheetRepository.GetByIdAsync(eventData.LeadsheetId, cancellationToken);
+            var leadSheet = await _leadSheetRepository.GetByIdAsync(eventData.LeadSheetId, cancellationToken);
 
             if (leadSheet == null)
             {
-                _logger.LogWarning("LeadSheet not found: {LeadsheetId}. Event will be acknowledged but not processed.",
-                    eventData.LeadsheetId);
+                _logger.LogWarning("LeadSheet not found: {LeadSheetId}. Event will be acknowledged but not processed.",
+                    eventData.LeadSheetId);
                 return;
             }
 
+            // Get MinIO configuration for URL construction
+            var publicEndpoint = _configuration["Storage:PublicEndpoint"] ?? "http://localhost:9000";
+            var bucketName = _configuration["Storage:BucketName"] ?? "leadsheet-files-prod";
+
+            _logger.LogDebug("MinIO Configuration: Endpoint={Endpoint}, Bucket={Bucket}",
+                publicEndpoint, bucketName);
+
             // Update thumbnail if provided
-            if (eventData.ThumbnailFileId.HasValue && !string.IsNullOrEmpty(eventData.ThumbnailObjectKey))
+            if (!string.IsNullOrEmpty(eventData.ThumbnailKey))
             {
-                _logger.LogDebug("Updating thumbnail for leadsheet {LeadsheetId}: FileId={ThumbnailFileId}, ObjectKey={ThumbnailObjectKey}",
-                    eventData.LeadsheetId, eventData.ThumbnailFileId.Value, eventData.ThumbnailObjectKey);
+                // Construct full public URL from object key
+                var thumbnailUrl = $"{publicEndpoint}/{bucketName}/{eventData.ThumbnailKey}";
+
+                // Generate a placeholder FileId since SheetImageProcessingService doesn't track FileStorage FileIds
+                // The object key is the source of truth for locating files
+                var thumbnailFileId = Guid.NewGuid();
+
+                _logger.LogDebug(
+                    "Updating thumbnail for leadsheet {LeadSheetId}: ObjectKey={ThumbnailKey}, URL={ThumbnailUrl}",
+                    eventData.LeadSheetId, eventData.ThumbnailKey, thumbnailUrl);
 
                 leadSheet.UpdateThumbnail(
-                    eventData.ThumbnailFileId.Value,
-                    eventData.ThumbnailObjectKey,
-                    eventData.ThumbnailUrl);
+                    thumbnailFileId,
+                    eventData.ThumbnailKey,
+                    thumbnailUrl);
 
-                _logger.LogInformation("Thumbnail updated for leadsheet {LeadsheetId}: {ThumbnailUrl}",
-                    eventData.LeadsheetId, eventData.ThumbnailUrl ?? "(no URL)");
+                _logger.LogInformation("Thumbnail updated for leadsheet {LeadSheetId}: {ThumbnailUrl}",
+                    eventData.LeadSheetId, thumbnailUrl);
             }
 
-            // Add preview URLs for all pages
-            if (eventData.PreviewUrls != null && eventData.PreviewUrls.Count > 0)
-            {
-                _logger.LogDebug("Adding {PreviewUrlCount} preview URLs for leadsheet {LeadsheetId}",
-                    eventData.PreviewUrls.Count, eventData.LeadsheetId);
+            // Clear existing preview URLs before adding new ones (in case of regeneration)
+            leadSheet.ClearPreviewUrls();
 
-                foreach (var previewUrl in eventData.PreviewUrls)
+            // Add preview URLs for all pages
+            if (eventData.PreviewKeys.Count > 0)
+            {
+                _logger.LogDebug("Adding {PreviewCount} preview URLs for leadsheet {LeadSheetId}",
+                    eventData.PreviewKeys.Count, eventData.LeadSheetId);
+
+                for (int i = 0; i < eventData.PreviewKeys.Count; i++)
                 {
-                    leadSheet.AddPreviewUrl(previewUrl.Key, previewUrl.Value);
+                    var previewKey = eventData.PreviewKeys[i];
+                    var previewUrl = $"{publicEndpoint}/{bucketName}/{previewKey}";
+
+                    // Use 1-based page numbering for frontend display
+                    var pageKey = $"page-{i + 1}";
+
+                    leadSheet.AddPreviewUrl(pageKey, previewUrl);
+
+                    _logger.LogTrace("Added preview URL: Page={PageKey}, ObjectKey={PreviewKey}, URL={PreviewUrl}",
+                        pageKey, previewKey, previewUrl);
                 }
 
-                _logger.LogInformation("Added {PreviewUrlCount} preview URLs for leadsheet {LeadsheetId}",
-                    eventData.PreviewUrls.Count, eventData.LeadsheetId);
+                _logger.LogInformation("Added {PreviewCount} preview URLs for leadsheet {LeadSheetId} (TotalPages={TotalPages})",
+                    eventData.PreviewKeys.Count, eventData.LeadSheetId, eventData.TotalPages);
+            }
+
+            // Update preview page count
+            if (eventData.TotalPages > 0)
+            {
+                // Note: PreviewPageCount is currently a private setter property
+                // If we need to update it explicitly, we may need to add a method to LeadSheet entity
+                _logger.LogDebug("LeadSheet {LeadSheetId} has {TotalPages} pages", 
+                    eventData.LeadSheetId, eventData.TotalPages);
             }
 
             // Persist changes to database
             await _leadSheetRepository.UpdateAsync(leadSheet, cancellationToken);
 
-            _logger.LogInformation("Successfully processed sheet preview for leadsheet {LeadsheetId}. Thumbnail: {HasThumbnail}, PreviewUrls: {PreviewUrlCount}, ProcessingTime: {ProcessingDurationMs}ms, Processor: {ProcessorVersion}",
-                eventData.LeadsheetId,
-                eventData.ThumbnailFileId.HasValue,
-                eventData.PreviewUrls?.Count ?? 0,
-                eventData.ProcessingDurationMs,
-                eventData.ProcessorVersion);
+            _logger.LogInformation(
+                "Successfully processed sheet preview for leadsheet {LeadSheetId}. Thumbnail: {HasThumbnail}, PreviewUrls: {PreviewCount}, TotalPages: {TotalPages}",
+                eventData.LeadSheetId,
+                !string.IsNullOrEmpty(eventData.ThumbnailKey),
+                eventData.PreviewKeys.Count,
+                eventData.TotalPages);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error handling SheetPreviewGeneratedEvent for leadsheet {LeadsheetId}",
-                eventData.LeadsheetId);
+            _logger.LogError(ex, "Error handling SheetPreviewGeneratedEvent for leadsheet {LeadSheetId}",
+                eventData.LeadSheetId);
             throw; // Rethrow for infrastructure-level error handling (requeue)
         }
     }
