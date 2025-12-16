@@ -6,11 +6,13 @@ using LeadService.Application.Features.LeadSheets.Commands.CreateDraftLeadSheet;
 using LeadService.Application.Features.LeadSheets.Commands.CreateLeadSheet;
 using LeadService.Application.Features.LeadSheets.Commands.CreateLeadSheetWithUpload;
 using LeadService.Application.Features.LeadSheets.Commands.DeleteLeadSheet;
+using LeadService.Application.Features.LeadSheets.Commands.PublishLeadSheet;
 using LeadService.Application.Features.LeadSheets.Commands.UpdateLeadSheet;
 using LeadService.Application.Features.LeadSheets.Queries.GetLeadSheet;
 using LeadService.Application.Features.LeadSheets.Queries.GetLeadSheetsPaginated;
 using LeadService.Application.Features.LeadSheets.Queries.GetMyLeadSheets;
 using LeadService.Domain.Enums;
+using LeadService.Domain.Exceptions;
 
 using MediatR;
 
@@ -536,7 +538,7 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
                 return Unauthorized("User not authenticated");
             }
 
-            // Get current leadsheet
+            // Get current leadsheet to check ownership
             var getQuery = new GetLeadSheetQuery(id);
             var currentLeadSheet = await _mediator.Send(getQuery);
 
@@ -551,33 +553,20 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
                 return Forbid("You don't have permission to modify this leadsheet");
             }
 
-            // Update publish status (this would need to be implemented in a separate command)
-            // For now, using the update command with current data
-            var updateCommand = new UpdateLeadSheetCommand(
-                id,
-                currentLeadSheet.Title,
-                currentLeadSheet.ComposerId ?? Guid.Empty,
-                currentLeadSheet.ArrangerId,
-                currentLeadSheet.LyricistId,
-                currentLeadSheet.GenreId ?? Guid.Empty,
-                currentLeadSheet.MusicalKeyId ?? Guid.Empty,
-                currentLeadSheet.Difficulty,
-                currentLeadSheet.Tempo,
-                currentLeadSheet.TimeSignature,
-                currentLeadSheet.DurationSeconds,
-                currentLeadSheet.Description,
-                currentLeadSheet.ChordProgression,
-                currentLeadSheet.Form,
-                currentLeadSheet.Price,
-                currentLeadSheet.Currency,
-                currentLeadSheet.LicenseType);
-
-            var result = await _mediator.Send(updateCommand);
+            // Use the new PublishLeadSheetCommand
+            var publishCommand = new PublishLeadSheetCommand(id, publish);
+            var result = await _mediator.Send(publishCommand);
 
             _logger.LogInformation("Toggled publish status for leadsheet {LeadSheetId} to {PublishStatus} by user {UserId}",
                 id, publish, userId);
 
             return Ok(result);
+        }
+        catch (DomainException ex)
+        {
+            _logger.LogWarning(ex, "Domain validation failed while toggling publish status for leadsheet {LeadSheetId}: {Message}",
+                id, ex.Message);
+            return BadRequest(ex.Message);
         }
         catch (Exception ex)
         {
