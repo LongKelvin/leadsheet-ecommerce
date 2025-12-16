@@ -110,19 +110,6 @@ export class LeadsheetService {
     );
   }
 
-  // getLeadsheet(id: string): Observable<LeadSheetDto> {
-  //   return this.leadsheetApiClient.getLeadSheet(id).pipe(
-  //     map(apiDto => LeadSheetMapper.mapFromApi(apiDto)),
-  //     tap((response) => {
-  //       console.log('Mapped leadsheet response:', response);
-  //     }),
-  //     catchError((error) => {
-  //       console.error('Error fetching leadsheet:', error);
-  //       return throwError(() => new Error('Failed to fetch leadsheet. Please try again.'));
-  //     })
-  //   );
-  // }
-
   getLeadsheet(id: string): Observable<LeadSheetDto> {
     console.debug('[LeadSheetService] getLeadsheet called', { id });
 
