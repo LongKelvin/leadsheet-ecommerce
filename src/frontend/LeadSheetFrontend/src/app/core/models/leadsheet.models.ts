@@ -2,11 +2,11 @@
 
 import { LeadSheetStatus } from '../enums/leadsheet.enums';
 // Import API client types with aliases to avoid conflicts
-import { 
-  DifficultyLevel as ApiDifficultyLevel, 
+import {
+  DifficultyLevel as ApiDifficultyLevel,
   LicenseType as ApiLicenseType,
   LeadSheetStatus as ApiLeadSheetStatus,
-  LeadSheetDto as ApiLeadSheetDto 
+  LeadSheetDto as ApiLeadSheetDto
 } from '../../api/leadsheet-client';
 
 // Re-export API enums for service layer usage
@@ -15,7 +15,7 @@ export { DifficultyLevel as ApiDifficultyLevel, LicenseType as ApiLicenseType } 
 export interface LeadSheetDto {
   id: string;
   title: string;
-  
+
   // Reference data with IDs and names (matching backend LeadSheetDto)
   composerId?: string;
   composerName?: string;
@@ -27,7 +27,7 @@ export interface LeadSheetDto {
   genreName?: string;
   musicalKeyId?: string;
   musicalKeyName?: string;
-  
+
   // Legacy fields for backward compatibility (will be deprecated)
   composer?: string;
   arranger?: string;
@@ -51,7 +51,7 @@ export interface LeadSheetDto {
   createdAt: Date;
   updatedAt: Date;
   version: number;
-  
+
   // File references
   mainFileId?: string;
   mainFileObjectKey?: string;
@@ -59,21 +59,22 @@ export interface LeadSheetDto {
   audioPreviewUrl?: string;
   thumbnailFileId?: string;
   thumbnailUrl?: string;
-  
+  pdfPreviewUrls?: { [key: string]: string }; // Page-level preview URLs (e.g., "page-1" => "url")
+
   // Statistics
   downloadCount: number;
   ratingAverage: number;
   ratingCount: number;
-  
+
   // Tags
   tags: string[];
 }
 
 // Mapping functions to convert between API enums and display strings
 export class LeadSheetMapper {
-  
+
   // Note: Genre mapping removed - using dynamic reference data from API
-  
+
   static difficultyToString(difficulty: ApiDifficultyLevel): string {
     switch (difficulty) {
       case ApiDifficultyLevel.Beginner: return 'Beginner';
@@ -103,7 +104,7 @@ export class LeadSheetMapper {
     return {
       id: apiDto.id || '',
       title: apiDto.title || '',
-      
+
       // Reference data with IDs and names
       composerId: apiDto.composerId,
       composerName: apiDto.composerName,
@@ -135,6 +136,7 @@ export class LeadSheetMapper {
       audioPreviewUrl: apiDto.audioPreviewUrl,
       thumbnailFileId: apiDto.thumbnail?.fileId,
       thumbnailUrl: apiDto.thumbnailUrl,
+      pdfPreviewUrls: apiDto.pdfPreviewUrls || (apiDto as any).previewUrls || {},
       downloadCount: apiDto.downloadCount || 0,
       ratingAverage: apiDto.averageRating || 0,
       ratingCount: apiDto.ratingCount || 0,

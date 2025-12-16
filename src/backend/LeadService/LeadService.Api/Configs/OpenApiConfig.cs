@@ -69,6 +69,18 @@ public static class OpenApiConfig
                 new NSwag.Generation.Processors.Security.OperationSecurityScopeProcessor("Bearer"));
         });
 
+        // Configure Public LeadSheets API (no authentication required)
+        services.AddOpenApiDocument(config =>
+        {
+            config.DocumentName = "public";
+            config.Title = "Public LeadSheets API";
+            config.Version = "v1";
+            config.Description = "Public API for browsing and viewing published leadsheets. No authentication required.";
+            
+            // No security scheme for public endpoints
+            config.ApiGroupNames = ["public"];
+        });
+
         return services;
     }
 }

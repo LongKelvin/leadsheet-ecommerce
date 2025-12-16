@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>dotnet-SheetImageProcessingService.Host-8ba3e4d1-7ac9-4f01-b2a5-5e8c1d3f9a2b</UserSecretsId>
+    <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
+    <DockerfileContext>..\..\..\..</DockerfileContext>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.0" />
+    <PackageReference Include="Serilog.AspNetCore" Version="8.0.3" />
+    <PackageReference Include="Serilog.Enrichers.Environment" Version="3.0.1" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="6.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\Shared.Infrastructure\Shared.Infrastructure.csproj" />
+    <ProjectReference Include="..\SheetImageProcessingService.Application\SheetImageProcessingService.Application.csproj" />
+    <ProjectReference Include="..\SheetImageProcessingService.Infrastructure\SheetImageProcessingService.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <!-- Copy native PDFium library to output directory -->
+  <ItemGroup>
+    <!-- Copy DLL to root with Windows-specific naming that PDFiumSharp expects -->
+    <None Include="runtimes\win-x64\native\pdfium.dll" Condition="Exists('runtimes\win-x64\native\pdfium.dll')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>pdfium_x64.dll</Link>
+    </None>
+    <!-- Also copy to runtimes folder for .NET runtime probing -->
+    <None Include="runtimes\win-x64\native\pdfium.dll" Condition="Exists('runtimes\win-x64\native\pdfium.dll')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>runtimes\win-x64\native\pdfium.dll</Link>
+    </None>
+  </ItemGroup>
+
+</Project>

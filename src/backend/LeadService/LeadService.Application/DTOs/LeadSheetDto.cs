@@ -6,7 +6,7 @@ public class LeadSheetDto
 {
     public Guid Id { get; set; }
     public string Title { get; set; } = string.Empty;
-    
+
     // Reference data with IDs and names for frontend consumption
     public Guid? ComposerId { get; set; }
     public string? ComposerName { get; set; }
@@ -25,20 +25,21 @@ public class LeadSheetDto
     public string? Description { get; set; }
     public string? ChordProgression { get; set; }
     public string? Form { get; set; }
-    
+
     // File references
     public FileReferenceDto? MainFile { get; set; }
     public FileReferenceDto? AudioPreview { get; set; }
     public FileReferenceDto? Thumbnail { get; set; }
-    
+    public Dictionary<string, string>? PdfPreviewUrls { get; set; }
+
     // File URLs (for API compatibility)
     public string? MainFileUrl { get; set; }
     public string? AudioPreviewUrl { get; set; }
     public string? ThumbnailUrl { get; set; }
-    
+
     // Status tracking
     public LeadSheetStatus Status { get; set; }
-    
+
     // Business properties
     public decimal Price { get; set; }
     public string Currency { get; set; } = "USD"; // Keep for backward compatibility
@@ -46,13 +47,13 @@ public class LeadSheetDto
     public bool IsPublished { get; set; }
     public bool IsFree { get; set; }
     public LicenseType LicenseType { get; set; }
-    
+
     // Metadata
     public Guid CreatedBy { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public int Version { get; set; }
-    
+
     // Statistics
     public int DownloadCount { get; set; }
     public int ViewCount { get; set; }

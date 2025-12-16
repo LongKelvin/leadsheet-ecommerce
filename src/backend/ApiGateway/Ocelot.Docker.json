@@ -97,6 +97,25 @@
       }
     },
     {
+      "DownstreamPathTemplate": "/api/public/leadsheets/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${LEAD_SERVICE_HOST}",
+          "Port": "${LEAD_SERVICE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/public/leadsheets/{everything}",
+      "UpstreamHttpMethod": [ "GET" ],
+      "RateLimitOptions": {
+        "ClientWhitelist": [],
+        "EnableRateLimiting": true,
+        "Period": "1m",
+        "PeriodTimespan": 60,
+        "Limit": 200
+      }
+    },
+    {
       "DownstreamPathTemplate": "/api/leadsheets/{everything}",
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [

@@ -182,16 +182,66 @@ public static class DependencyInjection
         // Register as singleton for direct injection (backwards compatibility)
         var rabbitMqOptions = CreateRabbitMqOptions(configuration);
         services.AddSingleton(rabbitMqOptions);
+        
+        // Configure SheetProcessing RabbitMQ options for Python SheetImageService integration
+        var sheetProcessingOptions = CreateSheetProcessingRabbitMqOptions(configuration);
+        services.AddSingleton(sheetProcessingOptions);
 
         // Register event handlers
         services.AddScoped<FileUploadedIntegrationEventHandler>();
         services.AddScoped<FileReplacedIntegrationEventHandler>();
+        services.AddScoped<SheetPreviewGeneratedEventHandler>();
 
         // Register background service for consuming events
         services.AddHostedService<FileUploadedEventConsumer>();
         services.AddHostedService<FileReplacedEventConsumer>();
+        services.AddHostedService<SheetPreviewGeneratedEventConsumer>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Creates SheetProcessing RabbitMQ options using double-indirection configuration pattern.
+    /// Used for consuming sheet preview generation events from Python SheetImageService.
+    /// </summary>
+    private static SheetProcessingRabbitMQOptions CreateSheetProcessingRabbitMqOptions(IConfiguration config)
+    {
+        var sheetProcessingSection = config.GetSection("SheetProcessing");
+
+        // For Development, use direct values. For Production, use double-indirection
+        var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+        
+        if (environment == "Development")
+        {
+            return new SheetProcessingRabbitMQOptions
+            {
+                HostName = sheetProcessingSection["Host"] ?? "localhost",
+                Port = int.TryParse(sheetProcessingSection["Port"], out var port) ? port : 5672,
+                UserName = sheetProcessingSection["User"] ?? "guest",
+                Password = sheetProcessingSection["Pass"] ?? "guest",
+                ExchangeName = sheetProcessingSection["Exchange"] ?? "sheetprocessing.events",
+                QueueName = "leadservice.sheet.preview.generated" // LeadService specific queue for sheet processing
+            };
+        }
+        else
+        {
+            // Production: Follow double-indirection pattern from coding instructions
+            var envHostKey = sheetProcessingSection["Host"];
+            var envPortKey = sheetProcessingSection["Port"];
+            var envUserKey = sheetProcessingSection["User"];
+            var envPassKey = sheetProcessingSection["Pass"];
+            var exchangeName = sheetProcessingSection["Exchange"];
+
+            return new SheetProcessingRabbitMQOptions
+            {
+                HostName = config[envHostKey!] ?? "localhost",
+                Port = int.TryParse(config[envPortKey!], out var port) ? port : 5672,
+                UserName = config[envUserKey!] ?? "guest",
+                Password = config[envPassKey!] ?? "guest",
+                ExchangeName = exchangeName ?? "sheetprocessing.events",
+                QueueName = "leadservice.sheet.preview.generated" // LeadService specific queue for sheet processing
+            };
+        }
     }
 
     /// <summary>

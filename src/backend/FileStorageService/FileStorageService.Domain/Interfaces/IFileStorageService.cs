@@ -19,4 +19,12 @@ public interface IFileStorageService
     Task<string> GenerateUploadUrlAsync(ObjectKey objectKey, ContentType contentType, TimeSpan validFor, CancellationToken cancellationToken = default);
 
     Task<bool> FileExistsAsync(ObjectKey objectKey, CancellationToken cancellationToken = default);
+    
+    /// <summary>
+    /// Gets the public URL for a file that can be accessed without authentication.
+    /// For MinIO: Returns public bucket URL or presigned URL with 7-day expiry.
+    /// For CDN: Would return CDN URL.
+    /// Used to populate publicUrl field in FileUploadedIntegrationEvent for frontend caching.
+    /// </summary>
+    Task<string> GetPublicUrlAsync(ObjectKey objectKey, CancellationToken cancellationToken = default);
 }

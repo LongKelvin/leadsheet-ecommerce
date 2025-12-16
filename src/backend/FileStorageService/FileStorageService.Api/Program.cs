@@ -32,7 +32,14 @@ builder.Host.UseSerilog();
 Log.Information("Starting FileStorageService API");
 
 // Add services
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        // Configure camelCase JSON serialization for cross-language compatibility
+        // This transforms C# PascalCase properties (ObjectKey, FileId) to camelCase (objectKey, fileId)
+        // Required for Python consumers expecting snake_case/camelCase JSON keys
+        options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    });
 builder.Services.AddEndpointsApiExplorer();
 
 // Use the same OpenAPI configuration as UserService

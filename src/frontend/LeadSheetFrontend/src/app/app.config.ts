@@ -7,6 +7,7 @@ import { provideClientHydration, withEventReplay } from '@angular/platform-brows
 import { AuthApiClient, API_BASE_URL as AUTH_API_BASE_URL } from './api/auth-client';
 import { UserApiClient, API_BASE_URL as USER_API_BASE_URL } from './api/user-client';
 import { LeadSheetsApiClient, API_BASE_URL as LEADSHEET_API_BASE_URL } from './api/leadsheet-client';
+import { PublicLeadSheetsApiClient, API_BASE_URL as PUBLIC_LEADSHEET_API_BASE_URL } from './api/public-leadsheet-client';
 import { 
   GenresApiClient, 
   MusicalKeysApiClient, 
@@ -46,6 +47,10 @@ export const appConfig: ApplicationConfig = {
 
     LeadSheetsApiClient,
     { provide: LEADSHEET_API_BASE_URL, useValue: environment.apiUrl },
+
+    // Public LeadSheets API client (no auth required)
+    PublicLeadSheetsApiClient,
+    { provide: PUBLIC_LEADSHEET_API_BASE_URL, useValue: environment.apiUrl },
 
     // Reference Data API clients
     GenresApiClient,

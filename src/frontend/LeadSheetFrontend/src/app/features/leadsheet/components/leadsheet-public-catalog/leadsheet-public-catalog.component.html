@@ -1,0 +1,190 @@
+<div class="catalog-container">
+  <!-- Hero Search Section -->
+  <section class="catalog-hero">
+    <div class="hero-content">
+      <h1 class="hero-title">Discover Sheet Music</h1>
+      <p class="hero-subtitle">Browse our collection of high-quality sheet music for all instruments and skill levels</p>
+      
+      <div class="hero-search-wrapper">
+        <form [formGroup]="searchForm">
+          <div class="hero-search-input-group">
+            <div class="hero-search-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256">
+                <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+              </svg>
+            </div>
+            <input type="search" placeholder="Search by title, composer..." class="hero-search-input" formControlName="search" />
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Filters and Results -->
+  <div class="catalog-content">
+    <!-- Sidebar Filters -->
+    <aside class="filters-sidebar">
+      <div class="filters-header">
+        <h2 class="filters-title">Filters</h2>
+        <button type="button" class="btn-text" (click)="clearFilters()">Clear All</button>
+      </div>
+
+      <form [formGroup]="searchForm">
+        <!-- Genre Filter -->
+        <div class="filter-group">
+          <label class="filter-label">Genre</label>
+          <select class="filter-select" formControlName="genre" (change)="onFilterChange()">
+            <option value="">All Genres</option>
+            <option *ngFor="let genre of availableGenres" [value]="genre">{{ genre }}</option>
+          </select>
+        </div>
+
+        <!-- Difficulty Filter -->
+        <div class="filter-group">
+          <label class="filter-label">Difficulty</label>
+          <select class="filter-select" formControlName="difficulty" (change)="onFilterChange()">
+            <option value="">All Levels</option>
+            <option *ngFor="let level of getDifficultyLevels()" [value]="level">{{ level }}</option>
+          </select>
+        </div>
+
+        <!-- Price Range -->
+        <div class="filter-group">
+          <label class="filter-label">Price Range</label>
+          <div class="price-inputs">
+            <input type="number" class="filter-input" placeholder="Min" formControlName="minPrice" (change)="onFilterChange()" min="0" step="0.01" />
+            <span class="price-separator">-</span>
+            <input type="number" class="filter-input" placeholder="Max" formControlName="maxPrice" (change)="onFilterChange()" min="0" step="0.01" />
+          </div>
+        </div>
+      </form>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="catalog-main">
+      <!-- Sort and Results Count -->
+      <div class="catalog-toolbar">
+        <div class="results-info">
+          <span class="results-count">{{ totalItems }} results</span>
+        </div>
+        
+        <div class="sort-controls">
+          <label class="sort-label">Sort by:</label>
+          <div class="sort-buttons">
+            <button type="button" class="sort-btn" [class.active]="sortBy === 'newest'" (click)="onSortChange('newest')">
+              Newest
+              <svg *ngIf="sortBy === 'newest'" class="sort-icon" viewBox="0 0 24 24" width="16" height="16">
+                <path [attr.d]="sortOrder === 'asc' ? 'M7 14l5-5 5 5H7z' : 'M7 10l5 5 5-5H7z'" fill="currentColor"/>
+              </svg>
+            </button>
+            <button type="button" class="sort-btn" [class.active]="sortBy === 'title'" (click)="onSortChange('title')">
+              Title
+              <svg *ngIf="sortBy === 'title'" class="sort-icon" viewBox="0 0 24 24" width="16" height="16">
+                <path [attr.d]="sortOrder === 'asc' ? 'M7 14l5-5 5 5H7z' : 'M7 10l5 5 5-5H7z'" fill="currentColor"/>
+              </svg>
+            </button>
+            <button type="button" class="sort-btn" [class.active]="sortBy === 'price'" (click)="onSortChange('price')">
+              Price
+              <svg *ngIf="sortBy === 'price'" class="sort-icon" viewBox="0 0 24 24" width="16" height="16">
+                <path [attr.d]="sortOrder === 'asc' ? 'M7 14l5-5 5 5H7z' : 'M7 10l5 5 5-5H7z'" fill="currentColor"/>
+              </svg>
+            </button>
+            <button type="button" class="sort-btn" [class.active]="sortBy === 'rating'" (click)="onSortChange('rating')">
+              Rating
+              <svg *ngIf="sortBy === 'rating'" class="sort-icon" viewBox="0 0 24 24" width="16" height="16">
+                <path [attr.d]="sortOrder === 'asc' ? 'M7 14l5-5 5 5H7z' : 'M7 10l5 5 5-5H7z'" fill="currentColor"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      <div *ngIf="isLoading" class="loading-container">
+        <div class="loading-spinner"></div>
+        <p class="loading-text">Loading sheet music...</p>
+      </div>
+
+      <!-- Empty State -->
+      <div *ngIf="!isLoading && leadsheets.length === 0" class="empty-state">
+        <svg class="empty-icon" viewBox="0 0 24 24" width="64" height="64">
+          <path d="M9 2v2H7v2h10V4h-2V2h2a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h2zm3 5l-3 3v7l3-3 3 3V7l-3 3z" fill="currentColor"/>
+        </svg>
+        <h3 class="empty-title">No sheet music found</h3>
+        <p class="empty-description">Try adjusting your filters or search terms</p>
+        <button type="button" class="btn btn-primary" (click)="clearFilters()">Clear Filters</button>
+      </div>
+
+      <!-- Results Grid -->
+      <div *ngIf="!isLoading && leadsheets.length > 0" class="results-grid">
+        <article *ngFor="let leadsheet of leadsheets" class="leadsheet-card" (click)="onViewDetail(leadsheet)">
+          <div class="card-image-container">
+            <div class="card-image" [style.background-image]="'url(https://via.placeholder.com/300x400?text=' + (leadsheet.title || 'Sheet Music') + ')'"></div>
+            <div class="card-badge" *ngIf="leadsheet.averageRating && leadsheet.averageRating > 0">
+              <svg class="badge-icon" viewBox="0 0 24 24" width="14" height="14">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="currentColor"/>
+              </svg>
+              <span>{{ leadsheet.averageRating | number: '1.1-1' }}</span>
+            </div>
+          </div>
+          
+          <div class="card-content">
+            <h3 class="card-title">{{ leadsheet.title }}</h3>
+            <p class="card-composer">{{ leadsheet.composerName }}</p>
+            
+            <div class="card-details">
+              <span class="card-genre" *ngIf="leadsheet.genreName">{{ leadsheet.genreName }}</span>
+              <span class="card-difficulty" *ngIf="leadsheet.difficulty">{{ leadsheet.difficulty }}</span>
+            </div>
+            
+            <div class="card-footer">
+              <span class="card-price" *ngIf="leadsheet.price">
+                ${{ leadsheet.price | number: '1.2-2' }} {{ leadsheet.currency || 'USD' }}
+              </span>
+              <button type="button" class="btn-view" (click)="onViewDetail(leadsheet); $event.stopPropagation()">
+                View Details
+                <svg viewBox="0 0 24 24" width="16" height="16">
+                  <path d="M9 6l6 6-6 6" stroke="currentColor" fill="none" stroke-width="2"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Pagination -->
+      <nav *ngIf="!isLoading && totalPages > 1" class="pagination">
+        <button type="button" class="pagination-btn" [disabled]="currentPage === 1" (click)="onPageChange(currentPage - 1)">
+          <svg viewBox="0 0 24 24" width="20" height="20">
+            <path d="M15 18l-6-6 6-6" stroke="currentColor" fill="none" stroke-width="2"/>
+          </svg>
+          Previous
+        </button>
+        
+        <div class="pagination-numbers">
+          <button type="button" *ngIf="currentPage > 3" class="pagination-number" (click)="onPageChange(1)">1</button>
+          <span *ngIf="currentPage > 4" class="pagination-ellipsis">...</span>
+          
+          <button 
+            type="button" 
+            *ngFor="let page of getPageNumbers()" 
+            class="pagination-number" 
+            [class.active]="page === currentPage"
+            (click)="onPageChange(page)">
+            {{ page }}
+          </button>
+          
+          <span *ngIf="currentPage < totalPages - 3" class="pagination-ellipsis">...</span>
+          <button type="button" *ngIf="currentPage < totalPages - 2" class="pagination-number" (click)="onPageChange(totalPages)">{{ totalPages }}</button>
+        </div>
+        
+        <button type="button" class="pagination-btn" [disabled]="currentPage === totalPages" (click)="onPageChange(currentPage + 1)">
+          Next
+          <svg viewBox="0 0 24 24" width="20" height="20">
+            <path d="M9 18l6-6-6-6" stroke="currentColor" fill="none" stroke-width="2"/>
+          </svg>
+        </button>
+      </nav>
+    </main>
+  </div>
+</div>

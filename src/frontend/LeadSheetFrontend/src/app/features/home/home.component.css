@@ -396,6 +396,19 @@
   transition: color 0.3s ease;
 }
 
+.card-price {
+  color: var(--theme-primary-main);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  margin-top: 0.25rem;
+  transition: color 0.3s ease;
+}
+
+.content-card:hover .card-price {
+  color: var(--theme-primary-hover);
+}
+
 
 /* --- Genre Grid --- */
 .genre-grid-container {
@@ -626,4 +639,373 @@
     line-height: 1.5;
     letter-spacing: 0.015em;
   }
+}
+
+
+/* --- View Mode Toggle & Section Header --- */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.section-controls {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.view-toggle-btn {
+  padding: 0.5rem;
+  background-color: var(--theme-bg-secondary);
+  border: 1px solid var(--theme-border-primary);
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.view-toggle-btn svg {
+  width: 20px;
+  height: 20px;
+  color: var(--theme-text-secondary);
+}
+
+.view-toggle-btn:hover {
+  background-color: var(--theme-bg-tertiary);
+  border-color: var(--theme-primary);
+}
+
+.view-toggle-btn.active {
+  background-color: var(--theme-primary);
+  border-color: var(--theme-primary);
+}
+
+.view-toggle-btn.active svg {
+  color: white;
+}
+
+
+/* --- Grid View --- */
+.grid-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+@media (max-width: 768px) {
+  .grid-container {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .grid-container {
+    grid-template-columns: 1fr;
+  }
+}
+
+.grid-card {
+  background-color: var(--theme-bg-secondary);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid var(--theme-border-primary);
+}
+
+.grid-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.grid-card-image {
+  width: 100%;
+  height: 200px;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.grid-card-content {
+  padding: 1rem;
+}
+
+.grid-card-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--theme-text-primary);
+  margin-bottom: 0.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grid-card-composer {
+  font-size: 0.875rem;
+  color: var(--theme-text-secondary);
+  margin-bottom: 0.75rem;
+}
+
+.grid-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.grid-card-genre {
+  font-size: 0.75rem;
+  color: var(--theme-text-secondary);
+  background-color: var(--theme-bg-tertiary);
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+}
+
+.grid-card-price {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--theme-primary);
+}
+
+
+/* --- Pagination Controls --- */
+.pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 2rem;
+  padding: 1rem 0;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.pagination-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  background-color: var(--theme-bg-secondary);
+  border: 1px solid var(--theme-border-primary);
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-weight: 500;
+  color: var(--theme-text-primary);
+}
+
+.pagination-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  background-color: var(--theme-primary);
+  color: white;
+  border-color: var(--theme-primary);
+}
+
+.pagination-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.page-number {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--theme-text-primary);
+}
+
+.total-items {
+  font-size: 0.875rem;
+  color: var(--theme-text-secondary);
+}
+
+
+/* --- Horizontal Scroll View --- */
+.horizontal-scroll-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.horizontal-scroll-container {
+  display: flex;
+  gap: 1.5rem;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  padding: 1rem 0;
+  flex: 1;
+  scrollbar-width: thin;
+  scrollbar-color: var(--theme-border-primary) transparent;
+}
+
+.horizontal-scroll-container::-webkit-scrollbar {
+  height: 8px;
+}
+
+.horizontal-scroll-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.horizontal-scroll-container::-webkit-scrollbar-thumb {
+  background-color: var(--theme-border-primary);
+  border-radius: 4px;
+}
+
+.horizontal-card {
+  flex: 0 0 280px;
+  background-color: var(--theme-bg-secondary);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid var(--theme-border-primary);
+}
+
+.horizontal-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.horizontal-card-image {
+  width: 100%;
+  height: 180px;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.horizontal-card-details {
+  padding: 1rem;
+}
+
+.horizontal-card-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--theme-text-primary);
+  margin-bottom: 0.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.horizontal-card-subtitle {
+  font-size: 0.875rem;
+  color: var(--theme-text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+.horizontal-card-price {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--theme-primary);
+}
+
+
+/* --- Scroll Navigation Buttons --- */
+.scroll-nav-btn {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: var(--theme-bg-secondary);
+  border: 1px solid var(--theme-border-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.scroll-nav-btn svg {
+  width: 20px;
+  height: 20px;
+  color: var(--theme-text-primary);
+}
+
+.scroll-nav-btn:hover:not(:disabled) {
+  background-color: var(--theme-primary);
+  border-color: var(--theme-primary);
+}
+
+.scroll-nav-btn:hover:not(:disabled) svg {
+  color: white;
+}
+
+.scroll-nav-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+
+/* --- Loading State --- */
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  gap: 1rem;
+}
+
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 4px solid var(--theme-border-primary);
+  border-top-color: var(--theme-primary);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.loading-text {
+  font-size: 1rem;
+  color: var(--theme-text-secondary);
+}
+
+
+/* --- Empty State --- */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  gap: 1rem;
+}
+
+.empty-state svg {
+  width: 80px;
+  height: 80px;
+  color: var(--theme-text-secondary);
+  opacity: 0.5;
+}
+
+.empty-state-text {
+  font-size: 1.125rem;
+  color: var(--theme-text-secondary);
+  text-align: center;
 }
