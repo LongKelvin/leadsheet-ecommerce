@@ -1,10 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
+using OrderService.Application.Services;
 using OrderService.Domain.Repositories;
 using OrderService.Infrastructure.Data;
 using OrderService.Infrastructure.Repositories;
+using OrderService.Infrastructure.Services;
 
 namespace OrderService.Infrastructure;
 
@@ -45,6 +48,29 @@ public static class DependencyInjection
         // Register repositories
         services.AddScoped<IOrderRepository, EventStoreRepository>();
         services.AddScoped<IOrderReadModelRepository, OrderReadModelRepository>();
+
+        // Register HTTP clients for external services
+        var leadServiceUrl = GetConfigValue(configuration, configuration["Services:LeadService:BaseUrl"], "http://localhost:5085");
+        services.AddHttpClient<ILeadServiceClient, LeadServiceClient>(client =>
+        {
+            client.BaseAddress = new Uri(leadServiceUrl);
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+
+        var userServiceUrl = GetConfigValue(configuration, configuration["Services:UserService:BaseUrl"], "http://localhost:5134");
+        services.AddHttpClient<IUserServiceClient, UserServiceClient>(client =>
+        {
+            client.BaseAddress = new Uri(userServiceUrl);
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+
+        // Register event publisher
+        var exchangeName = GetConfigValue(configuration, configuration["RabbitMQ:Exchange"], "order.events");
+        services.AddSingleton<IEventPublisher>(sp =>
+        {
+            var logger = sp.GetRequiredService<ILogger<RabbitMQEventPublisher>>();
+            return new RabbitMQEventPublisher(logger, exchangeName);
+        });
 
         // Health checks
         services.AddHealthChecks()
