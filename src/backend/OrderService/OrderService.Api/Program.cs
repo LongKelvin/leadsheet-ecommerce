@@ -1,26 +1,25 @@
 using OrderService.Application;
 using OrderService.Infrastructure;
+
 using Serilog;
 
-// Configure configuration sources in the correct order
+using Shared.Infrastructure.Configurations;
+
+// Load environment variables FIRST (before WebApplicationBuilder creation)
+EnvLoader.LoadEnvFromSolutionRoot();
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Configuration loading order:
-// 1. appsettings.json (non-sensitive defaults)
-// 2. appsettings.{Environment}.json (environment-specific overrides)
-// 3. User Secrets (Development only - for local secrets)
-// 4. Environment Variables (all environments - highest priority)
 builder.Configuration
     .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
     .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true);
 
 if (builder.Environment.IsDevelopment())
 {
-    // User Secrets for local development
     builder.Configuration.AddUserSecrets<Program>();
 }
 
-// Environment variables always take precedence (supports Docker and cloud deployments)
 builder.Configuration.AddEnvironmentVariables();
 
 // Configure Serilog
@@ -31,16 +30,10 @@ Log.Logger = new LoggerConfiguration()
 
 builder.Host.UseSerilog();
 
-// Add services to the container
 builder.Services.AddControllers();
-
-// Add Application layer (MediatR, FluentValidation)
+builder.Services.AddOpenApi();
 builder.Services.AddApplication();
-
-// Add Infrastructure layer (DbContext, Repositories, HttpClients, RabbitMQ)
 builder.Services.AddInfrastructure(builder.Configuration);
-
-// Add Swagger/OpenAPI
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -51,7 +44,6 @@ builder.Services.AddSwaggerGen(options =>
         Description = "Order management service for LeadSheet E-commerce platform"
     });
 
-    // Enable XML comments for Swagger documentation
     var xmlFile = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
     var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
     if (File.Exists(xmlPath))
@@ -60,7 +52,6 @@ builder.Services.AddSwaggerGen(options =>
     }
 });
 
-// Add CORS (configure as needed)
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
@@ -71,39 +62,46 @@ builder.Services.AddCors(options =>
     });
 });
 
-var app = builder.Build();
+WebApplication app;
+try
+{
+    Log.Information("Building application...");
+    app = builder.Build();
+    Log.Information("Application built successfully");
+}
+catch (Exception ex)
+{
+    Log.Fatal(ex, "Failed to build application");
+    throw;
+}
 
-// Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
+    app.MapOpenApi();
     app.UseSwaggerUI(options =>
     {
         options.SwaggerEndpoint("/swagger/v1/swagger.json", "OrderService API v1");
-        options.RoutePrefix = string.Empty; // Serve Swagger UI at root
+        options.RoutePrefix = string.Empty;
     });
 }
 
 app.UseSerilogRequestLogging();
-
 app.UseHttpsRedirection();
-
 app.UseCors();
-
 app.UseAuthentication();
 app.UseAuthorization();
-
 app.MapControllers();
 
-// Health check endpoints
 app.MapHealthChecks("/health");
 app.MapHealthChecks("/health/ready");
 app.MapHealthChecks("/health/live");
 
 try
 {
-    Log.Information("Starting OrderService API");
+    Log.Information("Starting OrderService API...");
     app.Run();
+    Log.Information("OrderService API stopped gracefully");
 }
 catch (Exception ex)
 {

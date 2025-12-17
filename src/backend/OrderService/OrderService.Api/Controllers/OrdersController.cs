@@ -1,9 +1,10 @@
-using MediatR;
+﻿using MediatR;
+
 using Microsoft.AspNetCore.Mvc;
 
 using OrderService.Api.Models;
-using OrderService.Application.Commands.CreateOrder;
 using OrderService.Application.Commands.CompleteOrder;
+using OrderService.Application.Commands.CreateOrder;
 using OrderService.Application.Commands.FailOrder;
 using OrderService.Application.DTOs;
 using OrderService.Application.Queries.GetOrderById;

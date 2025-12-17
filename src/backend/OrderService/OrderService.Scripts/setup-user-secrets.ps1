@@ -11,7 +11,7 @@ Write-Host "OrderService - User Secrets Setup" -ForegroundColor Cyan
 Write-Host "================================" -ForegroundColor Cyan
 Write-Host ""
 
-$projectPath = "OrderService.Api/OrderService.Api.csproj"
+$projectPath = "..\OrderService.Api\OrderService.Api.csproj"
 
 if (-not (Test-Path $projectPath)) {
     Write-Host "ERROR: Project file not found at $projectPath" -ForegroundColor Red

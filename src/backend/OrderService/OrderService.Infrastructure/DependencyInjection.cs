@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
+using OrderService.Application.Repositories;
 using OrderService.Application.Services;
 using OrderService.Domain.Repositories;
 using OrderService.Infrastructure.Data;
@@ -47,7 +48,7 @@ public static class DependencyInjection
 
         // Register repositories
         services.AddScoped<IOrderRepository, EventStoreRepository>();
-        services.AddScoped<IOrderReadModelRepository, OrderReadModelRepository>();
+        services.AddScoped<Application.Repositories.IOrderReadModelRepository, OrderReadModelRepository>();
 
         // Register HTTP clients for external services
         var leadServiceUrl = GetConfigValue(configuration, configuration["Services:LeadService:BaseUrl"], "http://localhost:5085");
@@ -87,7 +88,7 @@ public static class DependencyInjection
     {
         var host = GetConfigValue(configuration, configuration["Database:Host"], "localhost");
         var port = GetConfigValue(configuration, configuration["Database:Port"], "5432");
-        var database = GetConfigValue(configuration, configuration["Database:Database"], "orderservice_db");
+        var database = GetConfigValue(configuration, configuration["Database:Database"], "leadsheet_orders");
         var username = GetConfigValue(configuration, configuration["Database:Username"], "postgres");
         var password = GetConfigValue(configuration, configuration["Database:Password"], "postgres");
 

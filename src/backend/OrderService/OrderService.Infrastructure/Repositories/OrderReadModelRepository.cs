@@ -2,14 +2,16 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using OrderService.Domain.Enums;
 using OrderService.Infrastructure.Data;
-using OrderService.Infrastructure.ReadModels;
+using InfraOrderReadModel = OrderService.Infrastructure.ReadModels.OrderReadModel;
+using AppOrderReadModel = OrderService.Application.Models.OrderReadModel;
 
 namespace OrderService.Infrastructure.Repositories;
 
 /// <summary>
 /// Repository implementation for OrderReadModel queries.
+/// Implements Application layer interface and converts between Infrastructure entities and Application DTOs.
 /// </summary>
-public sealed class OrderReadModelRepository : IOrderReadModelRepository
+public sealed class OrderReadModelRepository : Application.Repositories.IOrderReadModelRepository
 {
     private readonly OrderDbContext _context;
     private readonly ILogger<OrderReadModelRepository> _logger;
@@ -20,14 +22,16 @@ public sealed class OrderReadModelRepository : IOrderReadModelRepository
         _logger = logger;
     }
 
-    public async Task<OrderReadModel?> GetByIdAsync(Guid orderId, CancellationToken cancellationToken = default)
+    public async Task<AppOrderReadModel?> GetByIdAsync(Guid orderId, CancellationToken cancellationToken = default)
     {
-        return await _context.OrderReadModels
+        var entity = await _context.OrderReadModels
             .AsNoTracking()
             .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
+
+        return entity == null ? null : MapToDto(entity);
     }
 
-    public async Task<(List<OrderReadModel> Orders, int TotalCount)> GetByUserIdAsync(
+    public async Task<(IReadOnlyList<AppOrderReadModel> Orders, int TotalCount)> GetByUserIdAsync(
         Guid userId,
         int page,
         int pageSize,
@@ -39,62 +43,73 @@ public sealed class OrderReadModelRepository : IOrderReadModelRepository
 
         var totalCount = await query.CountAsync(cancellationToken);
 
-        var orders = await query
+        var entities = await query
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
-        return (orders, totalCount);
+        var dtos = entities.Select(MapToDto).ToList();
+        return (dtos, totalCount);
     }
 
-    public async Task<(List<OrderReadModel> Orders, int TotalCount)> GetByStatusAsync(
-        OrderStatus status,
+    public async Task<(IReadOnlyList<AppOrderReadModel> Orders, int TotalCount)> GetByStatusAsync(
+        string status,
         int page,
         int pageSize,
         CancellationToken cancellationToken = default)
     {
+        // Parse string status to enum
+        if (!Enum.TryParse<OrderStatus>(status, ignoreCase: true, out var orderStatus))
+        {
+            return (new List<AppOrderReadModel>(), 0);
+        }
+
         var query = _context.OrderReadModels
-            .Where(o => o.Status == status)
+            .Where(o => o.Status == orderStatus)
             .OrderByDescending(o => o.CreatedAt);
 
         var totalCount = await query.CountAsync(cancellationToken);
 
-        var orders = await query
+        var entities = await query
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
-        return (orders, totalCount);
+        var dtos = entities.Select(MapToDto).ToList();
+        return (dtos, totalCount);
     }
 
-    public async Task<List<OrderReadModel>> GetUnsentEmailOrdersAsync(
-        int maxOrders,
+    public async Task<IReadOnlyList<AppOrderReadModel>> GetUnsentEmailOrdersAsync(
+        int maxOrders = 100,
         CancellationToken cancellationToken = default)
     {
-        return await _context.OrderReadModels
+        var entities = await _context.OrderReadModels
             .Where(o => o.Status == OrderStatus.Completed && !o.EmailSent)
             .OrderBy(o => o.CompletedAt)
             .Take(maxOrders)
             .AsNoTracking()
             .ToListAsync(cancellationToken);
+
+        return entities.Select(MapToDto).ToList();
     }
 
-    public async Task SaveAsync(OrderReadModel readModel, CancellationToken cancellationToken = default)
+    public async Task SaveAsync(AppOrderReadModel readModel, CancellationToken cancellationToken = default)
     {
         var existing = await _context.OrderReadModels
             .FirstOrDefaultAsync(o => o.Id == readModel.Id, cancellationToken);
 
         if (existing == null)
         {
-            await _context.OrderReadModels.AddAsync(readModel, cancellationToken);
+            var entity = MapToEntity(readModel);
+            await _context.OrderReadModels.AddAsync(entity, cancellationToken);
             _logger.LogDebug("Inserting new read model for order {OrderId}", readModel.Id);
         }
         else
         {
             // Update existing read model
-            _context.Entry(existing).CurrentValues.SetValues(readModel);
+            UpdateEntity(existing, readModel);
             _logger.LogDebug("Updating read model for order {OrderId}", readModel.Id);
         }
 
@@ -125,5 +140,91 @@ public sealed class OrderReadModelRepository : IOrderReadModelRepository
             _logger.LogDebug("Incremented email attempts for order {OrderId} to {Attempts}",
                 orderId, order.EmailDeliveryAttempts);
         }
+    }
+
+    /// <summary>
+    /// Map Infrastructure entity to Application DTO.
+    /// </summary>
+    private static AppOrderReadModel MapToDto(InfraOrderReadModel entity)
+    {
+        return new AppOrderReadModel
+        {
+            Id = entity.Id,
+            UserId = entity.UserId,
+            LeadSheetId = entity.LeadSheetId,
+            Price = entity.Price,
+            Currency = entity.Currency,
+            Status = entity.Status.ToString(),
+            CreatedAt = entity.CreatedAt,
+            CompletedAt = entity.CompletedAt,
+            FailureReason = entity.FailureReason,
+            UserEmail = entity.UserEmail,
+            UserFullName = entity.UserFullName,
+            IsAnonymousUser = entity.IsAnonymousUser,
+            LeadSheetTitle = entity.LeadSheetTitle,
+            LeadSheetComposer = entity.LeadSheetComposer ?? string.Empty,
+            DeliveryFileId = entity.DeliveryFileId,
+            DeliveryFileUrl = entity.DeliveryFileUrl,
+            DeliveryFileExpiresAt = entity.DeliveryFileExpiresAt,
+            EmailSent = entity.EmailSent,
+            EmailSentAt = entity.EmailSentAt,
+            EmailDeliveryAttempts = entity.EmailDeliveryAttempts
+        };
+    }
+
+    /// <summary>
+    /// Map Application DTO to Infrastructure entity (for new inserts).
+    /// </summary>
+    private static InfraOrderReadModel MapToEntity(AppOrderReadModel dto)
+    {
+        return new InfraOrderReadModel
+        {
+            Id = dto.Id,
+            UserId = dto.UserId,
+            LeadSheetId = dto.LeadSheetId,
+            Price = dto.Price,
+            Currency = dto.Currency,
+            Status = Enum.Parse<OrderStatus>(dto.Status, ignoreCase: true),
+            CreatedAt = dto.CreatedAt,
+            CompletedAt = dto.CompletedAt,
+            FailureReason = dto.FailureReason,
+            UserEmail = dto.UserEmail,
+            UserFullName = dto.UserFullName,
+            IsAnonymousUser = dto.IsAnonymousUser,
+            LeadSheetTitle = dto.LeadSheetTitle,
+            LeadSheetComposer = dto.LeadSheetComposer,
+            DeliveryFileId = dto.DeliveryFileId,
+            DeliveryFileUrl = dto.DeliveryFileUrl,
+            DeliveryFileExpiresAt = dto.DeliveryFileExpiresAt,
+            EmailSent = dto.EmailSent,
+            EmailSentAt = dto.EmailSentAt,
+            EmailDeliveryAttempts = dto.EmailDeliveryAttempts
+        };
+    }
+
+    /// <summary>
+    /// Update existing entity from Application DTO.
+    /// </summary>
+    private static void UpdateEntity(InfraOrderReadModel entity, AppOrderReadModel dto)
+    {
+        entity.UserId = dto.UserId;
+        entity.LeadSheetId = dto.LeadSheetId;
+        entity.Price = dto.Price;
+        entity.Currency = dto.Currency;
+        entity.Status = Enum.Parse<OrderStatus>(dto.Status, ignoreCase: true);
+        entity.CreatedAt = dto.CreatedAt;
+        entity.CompletedAt = dto.CompletedAt;
+        entity.FailureReason = dto.FailureReason;
+        entity.UserEmail = dto.UserEmail;
+        entity.UserFullName = dto.UserFullName;
+        entity.IsAnonymousUser = dto.IsAnonymousUser;
+        entity.LeadSheetTitle = dto.LeadSheetTitle;
+        entity.LeadSheetComposer = dto.LeadSheetComposer;
+        entity.DeliveryFileId = dto.DeliveryFileId;
+        entity.DeliveryFileUrl = dto.DeliveryFileUrl;
+        entity.DeliveryFileExpiresAt = dto.DeliveryFileExpiresAt;
+        entity.EmailSent = dto.EmailSent;
+        entity.EmailSentAt = dto.EmailSentAt;
+        entity.EmailDeliveryAttempts = dto.EmailDeliveryAttempts;
     }
 }
