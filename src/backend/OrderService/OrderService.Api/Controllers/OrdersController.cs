@@ -1,8 +1,9 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+
 using OrderService.Api.Models;
-using OrderService.Application.Commands.CompleteOrder;
 using OrderService.Application.Commands.CreateOrder;
+using OrderService.Application.Commands.CompleteOrder;
 using OrderService.Application.Commands.FailOrder;
 using OrderService.Application.DTOs;
 using OrderService.Application.Queries.GetOrderById;
@@ -184,7 +185,7 @@ public class OrdersController : ControllerBase
                 DeliveryFileExpiresAt = request.DeliveryFileExpiresAt
             };
 
-            await _mediator.Send(command, cancellationToken);
+            _ = await _mediator.Send(command, cancellationToken);
 
             _logger.LogInformation("Order {OrderId} marked as completed", id);
 
@@ -230,7 +231,7 @@ public class OrdersController : ControllerBase
                 FailureReason = request.FailureReason
             };
 
-            await _mediator.Send(command, cancellationToken);
+            _ = await _mediator.Send(command, cancellationToken);
 
             _logger.LogWarning("Order {OrderId} marked as failed: {Reason}", id, request.FailureReason);
 
