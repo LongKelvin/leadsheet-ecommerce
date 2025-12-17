@@ -51,7 +51,7 @@
             [class.active]="i === currentIndex"
             (click)="selectImage(i)"
             [attr.aria-label]="'Go to image ' + (i + 1)">
-            <img [src]="image" [alt]="'Thumbnail ' + (i + 1)" [title]="'Page ' + (i + 1)" class="thumbnail-image" />
+            <img alt="thumbnail-image" [src]="image" [alt]="'Thumbnail ' + (i + 1)" [title]="'Page ' + (i + 1)" class="thumbnail-image" />
             <div class="thumbnail-label">{{ i + 1 }}</div>
           </div>
         }
