@@ -8,12 +8,13 @@ import { AuthApiClient, API_BASE_URL as AUTH_API_BASE_URL } from './api/auth-cli
 import { UserApiClient, API_BASE_URL as USER_API_BASE_URL } from './api/user-client';
 import { LeadSheetsApiClient, API_BASE_URL as LEADSHEET_API_BASE_URL } from './api/leadsheet-client';
 import { PublicLeadSheetsApiClient, API_BASE_URL as PUBLIC_LEADSHEET_API_BASE_URL } from './api/public-leadsheet-client';
-import { 
-  GenresApiClient, 
-  MusicalKeysApiClient, 
+import { OrdersApiClient, API_BASE_URL as ORDER_API_BASE_URL } from './api/order-client';
+import {
+  GenresApiClient,
+  MusicalKeysApiClient,
   MusiciansApiClient,
   CurrenciesApiClient,
-  API_BASE_URL as REFERENCE_DATA_API_BASE_URL 
+  API_BASE_URL as REFERENCE_DATA_API_BASE_URL
 } from './api/reference-data-client';
 
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
@@ -51,6 +52,10 @@ export const appConfig: ApplicationConfig = {
     // Public LeadSheets API client (no auth required)
     PublicLeadSheetsApiClient,
     { provide: PUBLIC_LEADSHEET_API_BASE_URL, useValue: environment.apiUrl },
+
+    // Orders API client
+    OrdersApiClient,
+    { provide: ORDER_API_BASE_URL, useValue: environment.apiUrl },
 
     // Reference Data API clients
     GenresApiClient,

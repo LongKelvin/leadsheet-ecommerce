@@ -27,6 +27,14 @@ export const routes: Routes = [
     path: 'leadsheets',
     canActivate: [authGuard],
     loadChildren: () => import('./features/leadsheet/leadsheet.module').then(m => m.LeadsheetModule)
+  },
+  {
+    path: 'cart',
+    loadComponent: () => import('./features/order/components/cart/cart.component').then(m => m.CartComponent)
+  },
+  {
+    path: 'orders/:id',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/order/components/order-detail/order-detail.component').then(m => m.OrderDetailComponent)
   }
-  // Add other routes (e.g., products, cart) as needed
 ];
