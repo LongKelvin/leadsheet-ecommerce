@@ -1,7 +1,10 @@
 using OrderService.Application;
 using OrderService.Infrastructure;
+using OrderService.Api.Configs;
 
 using Serilog;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 
 using Shared.Infrastructure.Configurations;
 
@@ -25,40 +28,53 @@ builder.Configuration.AddEnvironmentVariables();
 // Configure Serilog
 Log.Logger = new LoggerConfiguration()
     .ReadFrom.Configuration(builder.Configuration)
+    .MinimumLevel.Override("Microsoft.Hosting.Lifetime", Serilog.Events.LogEventLevel.Information)
     .Enrich.FromLogContext()
     .CreateLogger();
 
 builder.Host.UseSerilog();
 
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+builder.Services.AddHttpContextAccessor(); // Required for JWT token propagation
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+
+// Add OpenAPI documentation with NSwag
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(options =>
-{
-    options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
+builder.Services.AddOpenApiConfigure();
+
+// Add JWT Authentication
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
     {
-        Title = "OrderService API",
-        Version = "v1",
-        Description = "Order management service for LeadSheet E-commerce platform"
+        options.Authority = Environment.GetEnvironmentVariable("OIDC_AUTHORITY") ?? "http://localhost:5134";
+        options.RequireHttpsMetadata = false; // Only for development
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateAudience = false,
+            ValidateIssuer = true,
+            ValidIssuer = Environment.GetEnvironmentVariable("OIDC_AUTHORITY") ?? "http://localhost:5134",
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero
+        };
     });
 
-    var xmlFile = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
-    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
-    if (File.Exists(xmlPath))
-    {
-        options.IncludeXmlComments(xmlPath);
-    }
-});
+builder.Services.AddAuthorization();
 
+// Add CORS - Allow frontend and API Gateway
 builder.Services.AddCors(options =>
 {
-    options.AddDefaultPolicy(policy =>
+    options.AddPolicy("AllowAll", policy =>
     {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader();
+        policy.WithOrigins(
+                "http://localhost:4200",   // Frontend dev server
+                "https://localhost:4200",  // Frontend HTTPS
+                "http://localhost:5041",   // API Gateway
+                "https://localhost:5041"   // API Gateway HTTPS
+            )
+            .AllowAnyMethod()
+            .AllowAnyHeader()
+            .AllowCredentials();
     });
 });
 
@@ -77,20 +93,36 @@ catch (Exception ex)
 
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.MapOpenApi();
-    app.UseSwaggerUI(options =>
+    app.UseOpenApi();
+    app.UseSwaggerUi(settings =>
     {
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "OrderService API v1");
-        options.RoutePrefix = string.Empty;
+        settings.DocumentPath = "/swagger/{documentName}/swagger.json";
+        settings.EnableTryItOut = true;
+    });
+    
+    // Redirect root to Swagger for easier testing
+    app.MapGet("/", ctx =>
+    {
+        ctx.Response.Redirect("/swagger");
+        return Task.CompletedTask;
     });
 }
 
+// IMPORTANT: CORS must come BEFORE routing and authentication
+app.UseCors("AllowAll");
+
+app.UseRouting();
+
 app.UseSerilogRequestLogging();
-app.UseHttpsRedirection();
-app.UseCors();
+
+// Don't use HTTPS redirection when behind API Gateway
+// The gateway handles HTTPS termination
+// app.UseHttpsRedirection();
+
+// Add authentication and authorization
 app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapControllers();
 
 app.MapHealthChecks("/health");
