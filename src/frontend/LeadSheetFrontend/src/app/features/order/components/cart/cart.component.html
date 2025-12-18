@@ -1,0 +1,152 @@
+<div class="cart-container">
+  <div class="cart-header">
+    <h1>Shopping Cart</h1>
+  </div>
+
+  <div class="cart-content">
+    <div *ngIf="!cartItem" class="empty-cart">
+      <p>Your cart is empty</p>
+      <button class="btn btn-primary" (click)="continueShopping()">Browse Catalog</button>
+    </div>
+
+    <!-- Sign-in Prompt for Anonymous Users -->
+    <div *ngIf="cartItem && showSignInPrompt && !showCheckoutForm" class="signin-prompt">
+      <h2>Ready to Checkout?</h2>
+      <p>Sign in to your account for faster checkout and order history tracking.</p>
+      <div class="prompt-actions">
+        <button class="btn btn-primary" (click)="goToSignIn()">
+          Sign In / Register
+        </button>
+        <button class="btn btn-secondary" (click)="continueAsGuest()">
+          Continue as Guest
+        </button>
+        <button class="btn btn-link" (click)="cancelCheckout()">
+          Back to Cart
+        </button>
+      </div>
+    </div>
+
+    <!-- Checkout Form -->
+    <div *ngIf="cartItem && showCheckoutForm" class="checkout-form-container">
+      <h2>Checkout Information</h2>
+
+      <div class="user-note" *ngIf="isAuthenticated">
+        <p><strong>Note:</strong> Your order will be delivered to the email address below. You can change it if needed.</p>
+      </div>
+      <div class="user-note" *ngIf="!isAuthenticated">
+        <p><strong>Guest Checkout:</strong> Please provide your contact information for order delivery.</p>
+      </div>
+
+      <form [formGroup]="checkoutForm" (ngSubmit)="checkout()">
+        <div class="form-group">
+          <label for="fullName">Full Name <span class="required">*</span></label>
+          <input
+            type="text"
+            id="fullName"
+            formControlName="fullName"
+            class="form-control"
+            placeholder="Enter your full name"
+            [class.error]="checkoutForm.get('fullName')?.invalid && checkoutForm.get('fullName')?.touched"
+          />
+          <div class="error-message" *ngIf="checkoutForm.get('fullName')?.invalid && checkoutForm.get('fullName')?.touched">
+            <span *ngIf="checkoutForm.get('fullName')?.errors?.['required']">Full name is required</span>
+            <span *ngIf="checkoutForm.get('fullName')?.errors?.['minlength']">Full name must be at least 2 characters</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email Address <span class="required">*</span></label>
+          <input
+            type="email"
+            id="email"
+            formControlName="email"
+            class="form-control"
+            placeholder="your.email@example.com"
+            [class.error]="checkoutForm.get('email')?.invalid && checkoutForm.get('email')?.touched"
+          />
+          <div class="error-message" *ngIf="checkoutForm.get('email')?.invalid && checkoutForm.get('email')?.touched">
+            <span *ngIf="checkoutForm.get('email')?.errors?.['required']">Email is required</span>
+            <span *ngIf="checkoutForm.get('email')?.errors?.['email']">Please enter a valid email address</span>
+          </div>
+          <small class="form-help">The PDF will be delivered to this email address</small>
+        </div>
+
+        <div *ngIf="errorMessage" class="error-message-box">
+          {{ errorMessage }}
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" (click)="cancelCheckout()" [disabled]="isSubmitting">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="isSubmitting || checkoutForm.invalid">
+            {{ isSubmitting ? 'Processing...' : 'Place Order' }}
+          </button>
+        </div>
+      </form>
+
+      <!-- Order Summary -->
+      <div class="order-summary-box">
+        <h3>Order Summary</h3>
+        <div class="summary-item">
+          <img [src]="cartItem.thumbnailUrl || 'assets/images/default-leadsheet.png'" [alt]="cartItem.title" />
+          <div class="item-info">
+            <h4>{{ cartItem.title }}</h4>
+            <p>by {{ cartItem.composer }}</p>
+          </div>
+          <div class="item-price">
+            {{ formatPrice(cartItem.price, cartItem.currency) }}
+          </div>
+        </div>
+        <div class="summary-total">
+          <span>Total:</span>
+          <span class="total-price">{{ formatPrice(getTotalPrice(), cartItem.currency) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cart View (Default) -->
+    <div *ngIf="cartItem && !showCheckoutForm && !showSignInPrompt" class="cart-items">
+      <div class="cart-item">
+        <div class="item-thumbnail">
+          <img [src]="cartItem.thumbnailUrl || 'assets/images/default-leadsheet.png'"
+               [alt]="cartItem.title"
+               [title]="cartItem.title" />
+        </div>
+        <div class="item-details">
+          <h3>{{ cartItem.title }}</h3>
+          <p class="composer">by {{ cartItem.composer }}</p>
+          <p class="license-type">License: {{ cartItem.licenseType }}</p>
+        </div>
+        <div class="item-price">
+          <p class="price">{{ formatPrice(cartItem.price, cartItem.currency) }}</p>
+          <button class="btn btn-link" (click)="removeFromCart()">Remove</button>
+        </div>
+      </div>
+
+      <div class="cart-summary">
+        <div class="summary-row">
+          <span class="label">Subtotal:</span>
+          <span class="value">{{ formatPrice(getTotalPrice(), cartItem.currency) }}</span>
+        </div>
+        <div class="summary-row total">
+          <span class="label">Total:</span>
+          <span class="value">{{ formatPrice(getTotalPrice(), cartItem.currency) }}</span>
+        </div>
+
+        <div *ngIf="errorMessage" class="error-message">
+          {{ errorMessage }}
+        </div>
+
+        <div class="action-buttons">
+          <button class="btn btn-secondary" (click)="continueShopping()">
+            Continue Shopping
+          </button>
+          <button class="btn btn-primary" (click)="initiateCheckout()">
+            Proceed to Checkout
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
