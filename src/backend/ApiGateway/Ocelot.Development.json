@@ -248,7 +248,7 @@
       }
     },
     {
-      "DownstreamPathTemplate": "/api/orders/{everything}",
+      "DownstreamPathTemplate": "/api/Orders/{everything}",
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -256,11 +256,16 @@
           "Port": "${ORDER_SERVICE_PORT}"
         }
       ],
-      "UpstreamPathTemplate": "/api/orders/{everything}",
+      "UpstreamPathTemplate": "/api/Orders/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
       "AddHeadersToRequest": {
         "X-Forwarded-Host": "Claims[host]",
         "X-Forwarded-Proto": "Claims[scheme]"
+      },
+      "AddHeadersToDownstream": {
+        "Authorization": "Claims[Authorization]",
+        "X-User-Id": "Claims[sub]",
+        "X-User-Email": "Claims[email]"
       },
       "RateLimitOptions": {
         "ClientWhitelist": [],

@@ -3,7 +3,9 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, map } from 'rxjs';
 import { LeadsheetService } from '../../core/services/leadsheet.service';
+import { OrderService } from '../../core/services/order.service';
 import { LeadSheetDto } from '../../core/models/leadsheet.models';
+import { CartItem } from '../../core/models/order.models';
 import { PreviewViewerComponent } from '../../shared/components/preview-viewer/preview-viewer.component';
 
 @Component({
@@ -20,7 +22,8 @@ export class LeadsheetProductDetailComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private leadsheetService: LeadsheetService
+    private leadsheetService: LeadsheetService,
+    private orderService: OrderService
   ) {}
 
   ngOnInit(): void {
@@ -69,8 +72,17 @@ export class LeadsheetProductDetailComponent implements OnInit {
   }
 
   addToCart(leadsheet: LeadSheetDto): void {
-    // TODO: Implement cart functionality
-    console.log('Add to cart:', leadsheet);
-    alert(`Adding "${leadsheet.title}" to cart - functionality coming soon!`);
+    const cartItem: CartItem = {
+      leadsheetId: leadsheet.id,
+      title: leadsheet.title,
+      composer: leadsheet.composerName || leadsheet.composer || 'Unknown',
+      price: leadsheet.price,
+      currency: leadsheet.currency,
+      licenseType: leadsheet.licenseType,
+      thumbnailUrl: leadsheet.thumbnailUrl
+    };
+
+    this.orderService.addToCart(cartItem);
+    this.router.navigate(['/cart']);
   }
 }
