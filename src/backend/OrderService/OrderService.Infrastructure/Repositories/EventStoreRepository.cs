@@ -75,11 +75,18 @@ public sealed class EventStoreRepository : IOrderRepository
         var expectedVersion = order.Version - uncommittedEvents.Count;
 
         // Verify no concurrent modifications (optimistic concurrency check)
-        var currentVersion = await _context.OrderEvents
+        // For new aggregates, expectedVersion will be -1 (0 - 1 = -1)
+        // We need to check if any events exist to distinguish between:
+        // - New aggregate (no events exist, should return null)
+        // - Existing aggregate (events exist, return max version)
+        var existingEventVersion = await _context.OrderEvents
             .Where(e => e.AggregateId == order.Id)
             .OrderByDescending(e => e.Version)
-            .Select(e => e.Version)
+            .Select(e => (int?)e.Version)  // Cast to nullable int
             .FirstOrDefaultAsync(cancellationToken);
+
+        // Convert null to -1 for new aggregates (no events exist yet)
+        var currentVersion = existingEventVersion ?? -1;
 
         if (currentVersion != expectedVersion)
         {

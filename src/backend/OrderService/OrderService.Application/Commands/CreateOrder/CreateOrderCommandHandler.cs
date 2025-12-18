@@ -1,5 +1,10 @@
 using MediatR;
+
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+
+using OrderService.Application.Commands.CompleteOrder;
+using OrderService.Application.Commands.FailOrder;
 using OrderService.Application.IntegrationEvents;
 using OrderService.Application.Models;
 using OrderService.Application.Repositories;
@@ -20,6 +25,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
     private readonly ILeadServiceClient _leadServiceClient;
     private readonly IUserServiceClient _userServiceClient;
     private readonly IEventPublisher _eventPublisher;
+    private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly ILogger<CreateOrderCommandHandler> _logger;
 
     public CreateOrderCommandHandler(
@@ -28,6 +34,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
         ILeadServiceClient leadServiceClient,
         IUserServiceClient userServiceClient,
         IEventPublisher eventPublisher,
+        IServiceScopeFactory serviceScopeFactory,
         ILogger<CreateOrderCommandHandler> logger)
     {
         _orderRepository = orderRepository;
@@ -35,6 +42,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
         _leadServiceClient = leadServiceClient;
         _userServiceClient = userServiceClient;
         _eventPublisher = eventPublisher;
+        _serviceScopeFactory = serviceScopeFactory;
         _logger = logger;
     }
 
@@ -76,7 +84,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
 
         // Generate new order ID
         var orderId = Guid.NewGuid();
-        
+
         // Create order aggregate with denormalized data
         var order = Order.Create(
             orderId: orderId,
@@ -128,6 +136,74 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
 
         _logger.LogInformation("Order {OrderId} created successfully", order.Id);
 
-        return order.Id;
+        // Capture values needed for background task
+        var createdOrderId = order.Id;
+        var orderPrice = order.Price;
+
+        // MOCK PAYMENT PROCESSING - Background Task (for MVP testing only)
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                _logger.LogInformation("[MOCK PAYMENT] Starting payment processing for order {OrderId}", createdOrderId);
+
+                // Simulate payment processing delay (2 seconds)
+                await Task.Delay(2000);
+
+                _logger.LogInformation("[MOCK PAYMENT] Processing completed, updating order {OrderId}", createdOrderId);
+
+                // Create a new DI scope for background task using IServiceScopeFactory
+                using (var scope = _serviceScopeFactory.CreateScope())
+                {
+                    var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+
+                    // Simple mock logic: orders <= $50 succeed, > $50 fail
+                    if (orderPrice <= 50)
+                    {
+                        _logger.LogInformation("[MOCK PAYMENT] Payment successful for order {OrderId}", createdOrderId);
+                        await mediator.Send(new CompleteOrderCommand
+                        {
+                            OrderId = createdOrderId,
+                            DeliveryFileId = Guid.Empty,
+                            DeliveryFileUrl = string.Empty,
+                            DeliveryFileExpiresAt = DateTime.UtcNow.AddDays(30)
+                        });
+                        _logger.LogInformation("[MOCK PAYMENT] Order {OrderId} marked as completed", createdOrderId);
+                    }
+                    else
+                    {
+                        _logger.LogWarning("[MOCK PAYMENT] Payment failed for order {OrderId} (price > $50)", createdOrderId);
+                        await mediator.Send(new FailOrderCommand
+                        {
+                            OrderId = createdOrderId,
+                            FailureReason = "Mock payment failed: Amount exceeds $50"
+                        });
+                        _logger.LogWarning("[MOCK PAYMENT] Order {OrderId} marked as failed", createdOrderId);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "[MOCK PAYMENT] Error processing payment for order {OrderId}", createdOrderId);
+                try
+                {
+                    using (var scope = _serviceScopeFactory.CreateScope())
+                    {
+                        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+                        await mediator.Send(new FailOrderCommand
+                        {
+                            OrderId = createdOrderId,
+                            FailureReason = $"Payment processing error: {ex.Message}"
+                        });
+                    }
+                }
+                catch (Exception failEx)
+                {
+                    _logger.LogError(failEx, "Failed to mark order {OrderId} as failed", createdOrderId);
+                }
+            }
+        });
+
+        return createdOrderId;
     }
 }

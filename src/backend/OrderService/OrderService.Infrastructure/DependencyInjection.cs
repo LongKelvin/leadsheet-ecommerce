@@ -73,6 +73,23 @@ public static class DependencyInjection
             return new RabbitMQEventPublisher(logger, exchangeName);
         });
 
+        // Register mock payment service for testing
+        // TODO: Replace with real payment service integration (Stripe, PayPal, etc.)
+        var paymentMode = GetConfigValue(configuration, configuration["Payment:Mode"], "mock");
+        switch (paymentMode.ToLowerInvariant())
+        {
+            case "always-success":
+                services.AddScoped<IPaymentService, AlwaysSuccessPaymentService>();
+                break;
+            case "always-fail":
+                services.AddScoped<IPaymentService, AlwaysFailPaymentService>();
+                break;
+            case "mock":
+            default:
+                services.AddScoped<IPaymentService, MockPaymentService>();
+                break;
+        }
+
         // Health checks
         services.AddHealthChecks()
             .AddNpgSql(connectionString, name: "database");
