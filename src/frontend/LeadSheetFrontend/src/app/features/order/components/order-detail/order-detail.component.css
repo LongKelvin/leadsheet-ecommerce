@@ -108,7 +108,7 @@
   font-weight: 600;
   color: var(--theme-text-primary);
   margin: 0;
-  word-break: break-all;
+  overflow-wrap: break-word;
 }
 
 /* Status Badge */
@@ -173,7 +173,7 @@
 .meta-item .value {
   color: var(--theme-text-primary);
   font-size: 0.9rem;
-  word-break: break-all;
+  overflow-wrap: break-word;
 }
 
 /* Polling Message */

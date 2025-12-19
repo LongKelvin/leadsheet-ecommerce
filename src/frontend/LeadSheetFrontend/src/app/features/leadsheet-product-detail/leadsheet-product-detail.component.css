@@ -53,7 +53,7 @@
 
 .btn-back:focus {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(var(--theme-accent-primary-rgb), 0.2);
+  box-shadow: 0 0 0 3px rgba(var(--theme-accent-primary-rgb), var(--theme-focus-ring-opacity));
 }
 
 /* Content Grid */
@@ -258,7 +258,7 @@
 }
 
 .audio-player:focus {
-  box-shadow: 0 0 0 3px rgba(var(--theme-accent-primary-rgb), 0.3);
+  box-shadow: 0 0 0 3px rgba(var(--theme-accent-primary-rgb), var(--theme-focus-ring-opacity));
 }
 
 /* CTA Section */
@@ -367,7 +367,7 @@
 
 .btn-cta:focus {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(var(--theme-accent-primary-rgb), 0.3);
+  box-shadow: 0 0 0 3px rgba(var(--theme-accent-primary-rgb), var(--theme-focus-ring-opacity));
 }
 
 .btn-cta:disabled {
