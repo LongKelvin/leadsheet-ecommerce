@@ -45,6 +45,22 @@ services:
       - "6002:80"
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
+      # Database configuration
+      Database__Host: ${POSTGRES_HOST:-postgres}
+      Database__Port: ${POSTGRES_PORT:-5432}
+      Database__Database: ${POSTGRES_DB:-leadsheet_payments}
+      Database__Username: ${POSTGRES_USER:-postgres}
+      Database__Password: ${POSTGRES_PASSWORD}
+      # RabbitMQ configuration
+      RabbitMQ__Host: ${RABBITMQ_HOST:-rabbitmq}
+      RabbitMQ__Port: ${RABBITMQ_PORT:-5672}
+      RabbitMQ__Username: ${RABBITMQ_USER:-guest}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+      # Stripe configuration
+      Stripe__ApiKey: ${STRIPE_SECRET_KEY}
+      Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET}
+      # Authentication
+      Authentication__Authority: ${AUTHENTICATION_AUTHORITY:-https://localhost:5001}
     depends_on:
       - rabbitmq
       - postgres
