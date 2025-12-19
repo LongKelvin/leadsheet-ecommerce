@@ -32,6 +32,9 @@
   /* NEW: RGB versions for RGBA shadows/focus rings */
   --theme-accent-primary-rgb: 117, 100, 251; /* RGB for #7564fb */
 
+  /* NEW: Focus ring opacity for consistent focus states */
+  --theme-focus-ring-opacity: 0.3;
+
   /* NEW: Shadow Variables - Adjusted for better distinctness */
   --theme-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.15); /* Subtle shadow for smaller elements */
   --theme-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.25), 0 2px 4px -2px rgba(0, 0, 0, 0.1); /* Standard button shadow */
@@ -98,6 +101,9 @@ html[data-theme="light"] {
 
   /* NEW: RGB versions for RGBA shadows/focus rings in light mode */
   --theme-accent-primary-rgb: 90, 75, 218; /* RGB for #5a4bda */
+
+  /* NEW: Focus ring opacity for consistent focus states */
+  --theme-focus-ring-opacity: 0.3;
 
   /* NEW: Light mode shadow adjustments (lighter, less opaque) */
   --theme-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);

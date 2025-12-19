@@ -126,7 +126,7 @@
 .form-control:focus {
   outline: none;
   border-color: var(--theme-accent-primary);
-  box-shadow: 0 0 0 3px rgba(var(--theme-accent-primary-rgb), 0.1);
+  box-shadow: 0 0 0 3px rgba(var(--theme-accent-primary-rgb), var(--theme-focus-ring-opacity));
 }
 
 .form-control.error {
@@ -134,7 +134,7 @@
 }
 
 .form-control.error:focus {
-  box-shadow: 0 0 0 3px rgba(var(--theme-accent-danger-rgb), 0.1);
+  box-shadow: 0 0 0 3px rgba(var(--theme-accent-danger-rgb), var(--theme-focus-ring-opacity));
 }
 
 .error-message {
@@ -348,7 +348,7 @@
 
 .btn:focus {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(var(--theme-accent-primary-rgb), 0.3);
+  box-shadow: 0 0 0 3px rgba(var(--theme-accent-primary-rgb), var(--theme-focus-ring-opacity));
 }
 
 .btn:disabled {
