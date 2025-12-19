@@ -1,0 +1,197 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using PaymentService.Application.Interfaces;
+using PaymentService.Domain.Enums;
+using Stripe;
+
+namespace PaymentService.Infrastructure.Providers.Stripe;
+
+/// <summary>
+/// Stripe payment provider implementation.
+/// Implements IPaymentProvider to abstract Stripe SDK from domain logic.
+/// </summary>
+public sealed class StripePaymentProvider : IPaymentProvider
+{
+    private readonly ILogger<StripePaymentProvider> _logger;
+    private readonly PaymentIntentService _paymentIntentService;
+    private readonly string _webhookSecret;
+
+    public PaymentProvider ProviderType => PaymentProvider.Stripe;
+
+    public StripePaymentProvider(
+        IConfiguration configuration,
+        ILogger<StripePaymentProvider> logger)
+    {
+        _logger = logger;
+
+        // Set Stripe API key from configuration
+        var apiKey = configuration["STRIPE_SECRET_KEY"] 
+                     ?? throw new InvalidOperationException("Stripe API key not configured.");
+
+        StripeConfiguration.ApiKey = apiKey;
+
+        // Initialize Stripe services
+        _paymentIntentService = new PaymentIntentService();
+
+        // Get webhook secret for signature verification
+        _webhookSecret = configuration["STRIPE_WEBHOOK_SECRET"] 
+                         ?? throw new InvalidOperationException("Stripe webhook secret not configured.");
+
+        _logger.LogInformation("Stripe payment provider initialized.");
+    }
+
+    public async Task<PaymentProviderResult> CreatePaymentAsync(
+        Guid orderId,
+        Guid userId,
+        long amountInCents,
+        string currency,
+        Dictionary<string, string>? metadata = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _logger.LogInformation(
+                "Creating Stripe PaymentIntent for order {OrderId}, amount {Amount} {Currency}",
+                orderId, amountInCents / 100m, currency);
+
+            var options = new PaymentIntentCreateOptions
+            {
+                Amount = amountInCents,
+                Currency = currency.ToLowerInvariant(),
+                AutomaticPaymentMethods = new PaymentIntentAutomaticPaymentMethodsOptions
+                {
+                    Enabled = true
+                },
+                Metadata = new Dictionary<string, string>
+                {
+                    { "order_id", orderId.ToString() },
+                    { "user_id", userId.ToString() }
+                }
+            };
+
+            // Add custom metadata
+            if (metadata is not null)
+            {
+                foreach (var kvp in metadata)
+                {
+                    options.Metadata.TryAdd(kvp.Key, kvp.Value);
+                }
+            }
+
+            var paymentIntent = await _paymentIntentService.CreateAsync(options, cancellationToken: cancellationToken);
+
+            _logger.LogInformation(
+                "Stripe PaymentIntent created: {PaymentIntentId}, status: {Status}",
+                paymentIntent.Id, paymentIntent.Status);
+
+            return new PaymentProviderResult
+            {
+                ProviderPaymentId = paymentIntent.Id,
+                ClientSecret = paymentIntent.ClientSecret,
+                Status = paymentIntent.Status,
+                Metadata = new Dictionary<string, string>
+                {
+                    { "payment_method_types", string.Join(",", paymentIntent.PaymentMethodTypes) }
+                }
+            };
+        }
+        catch (StripeException ex)
+        {
+            _logger.LogError(ex, "Stripe API error creating payment intent: {Error}", ex.Message);
+            throw new InvalidOperationException($"Payment provider error: {ex.Message}", ex);
+        }
+    }
+
+    public Task<PaymentWebhookEvent?> VerifyAndParseWebhookAsync(
+        string requestBody,
+        string signatureHeader,
+        string webhookSecret,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Verify webhook signature - CRITICAL for security
+            var stripeEvent = EventUtility.ConstructEvent(
+                requestBody,
+                signatureHeader,
+                webhookSecret);
+
+            _logger.LogInformation(
+                "Stripe webhook verified: event {EventId}, type {EventType}",
+                stripeEvent.Id, stripeEvent.Type);
+
+            // Parse based on event type
+            if (stripeEvent.Type == "payment_intent.succeeded")
+            {
+                var paymentIntent = (PaymentIntent)stripeEvent.Data.Object;
+
+                return Task.FromResult<PaymentWebhookEvent?>(new PaymentWebhookEvent
+                {
+                    EventId = stripeEvent.Id,
+                    EventType = stripeEvent.Type,
+                    ProviderPaymentId = paymentIntent.Id,
+                    Status = PaymentWebhookStatus.Succeeded,
+                    AmountInCents = paymentIntent.Amount,
+                    Currency = paymentIntent.Currency,
+                    Metadata = paymentIntent.Metadata?.ToDictionary(kvp => kvp.Key, kvp => kvp.Value)
+                });
+            }
+            else if (stripeEvent.Type == "payment_intent.payment_failed")
+            {
+                var paymentIntent = (PaymentIntent)stripeEvent.Data.Object;
+
+                return Task.FromResult<PaymentWebhookEvent?>(new PaymentWebhookEvent
+                {
+                    EventId = stripeEvent.Id,
+                    EventType = stripeEvent.Type,
+                    ProviderPaymentId = paymentIntent.Id,
+                    Status = PaymentWebhookStatus.Failed,
+                    AmountInCents = paymentIntent.Amount,
+                    Currency = paymentIntent.Currency,
+                    ErrorMessage = paymentIntent.LastPaymentError?.Message,
+                    ErrorCode = paymentIntent.LastPaymentError?.Code,
+                    Metadata = paymentIntent.Metadata?.ToDictionary(kvp => kvp.Key, kvp => kvp.Value)
+                });
+            }
+            else if (stripeEvent.Type == "payment_intent.processing")
+            {
+                var paymentIntent = (PaymentIntent)stripeEvent.Data.Object;
+
+                return Task.FromResult<PaymentWebhookEvent?>(new PaymentWebhookEvent
+                {
+                    EventId = stripeEvent.Id,
+                    EventType = stripeEvent.Type,
+                    ProviderPaymentId = paymentIntent.Id,
+                    Status = PaymentWebhookStatus.Processing,
+                    AmountInCents = paymentIntent.Amount,
+                    Currency = paymentIntent.Currency,
+                    Metadata = paymentIntent.Metadata?.ToDictionary(kvp => kvp.Key, kvp => kvp.Value)
+                });
+            }
+            else if (stripeEvent.Type == "payment_intent.canceled")
+            {
+                var paymentIntent = (PaymentIntent)stripeEvent.Data.Object;
+
+                return Task.FromResult<PaymentWebhookEvent?>(new PaymentWebhookEvent
+                {
+                    EventId = stripeEvent.Id,
+                    EventType = stripeEvent.Type,
+                    ProviderPaymentId = paymentIntent.Id,
+                    Status = PaymentWebhookStatus.Cancelled,
+                    AmountInCents = paymentIntent.Amount,
+                    Currency = paymentIntent.Currency,
+                    Metadata = paymentIntent.Metadata?.ToDictionary(kvp => kvp.Key, kvp => kvp.Value)
+                });
+            }
+
+            // Unhandled event type
+            _logger.LogWarning("Unhandled Stripe event type: {EventType}", stripeEvent.Type);
+            return Task.FromResult<PaymentWebhookEvent?>(null);
+        }
+        catch (StripeException ex)
+        {
+            _logger.LogError(ex, "Stripe webhook verification failed: {Error}", ex.Message);
+            return Task.FromResult<PaymentWebhookEvent?>(null);
+        }
+    }
+}
