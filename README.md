@@ -2,7 +2,7 @@
 
 A modern microservices-based e-commerce platform built with .NET 9, Angular, and Docker.
 
-## 🚀 Quick Start
+## QuickStart
 
 ### For Development (Recommended)
 ```powershell
@@ -24,72 +24,121 @@ A modern microservices-based e-commerce platform built with .NET 9, Angular, and
 .\devops\scripts\stop-services.ps1
 ```
 
-## 📚 Documentation
+## Documentation
 
 Complete documentation is available in the [`docs/`](./docs/) directory:
 
-- **[📖 Documentation Index](./docs/README.md)** - Complete documentation overview
-- **[🌍 Environment Guide](./docs/ENVIRONMENT_GUIDE.md)** - Development environment setup
-- **[🏛️ Architecture Overview](./docs/ARCHITECTURE_OVERVIEW.md)** - System architecture
-- **[🔧 Scripts](./docs/scripts/)** - Development and deployment scripts
+### Essential Reading
+- **[Documentation Index](./docs/INDEX.md)** - Complete documentation navigation
+- **[Environment Guide](./docs/ENVIRONMENT_GUIDE.md)** - Development environment setup (start here)
+- **[Architecture Overview](./docs/architecture/ArchitectureOverview.md)** - System architecture, decisions, and constraints
+- **[System Design Overview](./docs/architecture/SystemDesignOverview.md)** - Service interactions and execution flows
 
-## 🏗️ Architecture
+### Development And Operations
+- **[Development Guide](./docs/guide/lead_sheet_ecommerce_dev_guide.md)** - Development workflows and patterns
+- **[Deployment Guide](./docs/operations/Deployment-Guide.md)** - Deployment strategies and environments
+- **[Monitoring And Logging](./docs/operations/Monitoring-Logging.md)** - Observability and alerting
 
-### Microservices
-- **API Gateway** (Ocelot) - Request routing and load balancing
-- **User Service** - User management with OpenIddict authentication
-- **File Storage Service** - File upload/download with MinIO
-- **Lead Service** - Lead management and tracking
-- **Order Service** - Order processing and management
-- **Payment Service** - Payment processing
+### Integration And APIs
+- **[Cross-Service Communication](./docs/integration/Cross-Service-Communication.md)** - HTTP communication patterns
+- **[Event-Driven Architecture](./docs/integration/Event-Driven-Architecture.md)** - RabbitMQ messaging
+- **[API Endpoints](./docs/reference/API-Endpoints.md)** - Complete API reference
+
+## Architecture
+
+### Microservices (6 Services)
+
+| Service | Port (Dev/Docker) | Purpose |
+|---------|-------------------|----------|
+| **API Gateway** | 5041 / 8000 | Ocelot-based routing and auth forwarding |
+| **UserService** | 5134 / 5000 | OpenIddict OAuth2/OIDC, user identity, profiles |
+| **FileStorageService** | 5240 / 5240 | MinIO file operations, metadata management |
+| **LeadService** | 5094 / 5003 | Leadsheet catalog, pricing, metadata |
+| **PaymentService** | 5085 / 5002 | Stripe integration, payment processing |
+| **OrderService** | 5141 / 5001 | Order management, delivery coordination |
 
 ### Frontend
-- **Angular Application** - Modern SPA with TypeScript
+- **Angular Application** - Modern SPA with Material Design
 
 ### Infrastructure
-- **PostgreSQL** - Primary database
-- **Redis** - Caching and sessions
-- **RabbitMQ** - Message queue
-- **MinIO** - Object storage
+- **PostgreSQL 15** - 6 logical databases (one per service)
+- **Redis 7.2** - Distributed cache and session storage
+- **RabbitMQ 3** - Event-driven messaging (exchanges: filestorage.events, payment.events, etc.)
+- **MinIO** - S3-compatible object storage (buckets: leadsheet-files, leadsheet-user-files)
+- **Prometheus/Grafana** - Metrics and monitoring
+- **Jaeger** - Distributed tracing
+- **Loki** - Centralized logging
 
-## 🛠️ Technology Stack
+## TechnologyStack
 
-- **.NET 9** - Backend microservices
-- **Angular 18+** - Frontend SPA
-- **OpenIddict** - Authentication server
-- **Ocelot** - API Gateway
-- **Entity Framework Core** - Data access
-- **Docker & Docker Compose** - Containerization
-- **PostgreSQL** - Database
-- **Redis** - Cache
-- **RabbitMQ** - Messaging
-- **MinIO** - Object storage
+**Backend:**
+- **.NET 9** - Microservices with Clean Architecture + CQRS
+- **OpenIddict 7.0** - OAuth2/OIDC authentication server
+- **Ocelot** - API Gateway with route configuration
+- **Entity Framework Core 9** - Data access with code-first migrations
+- **MediatR** - CQRS command/query handling
+- **FluentValidation** - Request validation
+- **Serilog** - Structured logging
 
-## 🌍 Environment Support
+**Frontend:**
+- **Angular 18+** - TypeScript SPA with reactive patterns
+- **Angular Material** - UI component library
 
-The platform supports multiple development environments:
+**Infrastructure:**
+- **Docker & Docker Compose** - Containerization and orchestration
+- **PostgreSQL 15** - Relational database (6 logical databases)
+- **Redis 7.2** - Cache and session store
+- **RabbitMQ 3** - Message broker with management UI
+- **MinIO** - S3-compatible object storage
+- **Prometheus** - Metrics collection
+- **Grafana** - Monitoring dashboards
+- **Jaeger** - Distributed tracing
+- **Loki** - Log aggregation
 
-- **Local**: Traditional local development
-- **Hybrid**: Infrastructure in Docker + Services locally (recommended)
-- **Docker**: Full containerized deployment
+## EnvironmentSupport
 
-Environment detection is automatic via the `EnvLoader` utility.
+The platform supports multiple development environments with automatic detection:
 
-## 📋 Prerequisites
+- **Hybrid (Recommended)**: Infrastructure in Docker + Services running locally for debugging
+- **Docker**: Full containerized deployment for production-like testing
+- **Local**: Traditional local development (all components on host)
+
+Environment detection is automatic via:
+- `DOTNET_RUNNING_IN_CONTAINER` environment variable
+- `ASPNETCORE_ENVIRONMENT` setting
+- `IServiceUriProvider` for dynamic service URL resolution
+
+**Configuration Pattern**: Double-indirection (appsettings.json stores keys → .env provides values)
+
+## Prerequisites
 
 - .NET 9 SDK
 - Node.js 18+
 - Docker Desktop
 - PowerShell 7+ (for scripts)
 
-## 🤝 Contributing
+## Contributing
 
-1. Read the [Environment Guide](./docs/ENVIRONMENT_GUIDE.md)
-2. Set up your development environment
-3. Review the [Architecture Overview](./docs/ARCHITECTURE_OVERVIEW.md)
-4. Start with hybrid development for the best debugging experience
+### Getting Started
+1. Read the [Environment Guide](./docs/ENVIRONMENT_GUIDE.md) for setup
+2. Review [Architecture Overview](./docs/architecture/ArchitectureOverview.md) for system understanding
+3. Check [System Design Overview](./docs/architecture/SystemDesignOverview.md) for service interactions
+4. Start with hybrid development (infrastructure in Docker, services local) for best debugging experience
 
-## 📄 License
+### Development Workflow
+- Use Clean Architecture layering: Api → Application → Domain → Infrastructure
+- Follow CQRS pattern with MediatR for commands and queries
+- Write integration events for cross-service communication via RabbitMQ
+- Use double-indirection configuration pattern (appsettings.json → .env)
+- Maintain service boundaries (database-per-service pattern)
+
+### Code Standards
+- FluentValidation for request validation
+- Structured logging with Serilog
+- Health checks for all services (/health, /health/ready)
+- OpenAPI/Swagger documentation for APIs
+
+## License
 
 This project is licensed under the MIT License.
 
