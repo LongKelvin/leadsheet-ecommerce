@@ -119,57 +119,101 @@ public class WebhooksController : ControllerBase
                 return Ok(new { message = "Event already processed." });
             }
 
-            // Update payment status based on webhook event
-            switch (webhookEvent.Status)
+            // Begin explicit transaction to ensure atomicity between database commit and event publishing
+            await using var transaction = await _repository.BeginTransactionAsync();
+            try
             {
-                case PaymentWebhookStatus.Processing:
-                    payment.MarkAsProcessing();
-                    _logger.LogInformation(
-                        "Payment {PaymentId} marked as processing via webhook event {EventId}",
-                        payment.Id,
-                        webhookEvent.EventId);
-                    break;
+                // Update payment status based on webhook event
+                switch (webhookEvent.Status)
+                {
+                    case PaymentWebhookStatus.Processing:
+                        payment.MarkAsProcessing();
+                        _logger.LogInformation(
+                            "Payment {PaymentId} marked as processing via webhook event {EventId}",
+                            payment.Id,
+                            webhookEvent.EventId);
+                        break;
 
-                case PaymentWebhookStatus.Succeeded:
-                    payment.MarkAsSucceeded(webhookEvent.EventId);
-                    _logger.LogInformation(
-                        "Payment {PaymentId} succeeded via webhook event {EventId}",
-                        payment.Id,
-                        webhookEvent.EventId);
-                    break;
+                    case PaymentWebhookStatus.Succeeded:
+                        payment.MarkAsSucceeded(webhookEvent.EventId);
+                        _logger.LogInformation(
+                            "Payment {PaymentId} succeeded via webhook event {EventId}",
+                            payment.Id,
+                            webhookEvent.EventId);
+                        break;
 
-                case PaymentWebhookStatus.Failed:
-                    payment.MarkAsFailed(webhookEvent.EventId, webhookEvent.ErrorMessage ?? "Unknown error");
-                    _logger.LogWarning(
-                        "Payment {PaymentId} failed via webhook event {EventId}: {Reason}",
-                        payment.Id,
-                        webhookEvent.EventId,
-                        webhookEvent.ErrorMessage);
-                    break;
+                    case PaymentWebhookStatus.Failed:
+                        // FIX #2: Correct parameter order - reason first, then providerErrorCode, then providerEventId
+                        payment.MarkAsFailed(
+                            reason: webhookEvent.ErrorMessage ?? "Payment failed",
+                            providerErrorCode: webhookEvent.ErrorCode,
+                            providerEventId: webhookEvent.EventId);
+                        _logger.LogWarning(
+                            "Payment {PaymentId} failed via webhook event {EventId}: {Reason} (ErrorCode: {ErrorCode})",
+                            payment.Id,
+                            webhookEvent.EventId,
+                            webhookEvent.ErrorMessage,
+                            webhookEvent.ErrorCode);
+                        break;
 
-                case PaymentWebhookStatus.Cancelled:
-                    payment.MarkAsCancelled("Payment cancelled by customer");
-                    _logger.LogInformation(
-                        "Payment {PaymentId} cancelled via webhook event {EventId}",
-                        payment.Id,
-                        webhookEvent.EventId);
-                    break;
+                    case PaymentWebhookStatus.Cancelled:
+                        payment.MarkAsCancelled("Payment cancelled by customer");
+                        _logger.LogInformation(
+                            "Payment {PaymentId} cancelled via webhook event {EventId}",
+                            payment.Id,
+                            webhookEvent.EventId);
+                        break;
 
-                default:
-                    _logger.LogWarning(
-                        "Unknown payment status {Status} in webhook event {EventId}",
-                        webhookEvent.Status,
-                        webhookEvent.EventId);
-                    break;
+                    case PaymentWebhookStatus.Refunded:
+                        var refundId = webhookEvent.Metadata?.TryGetValue("refund_id", out var rid) == true ? rid : "unknown";
+                        var refundReason = webhookEvent.Metadata?.TryGetValue("reason", out var reason) == true ? reason : null;
+                        
+                        payment.MarkAsRefunded(
+                            providerRefundId: refundId,
+                            refundReason: refundReason,
+                            providerEventId: webhookEvent.EventId);
+                        
+                        _logger.LogInformation(
+                            "Payment {PaymentId} refunded via webhook event {EventId}, refund ID: {RefundId}",
+                            payment.Id,
+                            webhookEvent.EventId,
+                            refundId);
+                        break;
+
+                    default:
+                        _logger.LogWarning(
+                            "Unknown payment status {Status} in webhook event {EventId}",
+                            webhookEvent.Status,
+                            webhookEvent.EventId);
+                        break;
+                }
+
+                // Persist the updated payment
+                await _repository.UpdateAsync(payment);
+                
+                // FIX #1 & #3: SaveChangesAsync now dispatches domain events automatically
+                // Transaction ensures rollback if event publishing fails
+                await _repository.SaveChangesAsync();
+                
+                // Commit transaction after successful event publishing
+                await transaction.CommitAsync();
+                
+                _logger.LogInformation(
+                    "Transaction committed successfully for payment {PaymentId} and webhook event {EventId}",
+                    payment.Id,
+                    webhookEvent.EventId);
             }
-
-            // Persist the updated payment
-            await _repository.UpdateAsync(payment);
-            await _repository.SaveChangesAsync();
-
-            // Publish domain events as integration events
-            // Note: DomainEventPublisher will be triggered by the repository's SaveChangesAsync
-            // which should dispatch domain events collected in the Payment entity
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error processing webhook event {EventId} for payment {PaymentId}, rolling back transaction",
+                    webhookEvent.EventId,
+                    payment.Id);
+                
+                await transaction.RollbackAsync();
+                throw; // Re-throw to trigger 500 response and webhook retry
+            }
 
             _logger.LogInformation(
                 "Webhook event {EventId} processed successfully for payment {PaymentId}",
