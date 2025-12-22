@@ -8,6 +8,7 @@ using PaymentService.Infrastructure.Messaging.Publishers;
 using PaymentService.Infrastructure.Providers;
 using PaymentService.Infrastructure.Providers.Stripe;
 using PaymentService.Infrastructure.Repositories;
+using PaymentService.Infrastructure.Services;
 
 namespace PaymentService.Infrastructure;
 
@@ -29,6 +30,9 @@ public static class DependencyInjection
 
         // Payment providers
         services.AddPaymentProviders(configuration);
+
+        // Idempotency service with Redis
+        services.AddIdempotencyService(configuration);
 
         // Messaging
         services.AddMessaging(configuration);
@@ -95,6 +99,20 @@ public static class DependencyInjection
                 cfg.ConfigureEndpoints(context);
             });
         });
+    }
+
+    private static void AddIdempotencyService(this IServiceCollection services, IConfiguration configuration)
+    {
+        // Redis configuration for distributed caching
+        var redisConnection = configuration["REDIS_CONNECTION_STRING"] ?? "localhost:6379";
+
+        services.AddStackExchangeRedisCache(options =>
+        {
+            options.Configuration = redisConnection;
+            options.InstanceName = "PaymentService:";
+        });
+
+        services.AddScoped<IIdempotencyService, RedisIdempotencyService>();
     }
 
     private static string BuildConnectionString(IConfiguration configuration)

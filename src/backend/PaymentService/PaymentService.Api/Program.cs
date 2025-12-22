@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
+using PaymentService.Api.Middleware;
 using PaymentService.Application.Commands.CreatePayment;
 using PaymentService.Infrastructure;
 using PaymentService.Infrastructure.Data;
@@ -118,6 +119,9 @@ try
     app.UseSerilogRequestLogging();
 
     app.UseCors("AllowAll");
+
+    // Idempotency middleware - applies to all requests
+    app.UseMiddleware<IdempotencyMiddleware>();
 
     if (app.Environment.IsDevelopment())
     {
