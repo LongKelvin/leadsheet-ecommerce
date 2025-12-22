@@ -113,3 +113,71 @@ public sealed record PaymentResponse
     public DateTime? PaidAt { get; init; }
     public string? FailureReason { get; init; }
 }
+
+/// <summary>
+/// Request to refund a payment.
+/// </summary>
+public sealed record RefundPaymentRequest
+{
+    /// <summary>
+    /// Payment ID to refund.
+    /// </summary>
+    public required Guid PaymentId { get; init; }
+
+    /// <summary>
+    /// User requesting the refund.
+    /// </summary>
+    public required Guid UserId { get; init; }
+
+    /// <summary>
+    /// Optional reason for the refund.
+    /// </summary>
+    public string? Reason { get; init; }
+
+    /// <summary>
+    /// Optional idempotency key to prevent duplicate refunds.
+    /// </summary>
+    public string? IdempotencyKey { get; init; }
+}
+
+/// <summary>
+/// Response after initiating a refund.
+/// </summary>
+public sealed record RefundPaymentResponse
+{
+    /// <summary>
+    /// Payment ID that was refunded.
+    /// </summary>
+    public required Guid PaymentId { get; init; }
+
+    /// <summary>
+    /// Provider's refund ID (e.g., Stripe Refund ID).
+    /// </summary>
+    public required string ProviderRefundId { get; init; }
+
+    /// <summary>
+    /// Current payment status (should be Refunded).
+    /// </summary>
+    public required string Status { get; init; }
+
+    /// <summary>
+    /// Amount refunded in cents.
+    /// </summary>
+    public required long AmountInCents { get; init; }
+
+    /// <summary>
+    /// Currency code.
+    /// </summary>
+    public required string Currency { get; init; }
+
+    /// <summary>
+    /// Refund timestamp.
+    /// </summary>
+    public required DateTime RefundedAt { get; init; }
+
+    /// <summary>
+    /// Reason for refund.
+    /// </summary>
+    public string? Reason { get; init; }
+}
+

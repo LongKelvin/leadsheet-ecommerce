@@ -37,6 +37,7 @@ public interface IPaymentRepository
 
     /// <summary>
     /// Saves all changes to the database.
+    /// This triggers domain event dispatching as integration events.
     /// </summary>
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
@@ -44,4 +45,10 @@ public interface IPaymentRepository
     /// Gets payments by user ID for history/reporting.
     /// </summary>
     Task<List<Payment>> GetByUserIdAsync(Guid userId, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Begins an explicit database transaction for atomic operations.
+    /// Used in webhook processing to ensure consistency between database commit and event publishing.
+    /// </summary>
+    Task<ITransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);
 }

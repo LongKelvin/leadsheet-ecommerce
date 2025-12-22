@@ -46,6 +46,22 @@ public interface IPaymentProvider
         string signatureHeader,
         string webhookSecret,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Initiates a refund for a successful payment.
+    /// </summary>
+    /// <param name="providerPaymentId">Provider's payment ID to refund</param>
+    /// <param name="amountInCents">Amount to refund in cents (null for full refund)</param>
+    /// <param name="reason">Reason for refund</param>
+    /// <param name="idempotencyKey">Optional idempotency key to prevent duplicate refunds</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>Provider refund result</returns>
+    Task<PaymentRefundResult> RefundAsync(
+        string providerPaymentId,
+        long? amountInCents = null,
+        string? reason = null,
+        string? idempotencyKey = null,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -134,5 +150,37 @@ public enum PaymentWebhookStatus
     Succeeded,
     Failed,
     Cancelled,
+    Refunded,
     Unknown
+}
+
+/// <summary>
+/// Provider-agnostic result from refunding a payment.
+/// </summary>
+public sealed record PaymentRefundResult
+{
+    /// <summary>
+    /// Provider's refund ID (e.g., Stripe Refund ID).
+    /// </summary>
+    public required string ProviderRefundId { get; init; }
+
+    /// <summary>
+    /// Refund status from provider.
+    /// </summary>
+    public required string Status { get; init; }
+
+    /// <summary>
+    /// Amount refunded in cents.
+    /// </summary>
+    public required long AmountInCents { get; init; }
+
+    /// <summary>
+    /// Currency code.
+    /// </summary>
+    public required string Currency { get; init; }
+
+    /// <summary>
+    /// Additional provider-specific data.
+    /// </summary>
+    public Dictionary<string, string>? Metadata { get; init; }
 }
