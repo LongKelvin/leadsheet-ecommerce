@@ -49,16 +49,7 @@ public sealed class RefundPaymentCommandHandler : IRequestHandler<RefundPaymentC
             throw new UnauthorizedAccessException($"User {request.UserId} is not authorized to refund this payment.");
         }
 
-        // 3. Validate payment can be refunded
-        if (payment.Status != PaymentStatus.Succeeded)
-        {
-            _logger.LogWarning(
-                "Cannot refund payment {PaymentId} with status {Status}",
-                request.PaymentId, payment.Status);
-            throw new InvalidOperationException($"Cannot refund payment with status {payment.Status}. Only succeeded payments can be refunded.");
-        }
-
-        // 4. Check if already refunded (idempotency)
+        // 3. Check if already refunded (idempotency) - check BEFORE status validation
         if (payment.Status == PaymentStatus.Refunded)
         {
             _logger.LogInformation("Payment {PaymentId} already refunded", request.PaymentId);
@@ -72,6 +63,15 @@ public sealed class RefundPaymentCommandHandler : IRequestHandler<RefundPaymentC
                 RefundedAt = payment.RefundedAt!.Value,
                 Reason = payment.RefundReason
             };
+        }
+
+        // 4. Validate payment can be refunded (only succeeded payments)
+        if (payment.Status != PaymentStatus.Succeeded)
+        {
+            _logger.LogWarning(
+                "Cannot refund payment {PaymentId} with status {Status}",
+                request.PaymentId, payment.Status);
+            throw new InvalidOperationException($"Cannot refund payment with status {payment.Status}. Only succeeded payments can be refunded.");
         }
 
         // 5. Get payment provider
