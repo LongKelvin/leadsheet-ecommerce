@@ -111,6 +111,21 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.HasIndex(p => p.ProviderEventId)
             .HasDatabaseName("ix_payments_provider_event_id");
 
+        // Refund information
+        builder.Property(p => p.RefundedAt)
+            .HasColumnName("refunded_at");
+
+        builder.Property(p => p.RefundReason)
+            .HasColumnName("refund_reason")
+            .HasMaxLength(500);
+
+        builder.Property(p => p.ProviderRefundId)
+            .HasColumnName("provider_refund_id")
+            .HasMaxLength(255);
+
+        builder.HasIndex(p => p.ProviderRefundId)
+            .HasDatabaseName("ix_payments_provider_refund_id");
+
         // Metadata as JSON
         builder.Property(p => p.Metadata)
             .HasColumnName("metadata")

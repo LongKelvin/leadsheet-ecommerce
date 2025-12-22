@@ -77,6 +77,20 @@ namespace PaymentService.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("provider_payment_id");
 
+                    b.Property<string>("ProviderRefundId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("provider_refund_id");
+
+                    b.Property<string>("RefundReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("refund_reason");
+
+                    b.Property<DateTime?>("RefundedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("refunded_at");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -102,6 +116,9 @@ namespace PaymentService.Infrastructure.Data.Migrations
                     b.HasIndex("ProviderPaymentId")
                         .IsUnique()
                         .HasDatabaseName("ix_payments_provider_payment_id");
+
+                    b.HasIndex("ProviderRefundId")
+                        .HasDatabaseName("ix_payments_provider_refund_id");
 
                     b.HasIndex("Status")
                         .HasDatabaseName("ix_payments_status");
