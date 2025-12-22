@@ -60,4 +60,10 @@ public sealed class PaymentRepository : IPaymentRepository
             .Take(pageSize)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<ITransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
+    {
+        var efTransaction = await _context.BeginTransactionAsync(cancellationToken);
+        return new EfCoreTransactionAdapter(efTransaction);
+    }
 }

@@ -9,7 +9,7 @@ namespace PaymentService.Infrastructure.Messaging.Publishers;
 /// Domain event handler that publishes integration events to RabbitMQ.
 /// Converts domain events to integration events for cross-service communication.
 /// </summary>
-public sealed class DomainEventPublisher
+public sealed class DomainEventPublisher : IDomainEventPublisher
 {
     private readonly IPublishEndpoint _publishEndpoint;
     private readonly ILogger<DomainEventPublisher> _logger;
@@ -64,5 +64,30 @@ public sealed class DomainEventPublisher
         await _publishEndpoint.Publish(integrationEvent, cancellationToken);
 
         _logger.LogInformation("PaymentFailedIntegrationEvent published successfully.");
+    }
+
+    public async Task PublishPaymentRefundedAsync(PaymentRefundedEvent domainEvent, CancellationToken cancellationToken = default)
+    {
+        var integrationEvent = new PaymentRefundedIntegrationEvent
+        {
+            PaymentId = domainEvent.PaymentId,
+            OrderId = domainEvent.OrderId,
+            UserId = domainEvent.UserId,
+            Provider = domainEvent.Provider.ToString(),
+            AmountInCents = domainEvent.Amount.AmountInCents,
+            Currency = domainEvent.Amount.Currency,
+            RefundedAt = domainEvent.RefundedAt,
+            ProviderPaymentId = domainEvent.ProviderPaymentId,
+            ProviderRefundId = domainEvent.ProviderRefundId,
+            RefundReason = domainEvent.RefundReason
+        };
+
+        _logger.LogInformation(
+            "Publishing PaymentRefundedIntegrationEvent for payment {PaymentId}, order {OrderId}",
+            domainEvent.PaymentId, domainEvent.OrderId);
+
+        await _publishEndpoint.Publish(integrationEvent, cancellationToken);
+
+        _logger.LogInformation("PaymentRefundedIntegrationEvent published successfully.");
     }
 }

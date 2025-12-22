@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 using Shared.Infrastructure.Extensions;
 
@@ -35,7 +37,15 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<PaymentDbC
         optionsBuilder.EnableDetailedErrors();
         optionsBuilder.EnableSensitiveDataLogging();
 
-        return new PaymentDbContext(optionsBuilder.Options);
+        // Create minimal service provider for design-time context
+        // Note: DomainEventPublisher won't be available during migrations, but that's fine
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddLogging();
+        var serviceProvider = serviceCollection.BuildServiceProvider();
+        
+        var logger = serviceProvider.GetRequiredService<ILogger<PaymentDbContext>>();
+
+        return new PaymentDbContext(optionsBuilder.Options, serviceProvider, logger);
     }
 
     private static string BuildDesignTimeConnectionString()

@@ -14,6 +14,7 @@ public sealed class StripePaymentProvider : IPaymentProvider
 {
     private readonly ILogger<StripePaymentProvider> _logger;
     private readonly PaymentIntentService _paymentIntentService;
+    private readonly RefundService _refundService;
     private readonly string _webhookSecret;
 
     public PaymentProvider ProviderType => PaymentProvider.Stripe;
@@ -32,6 +33,7 @@ public sealed class StripePaymentProvider : IPaymentProvider
 
         // Initialize Stripe services
         _paymentIntentService = new PaymentIntentService();
+        _refundService = new RefundService();
 
         // Get webhook secret for signature verification
         _webhookSecret = configuration["STRIPE_WEBHOOK_SECRET"] 
@@ -183,6 +185,25 @@ public sealed class StripePaymentProvider : IPaymentProvider
                     Metadata = paymentIntent.Metadata?.ToDictionary(kvp => kvp.Key, kvp => kvp.Value)
                 });
             }
+            else if (stripeEvent.Type == "charge.refunded")
+            {
+                var charge = (Charge)stripeEvent.Data.Object;
+
+                return Task.FromResult<PaymentWebhookEvent?>(new PaymentWebhookEvent
+                {
+                    EventId = stripeEvent.Id,
+                    EventType = stripeEvent.Type,
+                    ProviderPaymentId = charge.PaymentIntentId ?? charge.Id,
+                    Status = PaymentWebhookStatus.Refunded,
+                    AmountInCents = charge.AmountRefunded,
+                    Currency = charge.Currency,
+                    Metadata = new Dictionary<string, string>
+                    {
+                        { "refund_id", charge.Refunds.FirstOrDefault()?.Id ?? "unknown" },
+                        { "reason", charge.Refunds.FirstOrDefault()?.Reason ?? "requested_by_customer" }
+                    }
+                });
+            }
 
             // Unhandled event type
             _logger.LogWarning("Unhandled Stripe event type: {EventType}", stripeEvent.Type);
@@ -192,6 +213,63 @@ public sealed class StripePaymentProvider : IPaymentProvider
         {
             _logger.LogError(ex, "Stripe webhook verification failed: {Error}", ex.Message);
             return Task.FromResult<PaymentWebhookEvent?>(null);
+        }
+    }
+
+    public async Task<PaymentRefundResult> RefundAsync(
+        string providerPaymentId,
+        long? amountInCents = null,
+        string? reason = null,
+        string? idempotencyKey = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _logger.LogInformation(
+                "Creating Stripe refund for PaymentIntent {PaymentIntentId}, amount {Amount}",
+                providerPaymentId, amountInCents.HasValue ? $"{amountInCents.Value / 100m:F2}" : "full");
+
+            var options = new RefundCreateOptions
+            {
+                PaymentIntent = providerPaymentId,
+                Reason = reason switch
+                {
+                    not null when reason.Contains("duplicate", StringComparison.OrdinalIgnoreCase) => "duplicate",
+                    not null when reason.Contains("fraudulent", StringComparison.OrdinalIgnoreCase) => "fraudulent",
+                    _ => "requested_by_customer"
+                }
+            };
+
+            // Set amount for partial refund (null = full refund)
+            if (amountInCents.HasValue)
+            {
+                options.Amount = amountInCents.Value;
+            }
+
+            // Set idempotency key if provided
+            var requestOptions = idempotencyKey is not null
+                ? new RequestOptions { IdempotencyKey = idempotencyKey }
+                : null;
+
+            var refund = await _refundService.CreateAsync(options, requestOptions, cancellationToken);
+
+            _logger.LogInformation(
+                "Stripe refund created: {RefundId}, status: {Status}, amount: {Amount}",
+                refund.Id, refund.Status, refund.Amount / 100m);
+
+            return new PaymentRefundResult
+            {
+                ProviderRefundId = refund.Id,
+                Status = refund.Status,
+                AmountInCents = refund.Amount,
+                Currency = refund.Currency,
+                Metadata = refund.Metadata?.ToDictionary(kvp => kvp.Key, kvp => kvp.Value)
+            };
+        }
+        catch (StripeException ex)
+        {
+            _logger.LogError(ex, "Stripe API error creating refund: {Error}", ex.Message);
+            throw new InvalidOperationException($"Payment provider error: {ex.Message}", ex);
         }
     }
 }

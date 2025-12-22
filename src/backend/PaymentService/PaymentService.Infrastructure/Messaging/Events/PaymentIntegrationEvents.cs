@@ -69,3 +69,46 @@ public sealed record PaymentFailedIntegrationEvent
     [JsonPropertyName("providerErrorCode")]
     public string? ProviderErrorCode { get; init; }
 }
+
+/// <summary>
+/// Integration event published when payment is refunded.
+/// Consumed by OrderService to process refund and update order status.
+/// </summary>
+public sealed record PaymentRefundedIntegrationEvent
+{
+    [JsonPropertyName("eventId")]
+    public Guid EventId { get; init; } = Guid.NewGuid();
+
+    [JsonPropertyName("occurredAt")]
+    public DateTime OccurredAt { get; init; } = DateTime.UtcNow;
+
+    [JsonPropertyName("paymentId")]
+    public required Guid PaymentId { get; init; }
+
+    [JsonPropertyName("orderId")]
+    public required Guid OrderId { get; init; }
+
+    [JsonPropertyName("userId")]
+    public required Guid UserId { get; init; }
+
+    [JsonPropertyName("provider")]
+    public required string Provider { get; init; }
+
+    [JsonPropertyName("amountInCents")]
+    public required long AmountInCents { get; init; }
+
+    [JsonPropertyName("currency")]
+    public required string Currency { get; init; }
+
+    [JsonPropertyName("refundedAt")]
+    public required DateTime RefundedAt { get; init; }
+
+    [JsonPropertyName("providerPaymentId")]
+    public required string ProviderPaymentId { get; init; }
+
+    [JsonPropertyName("providerRefundId")]
+    public required string ProviderRefundId { get; init; }
+
+    [JsonPropertyName("refundReason")]
+    public string? RefundReason { get; init; }
+}

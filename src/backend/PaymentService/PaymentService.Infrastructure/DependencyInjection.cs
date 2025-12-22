@@ -75,7 +75,7 @@ public static class DependencyInjection
 
     private static void AddMessaging(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddScoped<DomainEventPublisher>();
+        services.AddScoped<IDomainEventPublisher, DomainEventPublisher>();
 
         services.AddMassTransit(x =>
         {
