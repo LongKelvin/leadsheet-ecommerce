@@ -23,6 +23,9 @@ public sealed class Payment
     public DateTime CreatedAt { get; private set; }
     public DateTime? ProcessingAt { get; private set; }
     public DateTime? PaidAt { get; private set; }
+    public DateTime? RefundedAt { get; private set; }
+    public string? RefundReason { get; private set; }
+    public string? ProviderRefundId { get; private set; }
     public string? FailureReason { get; private set; }
     public string? ProviderErrorCode { get; private set; }
 
@@ -182,6 +185,46 @@ public sealed class Payment
 
         Status = PaymentStatus.Cancelled;
         FailureReason = reason;
+    }
+
+    /// <summary>
+    /// Marks payment as refunded.
+    /// ONLY called after Stripe refund webhook verification.
+    /// Can only refund successfully paid payments.
+    /// </summary>
+    public void MarkAsRefunded(string providerRefundId, string? refundReason = null, string? providerEventId = null)
+    {
+        if (string.IsNullOrWhiteSpace(providerRefundId))
+            throw new ArgumentException("Provider refund ID is required.", nameof(providerRefundId));
+
+        if (Status == PaymentStatus.Refunded)
+        {
+            // Idempotent - already refunded
+            return;
+        }
+
+        if (Status != PaymentStatus.Succeeded)
+            throw new InvalidOperationException($"Cannot refund payment with status {Status}. Only succeeded payments can be refunded.");
+
+        Status = PaymentStatus.Refunded;
+        RefundedAt = DateTime.UtcNow;
+        ProviderRefundId = providerRefundId;
+        RefundReason = refundReason;
+        ProviderEventId = providerEventId;
+
+        RaiseDomainEvent(new PaymentRefundedEvent
+        {
+            PaymentId = Id,
+            OrderId = OrderId,
+            UserId = UserId,
+            Provider = Provider,
+            Amount = Amount,
+            RefundedAt = RefundedAt.Value,
+            ProviderPaymentId = ProviderPaymentId,
+            ProviderRefundId = providerRefundId,
+            RefundReason = refundReason,
+            ProviderEventId = providerEventId
+        });
     }
 
     /// <summary>

@@ -29,5 +29,11 @@ public enum PaymentStatus
     /// <summary>
     /// Payment was cancelled by user or system.
     /// </summary>
-    Cancelled = 4
+    Cancelled = 4,
+
+    /// <summary>
+    /// Payment was successfully refunded to the customer.
+    /// Terminal state - no further transitions allowed.
+    /// </summary>
+    Refunded = 5
 }
