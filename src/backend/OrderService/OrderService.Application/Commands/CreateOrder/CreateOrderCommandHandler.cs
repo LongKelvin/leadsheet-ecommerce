@@ -204,13 +204,9 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
                     "Payment Service unavailable for Order {OrderId}",
                     order.Id);
                 
-                // Mark order as failed due to payment service error
-                order.Fail($"Payment Service unavailable: {ex.Message}");
-                await _orderRepository.SaveAsync(order, cancellationToken);
-                
-                // Update read model
-                readModel.Status = order.Status.ToString();
-                await _readModelRepository.SaveAsync(readModel, cancellationToken);
+                // Order already persisted in PendingPayment status
+                // Don't save again to avoid concurrency conflict
+                // Frontend will show payment error to user
                 
                 throw new InvalidOperationException(
                     $"Failed to create payment for Order {order.Id}: Payment Service unavailable", ex);

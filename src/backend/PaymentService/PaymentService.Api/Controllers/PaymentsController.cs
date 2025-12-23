@@ -28,6 +28,7 @@ public class PaymentsController : ControllerBase
     /// <param name="request">The payment creation request.</param>
     /// <returns>Payment creation response with client secret for frontend integration.</returns>
     [HttpPost]
+    [AllowAnonymous] // Allow service-to-service calls from OrderService
     [ProducesResponseType(typeof(CreatePaymentResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]

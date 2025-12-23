@@ -16,12 +16,16 @@ public sealed class PaymentServiceClient : IPaymentServiceClient
     private readonly HttpClient _httpClient;
     private readonly ILogger<PaymentServiceClient> _logger;
 
+    /// <summary>
+    /// Constructor for typed HttpClient registration.
+    /// HttpClient is injected directly by the typed client factory.
+    /// </summary>
     public PaymentServiceClient(
-        IHttpClientFactory httpClientFactory,
+        HttpClient httpClient,
         ILogger<PaymentServiceClient> logger)
     {
-        _httpClient = httpClientFactory.CreateClient(ServiceNames.PaymentService);
-        _logger = logger;
+        _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     public async Task<PaymentCreationResponse> CreatePaymentAsync(
