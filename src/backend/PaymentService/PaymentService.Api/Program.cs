@@ -1,12 +1,11 @@
 using Microsoft.EntityFrameworkCore;
-
+using MassTransit;
 using PaymentService.Api.Middleware;
+using PaymentService.Api.Configs;
 using PaymentService.Application.Commands.CreatePayment;
 using PaymentService.Infrastructure;
 using PaymentService.Infrastructure.Data;
-
 using Serilog;
-
 using Shared.Infrastructure.Configurations;
 
 // Load environment variables from .env.local (or .env.docker/.env)
@@ -68,17 +67,9 @@ try
         });
     });
 
-    // Add OpenAPI/Swagger
+    // Add OpenAPI/Swagger via NSwag
     builder.Services.AddEndpointsApiExplorer();
-    builder.Services.AddSwaggerGen(options =>
-    {
-        options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
-        {
-            Title = "PaymentService API",
-            Version = "v1",
-            Description = "Payment processing service with Stripe integration"
-        });
-    });
+    builder.Services.AddOpenApiConfigure();
 
     // Add Authentication (JWT Bearer)
     builder.Services.AddAuthentication("Bearer")
@@ -125,10 +116,14 @@ try
 
     if (app.Environment.IsDevelopment())
     {
-        app.UseSwagger();
-        app.UseSwaggerUI(c =>
+        app.UseOpenApi();
+        app.UseSwaggerUi();
+        
+        // Redirect root to Swagger for easier testing
+        app.MapGet("/", ctx =>
         {
-            c.SwaggerEndpoint("/swagger/v1/swagger.json", "PaymentService API v1");
+            ctx.Response.Redirect("/swagger");
+            return Task.CompletedTask;
         });
     }
 
