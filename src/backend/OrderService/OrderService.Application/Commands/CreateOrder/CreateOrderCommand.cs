@@ -1,4 +1,5 @@
 using MediatR;
+using OrderService.Application.DTOs;
 
 namespace OrderService.Application.Commands.CreateOrder;
 
@@ -6,7 +7,7 @@ namespace OrderService.Application.Commands.CreateOrder;
 /// Command to create a new order with denormalized data for email delivery.
 /// Integrates with LeadService for leadsheet details and UserService for user info.
 /// </summary>
-public sealed record CreateOrderCommand : IRequest<Guid>
+public sealed record CreateOrderCommand : IRequest<CreateOrderResponse>
 {
     public Guid? UserId { get; init; }
     public Guid LeadSheetId { get; init; }
