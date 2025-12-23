@@ -33,6 +33,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/order/components/cart/cart.component').then(m => m.CartComponent)
   },
   {
+    path: 'checkout/payment/:orderId',
+    loadComponent: () => import('./features/order/components/checkout-payment/checkout-payment.component').then(m => m.CheckoutPaymentComponent)
+  },
+  {
     path: 'orders/:id',
     canActivate: [authGuard],
     loadComponent: () => import('./features/order/components/order-detail/order-detail.component').then(m => m.OrderDetailComponent)

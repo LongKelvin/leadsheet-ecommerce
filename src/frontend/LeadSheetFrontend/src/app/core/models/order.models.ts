@@ -16,3 +16,16 @@ export interface CartItem {
   licenseType: string;
   thumbnailUrl?: string;
 }
+
+/**
+ * CreateOrderResponse - Response from POST /api/orders
+ *
+ * Backend returns:
+ * - orderId: Always returned
+ * - clientSecret: Only returned for PAID orders (price > 0)
+ */
+export interface CreateOrderResponse {
+  orderId: string;
+  clientSecret?: string | null;  // null for free orders
+}
+

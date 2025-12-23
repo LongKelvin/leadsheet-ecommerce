@@ -174,20 +174,22 @@ export class CartComponent implements OnInit, OnDestroy {
       isAnonymousUser: isAnonymousUser
     });
 
-    console.log('Creating order:', {
-      isAuthenticated: this.isAuthenticated,
-      isAnonymousUser: isAnonymousUser,
-      email: userEmail
-    });
-
     this.orderService.createOrder(orderRequest)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (orderId) => {
-          console.log('Order created with ID:', orderId);
+        next: (response) => {
           this.orderService.clearCart();
-          // Navigate to order detail page using the returned order ID
-          this.router.navigate(['/orders', orderId]);
+
+          // CRITICAL: Check if payment is required
+          if (response.clientSecret) {
+            // PAID ORDER: Navigate to payment page with clientSecret
+            this.router.navigate(['/checkout/payment', response.orderId], {
+              queryParams: { clientSecret: response.clientSecret }
+            });
+          } else {
+            // FREE ORDER: Navigate directly to order detail page
+            this.router.navigate(['/orders', response.orderId]);
+          }
         },
         error: (error) => {
           console.error('Order creation failed:', error);

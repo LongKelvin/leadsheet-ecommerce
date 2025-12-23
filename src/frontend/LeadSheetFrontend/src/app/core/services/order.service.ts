@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, interval, switchMap, takeWhile, catchError, of, tap, map } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
-import { CartItem } from '../models/order.models';
-import { OrdersApiClient, CreateOrderRequest, OrderDto, API_BASE_URL } from '../../api/order-client';
+import { CartItem, CreateOrderResponse } from '../models/order.models';
+import { OrdersApiClient, CreateOrderRequest, OrderDto } from '../../api/order-client';
 
 @Injectable({
   providedIn: 'root'
@@ -12,7 +13,10 @@ export class OrderService {
   private cartItemSubject = new BehaviorSubject<CartItem | null>(null);
   public cartItem$ = this.cartItemSubject.asObservable();
 
-  constructor(private ordersClient: OrdersApiClient) {}
+  constructor(
+    private ordersClient: OrdersApiClient,
+    private http: HttpClient
+  ) {}
 
   // Cart management
   addToCart(item: CartItem): void {
@@ -27,10 +31,32 @@ export class OrderService {
     this.cartItemSubject.next(null);
   }
 
-  // Order API calls using generated client
-  createOrder(request: CreateOrderRequest): Observable<string> {
-    // Returns order ID as string
-    return this.ordersClient.createOrder(request);
+  /**
+   * Create order via API Gateway
+   *
+   * IMPORTANT:
+   * - Returns orderId AND clientSecret (for paid orders only)
+   * - clientSecret is null for free orders (price = 0)
+   * - Frontend must check clientSecret to determine payment flow
+   *
+   * @param request Order creation request
+   * @returns Observable with orderId and optional clientSecret
+   */
+  createOrder(request: CreateOrderRequest): Observable<CreateOrderResponse> {
+    const url = `${environment.apiUrl}/api/orders`;
+
+    return this.http.post<CreateOrderResponse>(url, request).pipe(
+      tap(response => {
+        console.log('Order created:', {
+          orderId: response.orderId,
+          requiresPayment: !!response.clientSecret
+        });
+      }),
+      catchError(error => {
+        console.error('Order creation failed:', error);
+        throw error;
+      })
+    );
   }
 
   getOrder(orderId: string): Observable<OrderDto> {

@@ -69,6 +69,9 @@ export const environment = {
     scope: 'openid profile userservice_api',
   },
 
+  // Stripe public key (test mode - replace with your actual test key)
+  stripePublicKey: 'pk_test_YOUR_STRIPE_PUBLIC_KEY_HERE',
+
   // Internal service ports (for reference - NOT used by frontend)
   internalServices: {
     userService: 5134,        // HTTP port (HTTPS: 5001)

@@ -18,4 +18,6 @@ export const environment = {
     redirectUri: 'https://app.leadsheet.com/auth/callback',
     scope: 'openid profile userservice_api files_api',
   },
+  // Stripe public key (live mode - replace with your actual live key)
+  stripePublicKey: 'pk_live_YOUR_STRIPE_PUBLIC_KEY_HERE',
 };

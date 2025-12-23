@@ -1,0 +1,43 @@
+
+
+/* Additional Status Styles for Payment Integration */
+.status-refunded {
+  background-color: #6c757d;
+  color: white;
+}
+
+.info-message {
+  padding: 1.5rem;
+  background: #fff9e6;
+  border: 1px solid #ffc107;
+  border-radius: 8px;
+  box-shadow: var(--theme-shadow-md);
+}
+
+.info-message h3 {
+  color: #856404;
+  margin: 0 0 0.5rem 0;
+  font-size: 1.2rem;
+}
+
+.info-message p {
+  color: #856404;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.refund-reason {
+  margin-top: 0.5rem;
+  font-style: italic;
+  color: #6c5000;
+}
+
+.btn-warning {
+  background-color: #ffc107;
+  color: #212529;
+  border: none;
+}
+
+.btn-warning:hover:not(:disabled) {
+  background-color: #e0a800;
+}
