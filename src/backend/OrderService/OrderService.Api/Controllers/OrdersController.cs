@@ -40,7 +40,7 @@ public class OrdersController : ControllerBase
     /// <response code="400">Invalid request data</response>
     /// <response code="500">Internal server error</response>
     [HttpPost]
-    [ProducesResponseType(typeof(Guid), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(CreateOrderResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> CreateOrder(
@@ -71,16 +71,16 @@ public class OrdersController : ControllerBase
                 IsAnonymousUser = request.IsAnonymousUser
             };
 
-            var orderId = await _mediator.Send(command, cancellationToken);
+            var response = await _mediator.Send(command, cancellationToken);
 
             _logger.LogInformation(
-                "Order {OrderId} created successfully for user {UserId} (anonymous: {IsAnonymous})",
-                orderId, userId, request.IsAnonymousUser);
+                "Order {OrderId} created successfully for user {UserId} (anonymous: {IsAnonymous}), clientSecret: {HasClientSecret}",
+                response.OrderId, userId, request.IsAnonymousUser, response.ClientSecret != null);
 
             return CreatedAtAction(
                 nameof(GetOrderById),
-                new { id = orderId },
-                orderId);
+                new { id = response.OrderId },
+                response);
         }
         catch (Exception ex)
         {

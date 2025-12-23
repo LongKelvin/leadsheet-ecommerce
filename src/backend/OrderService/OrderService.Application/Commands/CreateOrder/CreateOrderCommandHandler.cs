@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 
 using OrderService.Application.Commands.CompleteOrder;
 using OrderService.Application.Commands.FailOrder;
+using OrderService.Application.DTOs;
 using OrderService.Application.IntegrationEvents;
 using OrderService.Application.Models;
 using OrderService.Application.Repositories;
@@ -19,7 +20,7 @@ namespace OrderService.Application.Commands.CreateOrder;
 /// from LeadService/UserService, saves to event store and read model, publishes integration event.
 /// Integrates with Payment Service for paid orders.
 /// </summary>
-public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, Guid>
+public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, CreateOrderResponse>
 {
     private readonly IOrderRepository _orderRepository;
     private readonly IOrderReadModelRepository _readModelRepository;
@@ -47,7 +48,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
         _logger = logger;
     }
 
-    public async Task<Guid> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
+    public async Task<CreateOrderResponse> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
     {
         _logger.LogInformation(
             "Creating order for leadsheet {LeadSheetId}, user {UserId}, anonymous: {IsAnonymous}",
@@ -151,6 +152,13 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
             await _readModelRepository.SaveAsync(readModel, cancellationToken);
             
             _logger.LogInformation("Free order {OrderId} marked as paid", order.Id);
+            
+            // Return response with no clientSecret for free orders
+            return new CreateOrderResponse
+            {
+                OrderId = order.Id,
+                ClientSecret = null
+            };
         }
         else
         {
@@ -182,6 +190,13 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
                 // NOTE: Order remains in PendingPayment status
                 // Payment Service will publish PaymentSucceeded/PaymentFailed event
                 // Consumer will transition order to Paid/Failed status
+                
+                // Return response with clientSecret for frontend payment flow
+                return new CreateOrderResponse
+                {
+                    OrderId = order.Id,
+                    ClientSecret = paymentResponse.ClientSecret
+                };
             }
             catch (HttpRequestException ex)
             {
@@ -218,7 +233,5 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
                     $"Failed to create payment for Order {order.Id}", ex);
             }
         }
-
-        return order.Id;
     }
 }

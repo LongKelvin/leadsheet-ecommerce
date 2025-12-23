@@ -80,5 +80,8 @@ export const environment = {
     paymentService: 5141,
     orderService: 5094,
     apiGateway: 5041
-  }
+  },
+
+  // Stripe publishable key (test mode)
+  stripePublicKey: 'pk_test_51ShTuL0KeUOyEA3MLLvniqkkuvZoqtpbwCOHbyREBJD3NPSANmZCI7T0ZkTXaoubQFSXJbxM2uqkxJXNKTsunTrY00RTU8DWdR',
 };

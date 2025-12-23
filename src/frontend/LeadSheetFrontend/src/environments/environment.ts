@@ -18,6 +18,6 @@ export const environment = {
     redirectUri: 'http://localhost:4200/auth/callback',
     scope: 'openid profile userservice_api files_api',
   },
-  // Stripe public key (test mode - replace with your actual test key)
-  stripePublicKey: 'pk_test_YOUR_STRIPE_PUBLIC_KEY_HERE',
+  // Stripe publishable key (test mode)
+  stripePublicKey: 'pk_test_51ShTuL0KeUOyEA3MLLvniqkkuvZoqtpbwCOHbyREBJD3NPSANmZCI7T0ZkTXaoubQFSXJbxM2uqkxJXNKTsunTrY00RTU8DWdR',
 };
