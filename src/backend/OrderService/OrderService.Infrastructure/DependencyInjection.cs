@@ -3,9 +3,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
+using MassTransit;
 using OrderService.Application.Repositories;
 using OrderService.Application.Services;
 using OrderService.Domain.Repositories;
+using OrderService.Infrastructure.Consumers;
 using OrderService.Infrastructure.Data;
 using OrderService.Infrastructure.Repositories;
 using OrderService.Infrastructure.Services;
@@ -65,12 +67,51 @@ public static class DependencyInjection
             client.Timeout = TimeSpan.FromSeconds(30);
         });
 
+        // Register Payment Service HTTP client
+        var paymentServiceUrl = GetConfigValue(configuration, configuration["Services:PaymentService:BaseUrl"], "http://localhost:5141");
+        services.AddHttpClient<IPaymentServiceClient, OrderService.Infrastructure.HttpClients.PaymentServiceClient>(client =>
+        {
+            client.BaseAddress = new Uri(paymentServiceUrl);
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+
         // Register event publisher
         var exchangeName = GetConfigValue(configuration, configuration["RabbitMQ:Exchange"], "order.events");
         services.AddSingleton<IEventPublisher>(sp =>
         {
             var logger = sp.GetRequiredService<ILogger<RabbitMQEventPublisher>>();
             return new RabbitMQEventPublisher(logger, exchangeName);
+        });
+
+        // Register MassTransit for consuming Payment Service integration events
+        var rabbitMqHost = GetConfigValue(configuration, configuration["RabbitMQ:Host"], "localhost");
+        var rabbitMqPort = GetConfigValue(configuration, configuration["RabbitMQ:Port"], "5672");
+        var rabbitMqUser = GetConfigValue(configuration, configuration["RabbitMQ:Username"], "guest");
+        var rabbitMqPass = GetConfigValue(configuration, configuration["RabbitMQ:Password"], "guest");
+
+        services.AddMassTransit(x =>
+        {
+            // Register payment event consumers
+            x.AddConsumer<PaymentSucceededConsumer>();
+            x.AddConsumer<PaymentFailedConsumer>();
+            x.AddConsumer<PaymentRefundedConsumer>();
+
+            x.UsingRabbitMq((context, cfg) =>
+            {
+                cfg.Host(rabbitMqHost, Convert.ToUInt16(rabbitMqPort), "/", h =>
+                {
+                    h.Username(rabbitMqUser);
+                    h.Password(rabbitMqPass);
+                });
+
+                // Configure retry policy for transient failures
+                cfg.UseMessageRetry(r => r.Intervals(
+                    TimeSpan.FromSeconds(1),
+                    TimeSpan.FromSeconds(5),
+                    TimeSpan.FromSeconds(10)));
+
+                cfg.ConfigureEndpoints(context);
+            });
         });
 
         // Register mock payment service for testing

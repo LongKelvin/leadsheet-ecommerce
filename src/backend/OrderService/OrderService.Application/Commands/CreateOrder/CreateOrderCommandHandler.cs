@@ -17,6 +17,7 @@ namespace OrderService.Application.Commands.CreateOrder;
 /// <summary>
 /// Handler for CreateOrderCommand. Creates order aggregate, fetches denormalized data
 /// from LeadService/UserService, saves to event store and read model, publishes integration event.
+/// Integrates with Payment Service for paid orders.
 /// </summary>
 public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, Guid>
 {
@@ -24,8 +25,8 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
     private readonly IOrderReadModelRepository _readModelRepository;
     private readonly ILeadServiceClient _leadServiceClient;
     private readonly IUserServiceClient _userServiceClient;
+    private readonly IPaymentServiceClient _paymentServiceClient;
     private readonly IEventPublisher _eventPublisher;
-    private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly ILogger<CreateOrderCommandHandler> _logger;
 
     public CreateOrderCommandHandler(
@@ -33,16 +34,16 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
         IOrderReadModelRepository readModelRepository,
         ILeadServiceClient leadServiceClient,
         IUserServiceClient userServiceClient,
+        IPaymentServiceClient paymentServiceClient,
         IEventPublisher eventPublisher,
-        IServiceScopeFactory serviceScopeFactory,
         ILogger<CreateOrderCommandHandler> logger)
     {
         _orderRepository = orderRepository;
         _readModelRepository = readModelRepository;
         _leadServiceClient = leadServiceClient;
         _userServiceClient = userServiceClient;
+        _paymentServiceClient = paymentServiceClient;
         _eventPublisher = eventPublisher;
-        _serviceScopeFactory = serviceScopeFactory;
         _logger = logger;
     }
 
@@ -136,74 +137,88 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
 
         _logger.LogInformation("Order {OrderId} created successfully", order.Id);
 
-        // Capture values needed for background task
-        var createdOrderId = order.Id;
-        var orderPrice = order.Price;
-
-        // MOCK PAYMENT PROCESSING - Background Task (for MVP testing only)
-        _ = Task.Run(async () =>
+        // Handle payment flow: Free vs Paid orders
+        if (request.Price == 0)
         {
+            // FREE ORDER FLOW: Skip payment, mark as Paid immediately
+            _logger.LogInformation("Order {OrderId} is free ($0) - marking as paid immediately", order.Id);
+            
+            order.MarkAsPaid(paymentId: null); // No payment ID for free orders
+            await _orderRepository.SaveAsync(order, cancellationToken);
+            
+            // Update read model status
+            readModel.Status = order.Status.ToString();
+            await _readModelRepository.SaveAsync(readModel, cancellationToken);
+            
+            _logger.LogInformation("Free order {OrderId} marked as paid", order.Id);
+        }
+        else
+        {
+            // PAID ORDER FLOW: Create payment via Payment Service
             try
             {
-                _logger.LogInformation("[MOCK PAYMENT] Starting payment processing for order {OrderId}", createdOrderId);
+                _logger.LogInformation(
+                    "Order {OrderId} requires payment - creating payment for ${Amount}",
+                    order.Id, request.Price);
 
-                // Simulate payment processing delay (2 seconds)
-                await Task.Delay(2000);
+                // Convert price to cents for Payment Service
+                long amountInCents = (long)(request.Price * 100);
 
-                _logger.LogInformation("[MOCK PAYMENT] Processing completed, updating order {OrderId}", createdOrderId);
+                var paymentResponse = await _paymentServiceClient.CreatePaymentAsync(
+                    orderId: order.Id,
+                    userId: request.UserId ?? Guid.Empty,
+                    amountInCents: amountInCents,
+                    currency: request.Currency,
+                    cancellationToken: cancellationToken);
 
-                // Create a new DI scope for background task using IServiceScopeFactory
-                using (var scope = _serviceScopeFactory.CreateScope())
-                {
-                    var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+                // Store PaymentId in order (metadata only, no event)
+                order.SetPaymentId(paymentResponse.PaymentId);
+                await _orderRepository.SaveAsync(order, cancellationToken);
 
-                    // Simple mock logic: orders <= $50 succeed, > $50 fail
-                    if (orderPrice <= 50)
-                    {
-                        _logger.LogInformation("[MOCK PAYMENT] Payment successful for order {OrderId}", createdOrderId);
-                        await mediator.Send(new CompleteOrderCommand
-                        {
-                            OrderId = createdOrderId,
-                            DeliveryFileId = Guid.Empty,
-                            DeliveryFileUrl = string.Empty,
-                            DeliveryFileExpiresAt = DateTime.UtcNow.AddDays(30)
-                        });
-                        _logger.LogInformation("[MOCK PAYMENT] Order {OrderId} marked as completed", createdOrderId);
-                    }
-                    else
-                    {
-                        _logger.LogWarning("[MOCK PAYMENT] Payment failed for order {OrderId} (price > $50)", createdOrderId);
-                        await mediator.Send(new FailOrderCommand
-                        {
-                            OrderId = createdOrderId,
-                            FailureReason = "Mock payment failed: Amount exceeds $50"
-                        });
-                        _logger.LogWarning("[MOCK PAYMENT] Order {OrderId} marked as failed", createdOrderId);
-                    }
-                }
+                _logger.LogInformation(
+                    "Payment {PaymentId} created for Order {OrderId} with client secret",
+                    paymentResponse.PaymentId, order.Id);
+
+                // NOTE: Order remains in PendingPayment status
+                // Payment Service will publish PaymentSucceeded/PaymentFailed event
+                // Consumer will transition order to Paid/Failed status
+            }
+            catch (HttpRequestException ex)
+            {
+                _logger.LogError(ex,
+                    "Payment Service unavailable for Order {OrderId}",
+                    order.Id);
+                
+                // Mark order as failed due to payment service error
+                order.Fail($"Payment Service unavailable: {ex.Message}");
+                await _orderRepository.SaveAsync(order, cancellationToken);
+                
+                // Update read model
+                readModel.Status = order.Status.ToString();
+                await _readModelRepository.SaveAsync(readModel, cancellationToken);
+                
+                throw new InvalidOperationException(
+                    $"Failed to create payment for Order {order.Id}: Payment Service unavailable", ex);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "[MOCK PAYMENT] Error processing payment for order {OrderId}", createdOrderId);
-                try
-                {
-                    using (var scope = _serviceScopeFactory.CreateScope())
-                    {
-                        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
-                        await mediator.Send(new FailOrderCommand
-                        {
-                            OrderId = createdOrderId,
-                            FailureReason = $"Payment processing error: {ex.Message}"
-                        });
-                    }
-                }
-                catch (Exception failEx)
-                {
-                    _logger.LogError(failEx, "Failed to mark order {OrderId} as failed", createdOrderId);
-                }
+                _logger.LogError(ex,
+                    "Error creating payment for Order {OrderId}",
+                    order.Id);
+                
+                // Mark order as failed
+                order.Fail($"Payment creation failed: {ex.Message}");
+                await _orderRepository.SaveAsync(order, cancellationToken);
+                
+                // Update read model
+                readModel.Status = order.Status.ToString();
+                await _readModelRepository.SaveAsync(readModel, cancellationToken);
+                
+                throw new InvalidOperationException(
+                    $"Failed to create payment for Order {order.Id}", ex);
             }
-        });
+        }
 
-        return createdOrderId;
+        return order.Id;
     }
 }
