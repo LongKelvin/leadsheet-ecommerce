@@ -129,7 +129,22 @@ public sealed class StripePaymentProvider : IPaymentProvider
                 stripeEvent.Id, stripeEvent.Type);
 
             // Parse based on event type
-            if (stripeEvent.Type == "payment_intent.succeeded")
+            if (stripeEvent.Type == "payment_intent.created")
+            {
+                var paymentIntent = (PaymentIntent)stripeEvent.Data.Object;
+
+                return Task.FromResult<PaymentWebhookEvent?>(new PaymentWebhookEvent
+                {
+                    EventId = stripeEvent.Id,
+                    EventType = stripeEvent.Type,
+                    ProviderPaymentId = paymentIntent.Id,
+                    Status = PaymentWebhookStatus.Processing, // Created state maps to Processing
+                    AmountInCents = paymentIntent.Amount,
+                    Currency = paymentIntent.Currency,
+                    Metadata = paymentIntent.Metadata?.ToDictionary(kvp => kvp.Key, kvp => kvp.Value)
+                });
+            }
+            else if (stripeEvent.Type == "payment_intent.succeeded")
             {
                 var paymentIntent = (PaymentIntent)stripeEvent.Data.Object;
 
