@@ -117,10 +117,12 @@ public sealed class StripePaymentProvider : IPaymentProvider
         try
         {
             // Verify webhook signature - CRITICAL for security
+            // Note: throwOnApiVersionMismatch: false allows for version differences between Stripe CLI and Stripe.net
             var stripeEvent = EventUtility.ConstructEvent(
                 requestBody,
                 signatureHeader,
-                webhookSecret);
+                webhookSecret,
+                throwOnApiVersionMismatch: false);
 
             _logger.LogInformation(
                 "Stripe webhook verified: event {EventId}, type {EventType}",

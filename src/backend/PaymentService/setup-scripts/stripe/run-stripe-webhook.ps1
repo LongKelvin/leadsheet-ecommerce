@@ -39,7 +39,7 @@
 
 param(
     [Parameter(Mandatory=$false)]
-    [string]$WebhookEndpoint = "https://localhost:5141/api/webhooks/stripe",
+    [string]$WebhookEndpoint = "http://host.docker.internal:5141/api/payments/webhooks/stripe",
     
     [Parameter(Mandatory=$false)]
     [string]$DeviceName = "leadsheet-dev",
@@ -129,19 +129,80 @@ if (-not $isAuthenticated) {
     Write-Host "  FIRST RUN: Authentication Required" -ForegroundColor Yellow
     Write-Host "===================================================" -ForegroundColor Yellow
     Write-Host ""
-    Write-Host "Stripe CLI will open your browser for authentication." -ForegroundColor Yellow
-    Write-Host "Steps:" -ForegroundColor Yellow
-    Write-Host "  1. Browser opens to Stripe login" -ForegroundColor Yellow
-    Write-Host "  2. Login with your Stripe account" -ForegroundColor Yellow
-    Write-Host "  3. Allow access when prompted" -ForegroundColor Yellow
-    Write-Host "  4. Return here - webhook listener will start" -ForegroundColor Yellow
+    Write-Host "Starting Stripe authentication..." -ForegroundColor Yellow
+    Write-Host "The browser will open automatically with the authentication URL." -ForegroundColor Yellow
     Write-Host ""
-    Write-Host "Press Enter to continue..." -ForegroundColor Yellow
-    Read-Host
     
-    # Interactive login
-    Write-Info "Authenticating with Stripe..."
-    docker run --rm -it -v "${VOLUME_NAME}:/root/.config/stripe" $IMAGE_NAME login --device-name $DeviceName
+    # Generate authentication link
+    Write-Info "Generating authentication link..."
+    $loginCmd = "docker run --rm -v `"${VOLUME_NAME}:/root/.config/stripe`" $IMAGE_NAME login --device-name $DeviceName --print-secret"
+    $loginOutput = Invoke-Expression $loginCmd 2>&1 | Out-String
+    
+    # Extract authentication URL
+    $authUrl = ""
+    if ($loginOutput -match "(https://dashboard\.stripe\.com/stripecli/confirm_auth\?t=[a-zA-Z0-9]+)") {
+        $authUrl = $matches[1]
+    }
+    
+    if ($authUrl) {
+        Write-Host ""
+        Write-Host "===================================================" -ForegroundColor Cyan
+        Write-Host "  Authentication URL Generated" -ForegroundColor Cyan
+        Write-Host "===================================================" -ForegroundColor Cyan
+        Write-Host ""
+        Write-Host $authUrl -ForegroundColor White -BackgroundColor DarkBlue
+        Write-Host ""
+        
+        # Try to open browser automatically
+        try {
+            Start-Process $authUrl
+            Write-Success "Browser opened automatically"
+            Write-Host ""
+        } catch {
+            Write-Warning "Could not open browser automatically"
+            Write-Host "Please manually copy and open the URL above" -ForegroundColor Yellow
+            Write-Host ""
+        }
+        
+        Write-Host "Steps:" -ForegroundColor Yellow
+        Write-Host "  1. Login with your Stripe account in the browser" -ForegroundColor Yellow
+        Write-Host "  2. Click 'Allow access' when prompted" -ForegroundColor Yellow
+        Write-Host "  3. Return here - setup will continue automatically" -ForegroundColor Yellow
+        Write-Host ""
+        Write-Host "Waiting for authentication (timeout: 5 minutes)..." -ForegroundColor Yellow
+        
+        # Wait for authentication to complete
+        $maxWait = 300  # 5 minutes
+        $elapsed = 0
+        $dots = ""
+        while ($elapsed -lt $maxWait) {
+            Write-Host -NoNewline "`rChecking authentication$dots   "
+            Start-Sleep -Seconds 3
+            $elapsed += 3
+            $dots += "."
+            if ($dots.Length -gt 3) { $dots = "" }
+            
+            # Check if authenticated
+            $checkAuth = docker run --rm -v "${VOLUME_NAME}:/root/.config/stripe" $IMAGE_NAME config --list 2>&1
+            if ($checkAuth -match "live_mode") {
+                Write-Host ""
+                Write-Host ""
+                Write-Success "Authentication successful!"
+                break
+            }
+        }
+        
+        if ($elapsed -ge $maxWait) {
+            Write-Host ""
+            Write-Error "Authentication timed out after 5 minutes"
+            Write-Info "Please try running the script again"
+            exit 1
+        }
+    } else {
+        Write-Warning "Could not extract authentication URL"
+        Write-Info "Falling back to interactive authentication..."
+        docker run --rm -it -v "${VOLUME_NAME}:/root/.config/stripe" $IMAGE_NAME login --device-name $DeviceName
+    }
     
     if ($LASTEXITCODE -ne 0) {
         Write-Error "Authentication failed. Check your internet connection and try again."
@@ -160,6 +221,7 @@ Write-Host ""
 
 # Start container in background first to capture signing secret
 $containerId = docker run -d --name $CONTAINER_NAME `
+    --add-host host.docker.internal:host-gateway `
     -v "${VOLUME_NAME}:/root/.config/stripe" `
     $IMAGE_NAME `
     listen --forward-to $WebhookEndpoint --print-secret
