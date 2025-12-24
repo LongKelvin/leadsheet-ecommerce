@@ -269,7 +269,68 @@ Content-Type: application/json
 
 ## Webhook Testing
 
-### Local Webhook Testing with Stripe CLI
+### Quick Start: Docker-Based Setup (Recommended)
+
+**One-command local webhook testing** (no Stripe CLI installation required):
+
+**Windows:**
+```powershell
+.\src\backend\PaymentService\setup-scripts\stripe\run-stripe-webhook.ps1
+```
+
+**Linux/macOS:**
+```bash
+./src/backend/PaymentService/setup-scripts/stripe/run-stripe-webhook.sh
+```
+
+**What this does:**
+- Runs Stripe CLI in Docker container (automatic pull)
+- Handles Stripe authentication (opens browser on first run)
+- Forwards webhooks to local PaymentService
+- Displays webhook signing secret for `.env.local`
+- Streams real-time webhook logs
+
+**After first run:**
+1. Copy the displayed `whsec_xxx` secret
+2. Add to root `.env.local`: `STRIPE_WEBHOOK_SECRET=whsec_xxxxxxxxxxxxx`
+3. Restart PaymentService
+
+**Complete documentation**: [`../../src/backend/PaymentService/docs/stripe-webhook-local-setup.md`](../../src/backend/PaymentService/docs/stripe-webhook-local-setup.md)
+
+### Trigger Test Events
+
+```powershell
+# Windows
+.\src\backend\PaymentService\setup-scripts\stripe\trigger-webhook-event.ps1 -Event payment_intent.succeeded
+
+# Linux/macOS
+./src/backend/PaymentService/setup-scripts/stripe/trigger-webhook-event.sh --event payment_intent.succeeded
+```
+
+**Supported events:**
+- `payment_intent.succeeded` - Payment completed
+- `payment_intent.payment_failed` - Payment declined
+- `charge.refunded` - Refund processed
+- `payment_intent.canceled` - Payment canceled
+
+### Validate Integration
+
+Run comprehensive validation:
+
+```powershell
+.\src\backend\PaymentService\setup-scripts\stripe\validate-webhook-integration.ps1
+```
+
+Checks:
+- Docker and Stripe CLI container status
+- PaymentService availability
+- Webhook signing secret configuration
+- RabbitMQ and PostgreSQL connectivity
+- End-to-end event flow
+
+### Manual Setup (Alternative)
+
+If you prefer installing Stripe CLI globally:
 
 ```powershell
 # 1. Install Stripe CLI

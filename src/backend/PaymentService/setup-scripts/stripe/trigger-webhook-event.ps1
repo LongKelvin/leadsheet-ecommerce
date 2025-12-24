@@ -1,5 +1,4 @@
 #!/usr/bin/env pwsh
-#Requires -Version 7.0
 
 <#
 .SYNOPSIS
@@ -67,15 +66,15 @@ $ErrorActionPreference = "Stop"
 $CONTAINER_NAME = "leadsheet-stripe-cli"
 
 # Colors
-function Write-Success { Write-Host "✓ $args" -ForegroundColor Green }
-function Write-Info { Write-Host "→ $args" -ForegroundColor Cyan }
-function Write-Warning { Write-Host "⚠ $args" -ForegroundColor Yellow }
-function Write-Error { Write-Host "✗ $args" -ForegroundColor Red }
+function Write-Success { Write-Host "[OK] $args" -ForegroundColor Green }
+function Write-Info { Write-Host "[INFO] $args" -ForegroundColor Cyan }
+function Write-Warning { Write-Host "[WARN] $args" -ForegroundColor Yellow }
+function Write-Error { Write-Host "[ERROR] $args" -ForegroundColor Red }
 
 Write-Host ""
-Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Magenta
+Write-Host "===================================================" -ForegroundColor Magenta
 Write-Host "  Stripe Webhook Event Trigger" -ForegroundColor Magenta
-Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Magenta
+Write-Host "===================================================" -ForegroundColor Magenta
 Write-Host ""
 
 # Check if container is running
@@ -106,12 +105,12 @@ Write-Info "Amount: $($Amount / 100) $($Currency.ToUpper())"
 Write-Host ""
 
 # Execute trigger
-Write-Host "───────────────────────────────────────────────────────" -ForegroundColor DarkGray
+Write-Host "---------------------------------------------------" -ForegroundColor DarkGray
 try {
     $output = docker exec $CONTAINER_NAME sh -c $triggerCmd 2>&1
     
     Write-Host $output
-    Write-Host "───────────────────────────────────────────────────────" -ForegroundColor DarkGray
+    Write-Host "---------------------------------------------------" -ForegroundColor DarkGray
     Write-Host ""
     
     Write-Success "Event triggered successfully"
@@ -119,7 +118,7 @@ try {
     Write-Info "Check OrderService logs for event consumer reaction"
     
 } catch {
-    Write-Host "───────────────────────────────────────────────────────" -ForegroundColor DarkGray
+    Write-Host "---------------------------------------------------" -ForegroundColor DarkGray
     Write-Host ""
     Write-Error "Failed to trigger event"
     Write-Info "Error: $_"

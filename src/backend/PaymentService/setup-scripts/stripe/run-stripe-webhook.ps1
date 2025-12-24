@@ -1,5 +1,4 @@
 #!/usr/bin/env pwsh
-#Requires -Version 7.0
 
 <#
 .SYNOPSIS
@@ -57,16 +56,16 @@ $VOLUME_NAME = "stripe-cli-config"
 $IMAGE_NAME = "stripe/stripe-cli:latest"
 
 # Colors
-function Write-Success { Write-Host "✓ $args" -ForegroundColor Green }
-function Write-Info { Write-Host "→ $args" -ForegroundColor Cyan }
-function Write-Warning { Write-Host "⚠ $args" -ForegroundColor Yellow }
-function Write-Error { Write-Host "✗ $args" -ForegroundColor Red }
+function Write-Success { Write-Host "[OK] $args" -ForegroundColor Green }
+function Write-Info { Write-Host "[INFO] $args" -ForegroundColor Cyan }
+function Write-Warning { Write-Host "[WARN] $args" -ForegroundColor Yellow }
+function Write-Error { Write-Host "[ERROR] $args" -ForegroundColor Red }
 
 # Banner
 Write-Host ""
-Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Magenta
+Write-Host "===================================================" -ForegroundColor Magenta
 Write-Host "  Stripe Webhook Local Testing (Docker)" -ForegroundColor Magenta
-Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Magenta
+Write-Host "===================================================" -ForegroundColor Magenta
 Write-Host ""
 
 # Check Docker
@@ -126,9 +125,9 @@ Write-Host ""
 
 # Authentication instructions
 if (-not $isAuthenticated) {
-    Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Yellow
+    Write-Host "===================================================" -ForegroundColor Yellow
     Write-Host "  FIRST RUN: Authentication Required" -ForegroundColor Yellow
-    Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Yellow
+    Write-Host "===================================================" -ForegroundColor Yellow
     Write-Host ""
     Write-Host "Stripe CLI will open your browser for authentication." -ForegroundColor Yellow
     Write-Host "Steps:" -ForegroundColor Yellow
@@ -154,9 +153,9 @@ if (-not $isAuthenticated) {
 }
 
 # Run webhook listener
-Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Green
+Write-Host "===================================================" -ForegroundColor Green
 Write-Host "  Webhook Listener Starting" -ForegroundColor Green
-Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Green
+Write-Host "===================================================" -ForegroundColor Green
 Write-Host ""
 
 # Start container in background first to capture signing secret
@@ -189,9 +188,9 @@ foreach ($line in $logs) {
 
 if ($signingSecret) {
     Write-Host ""
-    Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Cyan
+    Write-Host "===================================================" -ForegroundColor Cyan
     Write-Host "  WEBHOOK SIGNING SECRET" -ForegroundColor Cyan
-    Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Cyan
+    Write-Host "===================================================" -ForegroundColor Cyan
     Write-Host ""
     Write-Host "Add this to your .env.local file:" -ForegroundColor Yellow
     Write-Host ""
@@ -199,7 +198,7 @@ if ($signingSecret) {
     Write-Host ""
     Write-Host "Then restart PaymentService to load the new secret." -ForegroundColor Yellow
     Write-Host ""
-    Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Cyan
+    Write-Host "===================================================" -ForegroundColor Cyan
     Write-Host ""
 } else {
     Write-Warning "Could not extract signing secret from logs"
@@ -213,9 +212,9 @@ Write-Info "Container: $CONTAINER_NAME"
 Write-Host ""
 Write-Host "Press Ctrl+C to stop the listener" -ForegroundColor Yellow
 Write-Host ""
-Write-Host "───────────────────────────────────────────────────────" -ForegroundColor DarkGray
+Write-Host "---------------------------------------------------" -ForegroundColor DarkGray
 Write-Host "Container logs (live):" -ForegroundColor DarkGray
-Write-Host "───────────────────────────────────────────────────────" -ForegroundColor DarkGray
+Write-Host "---------------------------------------------------" -ForegroundColor DarkGray
 Write-Host ""
 
 # Stream logs
@@ -227,4 +226,4 @@ try {
 
 Write-Host ""
 Write-Info "To restart: .\run-stripe-webhook.ps1"
-Write-Info "To cleanup: docker stop $CONTAINER_NAME && docker rm $CONTAINER_NAME"
+Write-Info "To cleanup: docker stop $CONTAINER_NAME; docker rm $CONTAINER_NAME"

@@ -1,5 +1,4 @@
 #!/usr/bin/env pwsh
-#Requires -Version 7.0
 
 <#
 .SYNOPSIS
@@ -38,10 +37,10 @@ $PAYMENT_SERVICE_URL = "https://localhost:5141"
 $WEBHOOK_ENDPOINT = "$PAYMENT_SERVICE_URL/api/webhooks/stripe"
 
 # Colors
-function Write-Success { Write-Host "✓ $args" -ForegroundColor Green }
-function Write-Info { Write-Host "→ $args" -ForegroundColor Cyan }
-function Write-Warning { Write-Host "⚠ $args" -ForegroundColor Yellow }
-function Write-Error { Write-Host "✗ $args" -ForegroundColor Red }
+function Write-Success { Write-Host "[OK] $args" -ForegroundColor Green }
+function Write-Info { Write-Host "[INFO] $args" -ForegroundColor Cyan }
+function Write-Warning { Write-Host "[WARN] $args" -ForegroundColor Yellow }
+function Write-Error { Write-Host "[ERROR] $args" -ForegroundColor Red }
 function Write-Step { Write-Host "`n[$args]" -ForegroundColor Magenta }
 
 # Test results
@@ -62,9 +61,9 @@ function Add-TestResult {
 
 # Banner
 Write-Host ""
-Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Magenta
+Write-Host "===================================================" -ForegroundColor Magenta
 Write-Host "  Stripe Webhook Integration Validation" -ForegroundColor Magenta
-Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Magenta
+Write-Host "===================================================" -ForegroundColor Magenta
 Write-Host ""
 
 # Test 1: Docker availability
@@ -109,7 +108,15 @@ if ($containerRunning) {
 # Test 3: PaymentService availability
 Write-Step "3/7: Checking PaymentService"
 try {
-    $response = Invoke-WebRequest -Uri "$PAYMENT_SERVICE_URL/health" -SkipCertificateCheck -TimeoutSec 5 -ErrorAction Stop
+    # Skip certificate validation for localhost (works in both PS 5.1 and PS 7+)
+    if ($PSVersionTable.PSVersion.Major -ge 7) {
+        $response = Invoke-WebRequest -Uri "$PAYMENT_SERVICE_URL/health" -SkipCertificateCheck -TimeoutSec 5 -ErrorAction Stop
+    } else {
+        # PS 5.1 - ignore certificate errors for localhost
+        [System.Net.ServicePointManager]::ServerCertificateValidationCallback = {$true}
+        $response = Invoke-WebRequest -Uri "$PAYMENT_SERVICE_URL/health" -TimeoutSec 5 -ErrorAction Stop
+        [System.Net.ServicePointManager]::ServerCertificateValidationCallback = $null
+    }
     if ($response.StatusCode -eq 200) {
         Write-Success "PaymentService responding: $PAYMENT_SERVICE_URL"
         Add-TestResult -Test "PaymentService" -Passed $true -Message "Service healthy"
@@ -210,9 +217,9 @@ if (-not $SkipEventTest -and $containerRunning) {
 
 # Summary
 Write-Host ""
-Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Magenta
+Write-Host "===================================================" -ForegroundColor Magenta
 Write-Host "  Validation Summary" -ForegroundColor Magenta
-Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Magenta
+Write-Host "===================================================" -ForegroundColor Magenta
 Write-Host ""
 
 $passedCount = ($testResults | Where-Object { $_.Passed -eq $true }).Count
@@ -221,9 +228,9 @@ $skippedCount = ($testResults | Where-Object { $_.Passed -eq $null }).Count
 $totalCount = $testResults.Count
 
 foreach ($result in $testResults) {
-    $status = if ($result.Passed -eq $true) { "✓ PASS" }
-              elseif ($result.Passed -eq $false) { "✗ FAIL" }
-              else { "○ SKIP" }
+    $status = if ($result.Passed -eq $true) { "[PASS]" }
+              elseif ($result.Passed -eq $false) { "[FAIL]" }
+              else { "[SKIP]" }
     
     $color = if ($result.Passed -eq $true) { "Green" }
              elseif ($result.Passed -eq $false) { "Red" }
@@ -245,9 +252,9 @@ Write-Host ""
 
 # Recommendations
 if ($failedCount -gt 0) {
-    Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Yellow
+    Write-Host "===================================================" -ForegroundColor Yellow
     Write-Host "  Recommendations" -ForegroundColor Yellow
-    Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Yellow
+    Write-Host "===================================================" -ForegroundColor Yellow
     Write-Host ""
     
     if (-not $containerRunning) {
