@@ -135,54 +135,34 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Creates RabbitMQ options using double-indirection configuration pattern.
+    /// Creates RabbitMQ options from environment variables and user secrets.
+    /// Uses GetConfigValue to resolve keys like "RABBITMQ_HOST" to actual values.
     /// </summary>
     private static RabbitMQOptions CreateRabbitMqOptions(IConfiguration config)
     {
         var rabbitSection = config.GetSection("RabbitMQ");
-        var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
 
-        if (environment == "Development")
-        {
-            return new RabbitMQOptions
-            {
-                HostName = rabbitSection["Host"] ?? "localhost",
-                Port = int.TryParse(rabbitSection["Port"], out var port) ? port : 5672,
-                UserName = rabbitSection["Username"] ?? "leadsheet_rabbit",
-                Password = rabbitSection["Password"] ?? "admin@123",
-                VirtualHost = rabbitSection["VirtualHost"] ?? "/",
-                // PaymentService uses MassTransit which creates exchanges with namespace:type format
-                PaymentSucceededExchange = "PaymentService.Infrastructure.Messaging.Events:PaymentSucceededIntegrationEvent",
-                PaymentFailedExchange = "PaymentService.Infrastructure.Messaging.Events:PaymentFailedIntegrationEvent",
-                PaymentRefundedExchange = "PaymentService.Infrastructure.Messaging.Events:PaymentRefundedIntegrationEvent",
-                PaymentSucceededQueue = "orderservice.payment.succeeded",
-                PaymentFailedQueue = "orderservice.payment.failed",
-                PaymentRefundedQueue = "orderservice.payment.refunded"
-            };
-        }
-        else
-        {
-            // Production: Follow double-indirection pattern
-            var envHostKey = rabbitSection["Host"];
-            var envPortKey = rabbitSection["Port"];
-            var envUserKey = rabbitSection["Username"];
-            var envPassKey = rabbitSection["Password"];
+        var host = GetConfigValue(config, rabbitSection["Host"], "localhost");
+        var port = GetConfigValue(config, rabbitSection["Port"], "5672");
+        var username = GetConfigValue(config, rabbitSection["Username"], "leadsheet_rabbit");
+        var password = GetConfigValue(config, rabbitSection["Password"], "admin@123");
+        var virtualHost = GetConfigValue(config, rabbitSection["VirtualHost"], "/");
 
-            return new RabbitMQOptions
-            {
-                HostName = config[envHostKey!] ?? "localhost",
-                Port = int.TryParse(config[envPortKey!], out var port) ? port : 5672,
-                UserName = config[envUserKey!] ?? "leadsheet_rabbit",
-                Password = config[envPassKey!] ?? "admin@123",
-                VirtualHost = "/",
-                PaymentSucceededExchange = "PaymentService.Infrastructure.Messaging.Events:PaymentSucceededIntegrationEvent",
-                PaymentFailedExchange = "PaymentService.Infrastructure.Messaging.Events:PaymentFailedIntegrationEvent",
-                PaymentRefundedExchange = "PaymentService.Infrastructure.Messaging.Events:PaymentRefundedIntegrationEvent",
-                PaymentSucceededQueue = "orderservice.payment.succeeded",
-                PaymentFailedQueue = "orderservice.payment.failed",
-                PaymentRefundedQueue = "orderservice.payment.refunded"
-            };
-        }
+        return new RabbitMQOptions
+        {
+            HostName = host,
+            Port = int.TryParse(port, out var portNum) ? portNum : 5672,
+            UserName = username,
+            Password = password,
+            VirtualHost = virtualHost,
+            // PaymentService uses MassTransit which creates exchanges with namespace:type format
+            PaymentSucceededExchange = "PaymentService.Infrastructure.Messaging.Events:PaymentSucceededIntegrationEvent",
+            PaymentFailedExchange = "PaymentService.Infrastructure.Messaging.Events:PaymentFailedIntegrationEvent",
+            PaymentRefundedExchange = "PaymentService.Infrastructure.Messaging.Events:PaymentRefundedIntegrationEvent",
+            PaymentSucceededQueue = "orderservice.payment.succeeded",
+            PaymentFailedQueue = "orderservice.payment.failed",
+            PaymentRefundedQueue = "orderservice.payment.refunded"
+        };
     }
 
     /// <summary>
