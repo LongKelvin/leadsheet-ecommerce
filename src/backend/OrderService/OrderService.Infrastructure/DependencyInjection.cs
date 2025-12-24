@@ -3,12 +3,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-using MassTransit;
 using OrderService.Application.Repositories;
 using OrderService.Application.Services;
 using OrderService.Domain.Repositories;
-using OrderService.Infrastructure.Consumers;
 using OrderService.Infrastructure.Data;
+using OrderService.Infrastructure.Messaging;
+using OrderService.Infrastructure.Messaging.Consumers;
+using OrderService.Infrastructure.Messaging.Handlers;
 using OrderService.Infrastructure.Repositories;
 using OrderService.Infrastructure.Services;
 
@@ -83,36 +84,8 @@ public static class DependencyInjection
             return new RabbitMQEventPublisher(logger, exchangeName);
         });
 
-        // Register MassTransit for consuming Payment Service integration events
-        var rabbitMqHost = GetConfigValue(configuration, configuration["RabbitMQ:Host"], "localhost");
-        var rabbitMqPort = GetConfigValue(configuration, configuration["RabbitMQ:Port"], "5672");
-        var rabbitMqUser = GetConfigValue(configuration, configuration["RabbitMQ:Username"], "guest");
-        var rabbitMqPass = GetConfigValue(configuration, configuration["RabbitMQ:Password"], "guest");
-
-        services.AddMassTransit(x =>
-        {
-            // Register payment event consumers
-            x.AddConsumer<PaymentSucceededConsumer>();
-            x.AddConsumer<PaymentFailedConsumer>();
-            x.AddConsumer<PaymentRefundedConsumer>();
-
-            x.UsingRabbitMq((context, cfg) =>
-            {
-                cfg.Host(rabbitMqHost, Convert.ToUInt16(rabbitMqPort), "/", h =>
-                {
-                    h.Username(rabbitMqUser);
-                    h.Password(rabbitMqPass);
-                });
-
-                // Configure retry policy for transient failures
-                cfg.UseMessageRetry(r => r.Intervals(
-                    TimeSpan.FromSeconds(1),
-                    TimeSpan.FromSeconds(5),
-                    TimeSpan.FromSeconds(10)));
-
-                cfg.ConfigureEndpoints(context);
-            });
-        });
+        // Register RabbitMQ messaging services (direct RabbitMQ.Client, same pattern as LeadService/FileStorageService)
+        services.AddMessagingServices(configuration);
 
         // Register mock payment service for testing
         // TODO: Replace with real payment service integration (Stripe, PayPal, etc.)
@@ -136,6 +109,80 @@ public static class DependencyInjection
             .AddNpgSql(connectionString, name: "database");
 
         return services;
+    }
+
+    /// <summary>
+    /// Configures RabbitMQ messaging services for consuming payment events.
+    /// Follows the same pattern as LeadService and FileStorageService.
+    /// </summary>
+    private static IServiceCollection AddMessagingServices(this IServiceCollection services, IConfiguration configuration)
+    {
+        // Configure RabbitMQ options
+        var rabbitMqOptions = CreateRabbitMqOptions(configuration);
+        services.AddSingleton(rabbitMqOptions);
+
+        // Register event handlers
+        services.AddScoped<PaymentSucceededEventHandler>();
+        services.AddScoped<PaymentFailedEventHandler>();
+        services.AddScoped<PaymentRefundedEventHandler>();
+
+        // Register background services for consuming payment events
+        services.AddHostedService<PaymentSucceededEventConsumer>();
+        services.AddHostedService<PaymentFailedEventConsumer>();
+        services.AddHostedService<PaymentRefundedEventConsumer>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Creates RabbitMQ options using double-indirection configuration pattern.
+    /// </summary>
+    private static RabbitMQOptions CreateRabbitMqOptions(IConfiguration config)
+    {
+        var rabbitSection = config.GetSection("RabbitMQ");
+        var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+
+        if (environment == "Development")
+        {
+            return new RabbitMQOptions
+            {
+                HostName = rabbitSection["Host"] ?? "localhost",
+                Port = int.TryParse(rabbitSection["Port"], out var port) ? port : 5672,
+                UserName = rabbitSection["Username"] ?? "leadsheet_rabbit",
+                Password = rabbitSection["Password"] ?? "admin@123",
+                VirtualHost = rabbitSection["VirtualHost"] ?? "/",
+                // PaymentService uses MassTransit which creates exchanges with namespace:type format
+                PaymentSucceededExchange = "PaymentService.Infrastructure.Messaging.Events:PaymentSucceededIntegrationEvent",
+                PaymentFailedExchange = "PaymentService.Infrastructure.Messaging.Events:PaymentFailedIntegrationEvent",
+                PaymentRefundedExchange = "PaymentService.Infrastructure.Messaging.Events:PaymentRefundedIntegrationEvent",
+                PaymentSucceededQueue = "orderservice.payment.succeeded",
+                PaymentFailedQueue = "orderservice.payment.failed",
+                PaymentRefundedQueue = "orderservice.payment.refunded"
+            };
+        }
+        else
+        {
+            // Production: Follow double-indirection pattern
+            var envHostKey = rabbitSection["Host"];
+            var envPortKey = rabbitSection["Port"];
+            var envUserKey = rabbitSection["Username"];
+            var envPassKey = rabbitSection["Password"];
+
+            return new RabbitMQOptions
+            {
+                HostName = config[envHostKey!] ?? "localhost",
+                Port = int.TryParse(config[envPortKey!], out var port) ? port : 5672,
+                UserName = config[envUserKey!] ?? "leadsheet_rabbit",
+                Password = config[envPassKey!] ?? "admin@123",
+                VirtualHost = "/",
+                PaymentSucceededExchange = "PaymentService.Infrastructure.Messaging.Events:PaymentSucceededIntegrationEvent",
+                PaymentFailedExchange = "PaymentService.Infrastructure.Messaging.Events:PaymentFailedIntegrationEvent",
+                PaymentRefundedExchange = "PaymentService.Infrastructure.Messaging.Events:PaymentRefundedIntegrationEvent",
+                PaymentSucceededQueue = "orderservice.payment.succeeded",
+                PaymentFailedQueue = "orderservice.payment.failed",
+                PaymentRefundedQueue = "orderservice.payment.refunded"
+            };
+        }
     }
 
     /// <summary>
