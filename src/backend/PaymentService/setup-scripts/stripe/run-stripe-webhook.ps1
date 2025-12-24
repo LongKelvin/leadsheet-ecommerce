@@ -1,0 +1,230 @@
+#!/usr/bin/env pwsh
+#Requires -Version 7.0
+
+<#
+.SYNOPSIS
+    Starts Stripe CLI via Docker for local webhook testing.
+
+.DESCRIPTION
+    This script runs Stripe CLI in a Docker container to forward webhook events
+    from Stripe Cloud to local PaymentService. No manual installation required.
+
+    The script:
+    - Pulls Stripe CLI Docker image (first run only)
+    - Creates persistent config volume (authentication survives restarts)
+    - Starts webhook listener forwarding to PaymentService
+    - Displays webhook signing secret for .env.local
+    - Streams logs to console
+
+.PARAMETER WebhookEndpoint
+    PaymentService webhook endpoint URL. Default: https://localhost:5141/api/webhooks/stripe
+
+.PARAMETER DeviceName
+    Device name for Stripe CLI login. Default: leadsheet-dev
+
+.PARAMETER StopExisting
+    Stop and remove existing container before starting new one.
+
+.EXAMPLE
+    .\run-stripe-webhook.ps1
+    # Uses default endpoint https://localhost:5141/api/webhooks/stripe
+
+.EXAMPLE
+    .\run-stripe-webhook.ps1 -WebhookEndpoint https://localhost:5000/api/webhooks/stripe
+    # Custom endpoint for different port
+
+.EXAMPLE
+    .\run-stripe-webhook.ps1 -StopExisting
+    # Cleanup existing container before starting
+#>
+
+param(
+    [Parameter(Mandatory=$false)]
+    [string]$WebhookEndpoint = "https://localhost:5141/api/webhooks/stripe",
+    
+    [Parameter(Mandatory=$false)]
+    [string]$DeviceName = "leadsheet-dev",
+    
+    [Parameter(Mandatory=$false)]
+    [switch]$StopExisting
+)
+
+$ErrorActionPreference = "Stop"
+
+# Constants
+$CONTAINER_NAME = "leadsheet-stripe-cli"
+$VOLUME_NAME = "stripe-cli-config"
+$IMAGE_NAME = "stripe/stripe-cli:latest"
+
+# Colors
+function Write-Success { Write-Host "✓ $args" -ForegroundColor Green }
+function Write-Info { Write-Host "→ $args" -ForegroundColor Cyan }
+function Write-Warning { Write-Host "⚠ $args" -ForegroundColor Yellow }
+function Write-Error { Write-Host "✗ $args" -ForegroundColor Red }
+
+# Banner
+Write-Host ""
+Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Magenta
+Write-Host "  Stripe Webhook Local Testing (Docker)" -ForegroundColor Magenta
+Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Magenta
+Write-Host ""
+
+# Check Docker
+Write-Info "Checking Docker..."
+try {
+    $dockerVersion = docker --version 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "Docker not found. Install Docker Desktop: https://www.docker.com/products/docker-desktop"
+        exit 1
+    }
+    Write-Success "Docker detected: $dockerVersion"
+} catch {
+    Write-Error "Docker not running. Start Docker Desktop and try again."
+    exit 1
+}
+
+# Stop existing container if requested
+if ($StopExisting) {
+    Write-Info "Stopping existing container..."
+    docker stop $CONTAINER_NAME 2>&1 | Out-Null
+    docker rm $CONTAINER_NAME 2>&1 | Out-Null
+    Write-Success "Cleanup complete"
+}
+
+# Check if container already running
+$existingContainer = docker ps -q -f name=$CONTAINER_NAME
+if ($existingContainer) {
+    Write-Warning "Container '$CONTAINER_NAME' already running."
+    Write-Info "To view logs: docker logs -f $CONTAINER_NAME"
+    Write-Info "To stop: docker stop $CONTAINER_NAME"
+    Write-Info "To restart with cleanup: .\run-stripe-webhook.ps1 -StopExisting"
+    exit 0
+}
+
+# Pull Stripe CLI image
+Write-Info "Pulling Stripe CLI Docker image (first run only)..."
+docker pull $IMAGE_NAME | Out-Null
+Write-Success "Stripe CLI image ready"
+
+# Create persistent volume for config
+Write-Info "Creating persistent volume for authentication..."
+docker volume create $VOLUME_NAME 2>&1 | Out-Null
+Write-Success "Volume '$VOLUME_NAME' ready"
+
+# Check if already authenticated
+$isAuthenticated = $false
+$testAuth = docker run --rm -v "${VOLUME_NAME}:/root/.config/stripe" $IMAGE_NAME config --list 2>&1
+if ($testAuth -match "live_mode") {
+    $isAuthenticated = $true
+    Write-Success "Already authenticated with Stripe"
+}
+
+# Start container
+Write-Info "Starting Stripe CLI container..."
+Write-Info "Forwarding: Stripe Cloud → $WebhookEndpoint"
+Write-Host ""
+
+# Authentication instructions
+if (-not $isAuthenticated) {
+    Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Yellow
+    Write-Host "  FIRST RUN: Authentication Required" -ForegroundColor Yellow
+    Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Yellow
+    Write-Host ""
+    Write-Host "Stripe CLI will open your browser for authentication." -ForegroundColor Yellow
+    Write-Host "Steps:" -ForegroundColor Yellow
+    Write-Host "  1. Browser opens to Stripe login" -ForegroundColor Yellow
+    Write-Host "  2. Login with your Stripe account" -ForegroundColor Yellow
+    Write-Host "  3. Allow access when prompted" -ForegroundColor Yellow
+    Write-Host "  4. Return here - webhook listener will start" -ForegroundColor Yellow
+    Write-Host ""
+    Write-Host "Press Enter to continue..." -ForegroundColor Yellow
+    Read-Host
+    
+    # Interactive login
+    Write-Info "Authenticating with Stripe..."
+    docker run --rm -it -v "${VOLUME_NAME}:/root/.config/stripe" $IMAGE_NAME login --device-name $DeviceName
+    
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "Authentication failed. Check your internet connection and try again."
+        exit 1
+    }
+    
+    Write-Success "Authentication complete"
+    Write-Host ""
+}
+
+# Run webhook listener
+Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Green
+Write-Host "  Webhook Listener Starting" -ForegroundColor Green
+Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Green
+Write-Host ""
+
+# Start container in background first to capture signing secret
+$containerId = docker run -d --name $CONTAINER_NAME `
+    -v "${VOLUME_NAME}:/root/.config/stripe" `
+    $IMAGE_NAME `
+    listen --forward-to $WebhookEndpoint --print-secret
+
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Failed to start Stripe CLI container"
+    exit 1
+}
+
+Write-Success "Container started: $CONTAINER_NAME"
+Write-Host ""
+
+# Wait for signing secret
+Write-Info "Waiting for webhook signing secret..."
+Start-Sleep -Seconds 3
+
+# Extract signing secret from logs
+$logs = docker logs $CONTAINER_NAME 2>&1
+$signingSecret = ""
+foreach ($line in $logs) {
+    if ($line -match "(whsec_[a-zA-Z0-9]+)") {
+        $signingSecret = $matches[1]
+        break
+    }
+}
+
+if ($signingSecret) {
+    Write-Host ""
+    Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Cyan
+    Write-Host "  WEBHOOK SIGNING SECRET" -ForegroundColor Cyan
+    Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Cyan
+    Write-Host ""
+    Write-Host "Add this to your .env.local file:" -ForegroundColor Yellow
+    Write-Host ""
+    Write-Host "STRIPE_WEBHOOK_SECRET=$signingSecret" -ForegroundColor White -BackgroundColor DarkGray
+    Write-Host ""
+    Write-Host "Then restart PaymentService to load the new secret." -ForegroundColor Yellow
+    Write-Host ""
+    Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Cyan
+    Write-Host ""
+} else {
+    Write-Warning "Could not extract signing secret from logs"
+    Write-Info "Check container logs: docker logs $CONTAINER_NAME"
+}
+
+# Show status
+Write-Success "Webhook listener active"
+Write-Info "Endpoint: $WebhookEndpoint"
+Write-Info "Container: $CONTAINER_NAME"
+Write-Host ""
+Write-Host "Press Ctrl+C to stop the listener" -ForegroundColor Yellow
+Write-Host ""
+Write-Host "───────────────────────────────────────────────────────" -ForegroundColor DarkGray
+Write-Host "Container logs (live):" -ForegroundColor DarkGray
+Write-Host "───────────────────────────────────────────────────────" -ForegroundColor DarkGray
+Write-Host ""
+
+# Stream logs
+try {
+    docker logs -f $CONTAINER_NAME
+} catch {
+    Write-Info "Log streaming stopped"
+}
+
+Write-Host ""
+Write-Info "To restart: .\run-stripe-webhook.ps1"
+Write-Info "To cleanup: docker stop $CONTAINER_NAME && docker rm $CONTAINER_NAME"

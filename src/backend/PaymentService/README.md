@@ -164,34 +164,67 @@ The service uses a single `payments` table:
 
 ## Stripe Integration
 
-### Setup Webhook Endpoint
+### 🚀 Quick Start: Local Webhook Testing (Docker-Based)
 
-1. Go to [Stripe Dashboard > Webhooks](https://dashboard.stripe.com/test/webhooks)
-2. Add endpoint: `https://your-domain.com/api/payments/webhooks/stripe`
-3. Select events:
-   - `payment_intent.created`
-   - `payment_intent.processing`
-   - `payment_intent.succeeded`
-   - `payment_intent.payment_failed`
-   - `payment_intent.canceled`
-4. Copy webhook signing secret to `STRIPE_WEBHOOK_SECRET`
+**One-command setup** for local webhook testing (no Stripe CLI installation required):
 
-### Test Webhook Locally
-
-Use [Stripe CLI](https://stripe.com/docs/stripe-cli) for local testing:
-
-```bash
-stripe listen --forward-to localhost:5000/api/payments/webhooks/stripe
+**Windows:**
+```powershell
+.\setup-scripts\stripe\run-stripe-webhook.ps1
 ```
 
-This gives you a webhook secret like `whsec_xxx` - use this in your `.env` file.
+**Linux/macOS:**
+```bash
+./setup-scripts/stripe/run-stripe-webhook.sh
+```
+
+**What this does:**
+- Runs Stripe CLI in Docker container (automatic)
+- Handles Stripe authentication (browser opens on first run)
+- Forwards webhooks from Stripe Cloud to local PaymentService
+- Displays webhook signing secret for `.env.local`
+- Streams real-time webhook logs
+
+**After first run:**
+1. Copy the `whsec_xxx` secret displayed
+2. Add to root `.env.local`: `STRIPE_WEBHOOK_SECRET=whsec_xxxxxxxxxxxxx`
+3. Restart PaymentService
+
+**Complete documentation**: [`docs/stripe-webhook-local-setup.md`](docs/stripe-webhook-local-setup.md)
 
 ### Trigger Test Events
 
-```bash
-stripe trigger payment_intent.succeeded
-stripe trigger payment_intent.payment_failed
+```powershell
+# Windows
+.\setup-scripts\stripe\trigger-webhook-event.ps1 -Event payment_intent.succeeded
+
+# Linux/macOS
+./setup-scripts/stripe/trigger-webhook-event.sh --event payment_intent.succeeded
 ```
+
+### Validate Integration
+
+```powershell
+.\setup-scripts\stripe\validate-webhook-integration.ps1
+```
+
+Validates:
+- Docker and Stripe CLI setup
+- PaymentService availability
+- Webhook signing secret configuration
+- RabbitMQ and PostgreSQL connectivity
+- End-to-end event processing
+
+### Production Webhook Setup
+
+1. Go to [Stripe Dashboard > Webhooks](https://dashboard.stripe.com/test/webhooks)
+2. Add endpoint: `https://your-domain.com/api/webhooks/stripe`
+3. Select events:
+   - `payment_intent.succeeded`
+   - `payment_intent.payment_failed`
+   - `payment_intent.canceled`
+   - `charge.refunded`
+4. Copy webhook signing secret to production environment variables
 
 ## Integration Events
 
