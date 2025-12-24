@@ -35,9 +35,13 @@ public sealed class StripePaymentProvider : IPaymentProvider
         _paymentIntentService = new PaymentIntentService();
         _refundService = new RefundService();
 
-        // Get webhook secret for signature verification
-        _webhookSecret = configuration["STRIPE_WEBHOOK_SECRET"] 
-                         ?? throw new InvalidOperationException("Stripe webhook secret not configured.");
+        // Get webhook secret for signature verification (optional)
+        _webhookSecret = configuration["STRIPE_WEBHOOK_SECRET"] ?? string.Empty;
+        
+        if (string.IsNullOrEmpty(_webhookSecret))
+        {
+            _logger.LogWarning("Stripe webhook secret not configured. Webhook signature verification will be disabled.");
+        }
 
         _logger.LogInformation("Stripe payment provider initialized.");
     }

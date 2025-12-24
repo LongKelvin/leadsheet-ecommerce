@@ -53,7 +53,10 @@ public class OrdersController : ControllerBase
             Guid? userId = null;
             if (!request.IsAnonymousUser && User.Identity?.IsAuthenticated == true)
             {
-                var userIdClaim = User.FindFirst("sub") ?? User.FindFirst("userId");
+                // Try multiple claim types: NameIdentifier (standard .NET), sub (JWT standard), or userId
+                var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier) 
+                                  ?? User.FindFirst("sub") 
+                                  ?? User.FindFirst("userId");
                 if (userIdClaim != null && Guid.TryParse(userIdClaim.Value, out var parsedUserId))
                 {
                     userId = parsedUserId;

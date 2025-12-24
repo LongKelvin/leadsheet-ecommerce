@@ -91,14 +91,15 @@ export class CheckoutPaymentComponent implements OnInit, OnDestroy {
       // Create Payment Element (card input UI)
       this.paymentElement = this.paymentService.createPaymentElement(this.elements);
 
-      // Wait for DOM to be ready
+      // Set isLoading to false FIRST to render the DOM element
+      this.isLoading = false;
+
+      // Wait for Angular to render the DOM element, then mount
       setTimeout(() => {
         if (this.paymentElementRef?.nativeElement && this.paymentElement) {
           this.paymentElement.mount(this.paymentElementRef.nativeElement);
-          this.isLoading = false;
         } else {
           this.errorMessage = 'Failed to render payment form. Please refresh the page.';
-          this.isLoading = false;
         }
       }, 100);
 
