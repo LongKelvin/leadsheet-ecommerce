@@ -56,17 +56,9 @@ public sealed class FileDeliveryPreparedEventConsumer : BackgroundService
                 "Connecting to RabbitMQ: {HostName}:{Port}, Exchange: {ExchangeName}, Queue: {QueueName}",
                 _options.HostName, _options.Port, exchangeName, queueName);
 
-            // Declare exchange
-            try
-            {
-                await _channel.ExchangeDeclarePassiveAsync(exchangeName, stoppingToken);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Exchange {ExchangeName} not found, declaring as fanout", exchangeName);
-                _channel = await _connection.CreateChannelAsync(cancellationToken: stoppingToken);
-                await _channel.ExchangeDeclareAsync(exchangeName, ExchangeType.Fanout, durable: true, autoDelete: false, arguments: null, cancellationToken: stoppingToken);
-            }
+            // Declare exchange (create if doesn't exist)
+            await _channel.ExchangeDeclareAsync(exchangeName, ExchangeType.Fanout, durable: true, autoDelete: false, arguments: null, cancellationToken: stoppingToken);
+            _logger.LogInformation("Exchange {ExchangeName} declared/verified", exchangeName);
 
             await _channel.QueueDeclareAsync(queueName, durable: true, exclusive: false, autoDelete: false, arguments: null, cancellationToken: stoppingToken);
             await _channel.QueueBindAsync(queueName, exchangeName, routingKey: "", cancellationToken: stoppingToken);
