@@ -1,7 +1,9 @@
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OrderService.Application.Services;
+using OrderService.Infrastructure.Messaging;
 using RabbitMQ.Client;
 
 namespace OrderService.Infrastructure.Services;
@@ -15,12 +17,40 @@ public sealed class RabbitMQEventPublisher : IEventPublisher
     private readonly ILogger<RabbitMQEventPublisher> _logger;
     private readonly string _exchangeName;
 
-    public RabbitMQEventPublisher(ILogger<RabbitMQEventPublisher> logger, string exchangeName)
+    public RabbitMQEventPublisher(
+        IOptions<RabbitMQOptions> options,
+        ILogger<RabbitMQEventPublisher> logger,
+        string exchangeName)
     {
         _logger = logger;
         _exchangeName = exchangeName;
-        // TODO: Initialize RabbitMQ connection when configuration is available
-        _connection = null;
+        var opts = options.Value;
+
+        _logger.LogInformation(
+            "Initializing RabbitMQEventPublisher - Host: {Host}, Port: {Port}, Exchange: {Exchange}",
+            opts.HostName, opts.Port, _exchangeName);
+
+        try
+        {
+            var factory = new ConnectionFactory
+            {
+                HostName = opts.HostName,
+                UserName = opts.UserName,
+                Password = opts.Password,
+                Port = opts.Port,
+                VirtualHost = opts.VirtualHost,
+                AutomaticRecoveryEnabled = true,
+                NetworkRecoveryInterval = TimeSpan.FromSeconds(10)
+            };
+
+            _connection = factory.CreateConnectionAsync().GetAwaiter().GetResult();
+            _logger.LogInformation("RabbitMQ connection established successfully");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to initialize RabbitMQ connection. Event publishing will be disabled.");
+            _connection = null;
+        }
     }
 
     public async Task PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default)

@@ -11,7 +11,7 @@ public sealed record OrderCreatedEvent : IDomainEvent
 
     // Order Identity
     public required Guid OrderId { get; init; }
-    public required Guid? UserId { get; init; }
+    public required Guid UserId { get; init; } // Now non-nullable - guest users created for anonymous purchases
     public required Guid LeadSheetId { get; init; }
 
     // Pricing

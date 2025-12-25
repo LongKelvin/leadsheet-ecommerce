@@ -150,7 +150,7 @@ public sealed class OrderReadModelRepository : Application.Repositories.IOrderRe
         return new AppOrderReadModel
         {
             Id = entity.Id,
-            UserId = entity.UserId,
+            UserId = entity.UserId ?? Guid.Empty, // Fix: handle Guid? to Guid conversion
             LeadSheetId = entity.LeadSheetId,
             Price = entity.Price,
             Currency = entity.Currency,

@@ -19,9 +19,11 @@ namespace UserService.Application.Features.Users.DTOs.Mappers
 
             // Use ProfilePictureObjectKey if available, otherwise fall back to ProfilePictureUrl
             // This ensures we store object keys in the database, not resolved URLs
+#pragma warning disable CS0618 // Type or member is obsolete
             profile.ProfilePictureUrl = !string.IsNullOrWhiteSpace(request.ProfilePictureObjectKey) 
                 ? request.ProfilePictureObjectKey 
                 : request.ProfilePictureUrl ?? string.Empty;
+#pragma warning restore CS0618 // Type or member is obsolete
             
             profile.Bio = request.Bio;
             profile.UpdatedAt = DateTime.UtcNow;
@@ -39,9 +41,11 @@ namespace UserService.Application.Features.Users.DTOs.Mappers
                 CreatedAt = DateTime.UtcNow,
                 DateOfBirth = request.DateOfBirth,
                 // Use ProfilePictureObjectKey if available, otherwise fall back to ProfilePictureUrl
+#pragma warning disable CS0618 // Type or member is obsolete
                 ProfilePictureUrl = !string.IsNullOrWhiteSpace(request.ProfilePictureObjectKey) 
                     ? request.ProfilePictureObjectKey 
                     : request.ProfilePictureUrl ?? string.Empty,
+#pragma warning restore CS0618 // Type or member is obsolete
                 Bio = request.Bio,
                 MusicalGenres = request.MusicalGenres,
                 Instruments = request.Instruments,

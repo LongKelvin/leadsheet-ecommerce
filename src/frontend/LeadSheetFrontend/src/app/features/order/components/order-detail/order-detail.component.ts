@@ -10,7 +10,7 @@ import { OrderDto } from '../../../../api/order-client';
   standalone: true,
   imports: [CommonModule],
   templateUrl: './order-detail.component.html',
-  styleUrls: ['./order-detail.component.css']
+  styleUrls: ['./order-detail.component.css', './order-detail-payment-styles.css']
 })
 export class OrderDetailComponent implements OnInit, OnDestroy {
   order: OrderDto | null = null;
@@ -53,13 +53,12 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
           this.order = order;
           this.isLoading = false;
 
-          // Start polling if order is still pending
-          if (order.status === 'Pending') {
+          // Start polling if order is waiting for payment confirmation
+          if (order.status === 'PendingPayment' || order.status === 'Pending') {
             this.startPolling(orderId);
           }
         },
         error: (error) => {
-          console.error('Failed to load order:', error);
           this.errorMessage = error?.error?.message || 'Failed to load order details';
           this.isLoading = false;
         }
@@ -80,14 +79,13 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
           if (order) {
             this.order = order;
 
-            // Stop polling when status is no longer Pending
-            if (order.status !== 'Pending') {
+            // Stop polling when status changes from pending states
+            if (order.status !== 'PendingPayment' && order.status !== 'Pending') {
               this.isPolling = false;
             }
           }
         },
         error: (error) => {
-          console.error('Polling error:', error);
           this.isPolling = false;
         },
         complete: () => {
@@ -109,17 +107,54 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
 
   getStatusClass(status: string | undefined): string {
     switch (status) {
+      case 'Paid':
       case 'Completed':
         return 'status-completed';
       case 'Failed':
         return 'status-failed';
+      case 'PendingPayment':
       case 'Pending':
         return 'status-pending';
+      case 'Refunded':
+        return 'status-refunded';
       case 'Processing':
         return 'status-processing';
       default:
         return 'status-default';
     }
+  }
+
+  getStatusDisplayText(status: string | undefined): string {
+    switch (status) {
+      case 'PendingPayment':
+        return 'Pending Payment';
+      case 'Paid':
+        return 'Paid';
+      case 'Completed':
+        return 'Completed';
+      case 'Failed':
+        return 'Payment Failed';
+      case 'Refunded':
+        return 'Refunded';
+      case 'Pending':
+        return 'Processing';
+      default:
+        return status || 'Unknown';
+    }
+  }
+
+  canRetryPayment(): boolean {
+    return this.order?.status === 'Failed' && !!this.order.price && this.order.price > 0;
+  }
+
+  retryPayment(): void {
+    if (!this.order || !this.canRetryPayment()) {
+      return;
+    }
+
+    // Navigate back to cart or directly to payment
+    // For simplicity, navigate to cart with item already in place
+    this.router.navigate(['/cart']);
   }
 
   backToCatalog(): void {

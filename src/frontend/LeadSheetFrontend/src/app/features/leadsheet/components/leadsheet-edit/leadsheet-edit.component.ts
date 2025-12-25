@@ -206,7 +206,6 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
           this.loadCurrentPdfInfo(leadsheet);
         },
         error: (error: any) => {
-          console.error('Error loading leadsheet:', error);
           this.updateSubmissionState({ error: 'Failed to load leadsheet. Please try again.' });
 
           setTimeout(() => this.router.navigate(['/leadsheets']), 3000);
@@ -217,15 +216,12 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
   private populateFormWithReferenceData(leadsheet: LeadSheetDto): void {
     combineLatest([
       this.composers$.pipe(catchError(err => {
-        console.error('Failed to load composers:', err);
         return of([]);
       })),
       this.genres$.pipe(catchError(err => {
-        console.error('Failed to load genres:', err);
         return of([]);
       })),
       this.musicalKeys$.pipe(catchError(err => {
-        console.error('Failed to load musical keys:', err);
         return of([]);
       }))
     ]).pipe(
@@ -844,7 +840,6 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
         this.hideCreateMusicianModal();
       }
     } catch (error) {
-      console.error('Error creating musician:', error);
       this.notificationService.showError('Failed to create musician. Please try again.');
     } finally {
       this.isCreatingMusician = false;
@@ -975,7 +970,6 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
           });
         },
         error: (error: any) => {
-          console.error('Error updating leadsheet:', error);
           let errorMessage = 'Failed to update leadsheet. Please try again.';
           if (error.error && error.error.errors) {
             const validationErrors = [];
@@ -1024,7 +1018,6 @@ export class LeadsheetEditComponent implements OnInit, OnDestroy {
         this.updateLeadsheetMetadata();
       },
       error: (error: any) => {
-        console.error('File replacement failed:', error);
         this.uploadErrors.pdf = error.message || 'File replacement failed';
         this.updateSubmissionState({
           error: 'Failed to replace PDF file. Please try again.',

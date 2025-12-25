@@ -212,8 +212,6 @@ export class AuthDebugComponent implements OnInit {
     this.apiTestResult = 'Testing API call...';
     
     const token = this.authService.getToken();
-    console.log('🔍 Debug - Token being sent:', token);
-    console.log('🔍 Debug - Token format check:', token?.startsWith('eyJ') ? 'Looks like JWT' : 'Not standard JWT format');
     
     // Test both with Angular HTTP client (which should use interceptor) and fetch
     this.testWithFetch(userId, token);
@@ -221,7 +219,6 @@ export class AuthDebugComponent implements OnInit {
   }
 
   private testWithFetch(userId: string, token: string | null) {
-    console.log('🧪 Testing with Fetch API...');
     fetch(`http://localhost:5041/api/users/${userId}`, {
       method: 'GET',
       headers: {
@@ -230,7 +227,6 @@ export class AuthDebugComponent implements OnInit {
       }
     })
     .then(response => {
-      console.log('Fetch response:', response.status, response.statusText);
       this.apiTestResult = `FETCH: ${response.status} ${response.statusText}`;
       return response.text();
     })
@@ -244,10 +240,8 @@ export class AuthDebugComponent implements OnInit {
 
   private testWithAngularHttp(userId: string) {
     // This should use the interceptor
-    console.log('🧪 Testing with Angular HttpClient (should use interceptor)...');
     // Note: In a real implementation, we'd inject HttpClient and test here
     // For now, we'll just log that this would test the interceptor
-    console.log('Angular HttpClient test would use the interceptor automatically');
   }
 
   clearStorage() {

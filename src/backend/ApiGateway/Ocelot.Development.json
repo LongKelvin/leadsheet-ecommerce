@@ -262,10 +262,9 @@
         "X-Forwarded-Host": "Claims[host]",
         "X-Forwarded-Proto": "Claims[scheme]"
       },
-      "AddHeadersToDownstream": {
-        "Authorization": "Claims[Authorization]",
-        "X-User-Id": "Claims[sub]",
-        "X-User-Email": "Claims[email]"
+      "AddClaimsToRequest": {
+        "X-User-Id": "sub",
+        "X-User-Email": "email"
       },
       "RateLimitOptions": {
         "ClientWhitelist": [],

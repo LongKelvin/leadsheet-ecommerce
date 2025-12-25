@@ -191,18 +191,15 @@ export class LeadsheetWorkspaceComponent implements OnInit {
   onCreateFromTemplate(): void {
     this.isCreateDropdownOpen = false;
     // TODO: Implement template creation
-    console.log('Create from template clicked');
   }
 
   onCreateCollection(): void {
     this.isCreateDropdownOpen = false;
     // TODO: Implement collection creation
-    console.log('Create collection clicked');
   }
 
   onImport(): void {
     // TODO: Implement import functionality
-    console.log('Import clicked');
   }
 
   get showDashboardOverview(): boolean {

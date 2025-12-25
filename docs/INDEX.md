@@ -1,72 +1,49 @@
-# LeadSheet E-commerce Documentation Index
+# LeadSheet Ecommerce Documentation Index
 
-Welcome to the LeadSheet E-commerce platform documentation. This documentation provides comprehensive guides for developers, operators, and maintainers.
+## QuickStart
 
-## 📋 **Documentation Structure**
+**New Developers:**
+1. [ENVIRONMENT_GUIDE.md](./ENVIRONMENT_GUIDE.md) - Set up local development
+2. [architecture/ArchitectureOverview.md](./architecture/ArchitectureOverview.md) - System architecture and design decisions
+3. [architecture/SystemDesignOverview.md](./architecture/SystemDesignOverview.md) - Service interactions and execution flows
+4. [guide/lead_sheet_ecommerce_dev_guide.md](./guide/lead_sheet_ecommerce_dev_guide.md) - Development workflows
+5. Service documentation under `services/`
 
-### **Core Documentation**
-- [`README.md`](./README.md) - Project overview and quick start
-- [`ARCHITECTURE_OVERVIEW.md`](./ARCHITECTURE_OVERVIEW.md) - High-level system architecture
-- [`SYSTEM_DESIGN.md`](./SYSTEM_DESIGN.md) - Detailed system design patterns
-- [`INFRASTRUCTURE_DESIGN.md`](./INFRASTRUCTURE_DESIGN.md) - Infrastructure and deployment
+**Operations:**
+- [operations/Deployment-Guide.md](./operations/Deployment-Guide.md) - Deployment strategies and environments
+- [operations/Monitoring-Logging.md](./operations/Monitoring-Logging.md) - Observability and alerting
+- [operations/Database-Management.md](./operations/Database-Management.md) - Database operations
 
-### **Development Guides** (`/guide/`)
-- [`lead_sheet_ecommerce_dev_guide.md`](./guide/lead_sheet_ecommerce_dev_guide.md) - Complete development guide
-- [`ENVIRONMENT_GUIDE.md`](./ENVIRONMENT_GUIDE.md) - Environment setup and configuration
+## ServiceDocumentation
 
-### **Architecture Documentation** (`/architecture/`)
-- [`Gateway-First-Authentication.md`](./architecture/Gateway-First-Authentication.md) - Authentication flow design
-- [`Service-Communication-Setup.md`](./architecture/Service-Communication-Setup.md) - Inter-service communication patterns
+Each service has comprehensive documentation:
 
-### **Service-Specific Documentation** (`/services/`)
-- [`FileStorageService/`](./services/FileStorageService/) - File storage patterns and integration
-- [`UserService/`](./services/UserService/) - User management and authentication
-- [`ApiGateway/`](./services/ApiGateway/) - Gateway configuration and routing
+- [services/ApiGateway/ServiceDocumentation.md](./services/ApiGateway/ServiceDocumentation.md)
+- [services/UserService/ServiceDocumentation.md](./services/UserService/ServiceDocumentation.md)
+- [services/FileStorageService/ServiceDocumentation.md](./services/FileStorageService/ServiceDocumentation.md)
+- [services/LeadService/ServiceDocumentation.md](./services/LeadService/ServiceDocumentation.md)
+- [services/PaymentService/ServiceDocumentation.md](./services/PaymentService/ServiceDocumentation.md)
+- [services/OrderService/ServiceDocumentation.md](./services/OrderService/ServiceDocumentation.md)
 
-### **Integration Patterns** (`/integration/`)
-- [`Event-Driven-Architecture.md`](./integration/Event-Driven-Architecture.md) - RabbitMQ messaging patterns
-- [`Cross-Service-Communication.md`](./integration/Cross-Service-Communication.md) - Service discovery and HTTP communication
-- [`File-Storage-Integration.md`](./integration/File-Storage-Integration.md) - Complete file operations workflow
+## Architecture
 
-### **Operations** (`/operations/`)
-- [`Deployment-Guide.md`](./operations/Deployment-Guide.md) - Docker and production deployment
-- [`Monitoring-Logging.md`](./operations/Monitoring-Logging.md) - Observability and troubleshooting
-- [`Database-Management.md`](./operations/Database-Management.md) - Database setup and migrations
+**High-Level Documentation:**
+- [architecture/ArchitectureOverview.md](./architecture/ArchitectureOverview.md) - Complete system architecture, decisions, and constraints
+- [architecture/SystemDesignOverview.md](./architecture/SystemDesignOverview.md) - Service responsibilities, communication flows, and execution patterns
 
-### **Reference** (`/reference/`)
-- [`Constants-and-Configuration.md`](./reference/Constants-and-Configuration.md) - System constants and config patterns
-- [`API-Endpoints.md`](./reference/API-Endpoints.md) - Complete API reference
-- [`Event-Catalog.md`](./reference/Event-Catalog.md) - Domain and integration events
+**Detailed Patterns:**
+- [architecture/Gateway-First-Authentication.md](./architecture/Gateway-First-Authentication.md) - OAuth2/OIDC authentication flow
+- [architecture/Service-Communication-Setup.md](./architecture/Service-Communication-Setup.md) - HTTP and event-driven communication
+- [architecture/File-Access-Patterns-in-Microservices.md](./architecture/File-Access-Patterns-in-Microservices.md) - File storage patterns
 
-## 🚀 **Quick Navigation**
+## Integration
 
-### **For New Developers**
-1. Start with [`README.md`](./README.md) for project overview
-2. Follow [`ENVIRONMENT_GUIDE.md`](./ENVIRONMENT_GUIDE.md) for setup
-3. Read [`lead_sheet_ecommerce_dev_guide.md`](./guide/lead_sheet_ecommerce_dev_guide.md) for development workflows
-4. Reference [`ARCHITECTURE_OVERVIEW.md`](./ARCHITECTURE_OVERVIEW.md) for system understanding
+- [integration/Cross-Service-Communication.md](./integration/Cross-Service-Communication.md) - HTTP/REST service-to-service communication
+- [integration/Event-Driven-Architecture.md](./integration/Event-Driven-Architecture.md) - RabbitMQ event-driven messaging patterns
+- [services/FileStorageService/Integration-Guide.md](./services/FileStorageService/Integration-Guide.md) - FileStorageService integration patterns
 
-### **For Integration Work**
-1. [`Cross-Service-Communication.md`](./integration/Cross-Service-Communication.md) - Service integration patterns
-2. [`Event-Driven-Architecture.md`](./integration/Event-Driven-Architecture.md) - Messaging patterns
-3. [`File-Storage-Integration.md`](./integration/File-Storage-Integration.md) - File operations
+## Reference
 
-### **For Operations Teams**
-1. [`Deployment-Guide.md`](./operations/Deployment-Guide.md) - Production deployment
-2. [`Monitoring-Logging.md`](./operations/Monitoring-Logging.md) - System monitoring
-3. [`Database-Management.md`](./operations/Database-Management.md) - Database operations
-
-## 🔄 **Documentation Updates**
-
-This documentation is maintained alongside the codebase and follows these principles:
-
-- **Living Documentation**: Updated with code changes
-- **Architecture Decision Records**: Major decisions documented with context
-- **Practical Examples**: Real-world usage patterns and code samples
-- **Cross-Referenced**: Links to related coding instructions and implementation
-
-## 📚 **Related Resources**
-
-- **Coding Instructions**: [`../.github/copilot-instructions.md`](../.github/copilot-instructions.md) - Development patterns and conventions
-- **API Documentation**: Generated from OpenAPI specifications
-- **Source Code**: [`../src/`](../src/) - Implementation reference
+- [reference/API-Endpoints.md](./reference/API-Endpoints.md) - API documentation
+- [reference/Constants-and-Configuration.md](./reference/Constants-and-Configuration.md) - Configuration patterns
+- [reference/Event-Catalog.md](./reference/Event-Catalog.md) - Event definitions

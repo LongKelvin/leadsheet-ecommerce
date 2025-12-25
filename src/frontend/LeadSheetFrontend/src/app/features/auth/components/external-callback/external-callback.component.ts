@@ -23,20 +23,13 @@ export class CallbackComponent implements OnInit {
 
   ngOnInit(): void {
     if (!isPlatformBrowser(this.platformId)) {
-      console.warn(
-        'Callback skipped: running in SSR. Waiting for client-side rendering.'
-      );
       return;
     }
 
-    console.log(
-      'CallbackComponent running in browser, processing /auth/callback'
-    );
     this.loading = true;
 
     // Extract parameters BEFORE calling the service
     this.route.queryParams.subscribe((params) => {
-      console.log('Callback query params:', params);
 
       const code = params['code'];
       const state = params['state'];
@@ -49,7 +42,6 @@ export class CallbackComponent implements OnInit {
           catchError((err) => {
             this.error =
               err.message || 'Google login failed. Please try again.';
-            console.error('Callback error:', err);
             this.router.navigate(['/auth/login'], {
               queryParams: { error: this.error },
             });
@@ -59,15 +51,13 @@ export class CallbackComponent implements OnInit {
         .subscribe({
           next: (result) => {
             if (result) {
-              console.log('Google callback successful:', result.message);
-              this.router.navigate(['/home']);
+              // Navigation is already handled by AuthService via AuthFlowService
+              // No need to navigate here - it would override the correct navigation
             } else {
-              console.warn('No result from handleGoogleCallback');
             }
             this.loading = false;
           },
           complete: () => {
-            console.log('Callback processing complete');
             this.loading = false;
           },
         });

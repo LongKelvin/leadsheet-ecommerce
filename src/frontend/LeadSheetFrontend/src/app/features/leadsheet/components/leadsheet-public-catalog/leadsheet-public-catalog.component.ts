@@ -83,7 +83,6 @@ export class LeadsheetPublicCatalogComponent implements OnInit, OnDestroy {
           this.availableGenres = genres;
         },
         error: (error: any) => {
-          console.error('Error loading genres:', error);
         }
       });
   }
@@ -116,7 +115,6 @@ export class LeadsheetPublicCatalogComponent implements OnInit, OnDestroy {
         this.isLoading = false;
       },
       error: (error: any) => {
-        console.error('Error loading leadsheets:', error);
         this.notificationService.error('Failed to load leadsheets. Please try again.');
         this.isLoading = false;
       }

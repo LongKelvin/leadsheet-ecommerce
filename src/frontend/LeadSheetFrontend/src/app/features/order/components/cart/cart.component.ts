@@ -7,6 +7,7 @@ import { OrderService } from '../../../../core/services/order.service';
 import { CartItem } from '../../../../core/models/order.models';
 import { CreateOrderRequest } from '../../../../api/order-client';
 import { AuthService } from '../../../../core/services/auth.service';
+import { AuthFlowService } from '../../../../core/services/auth-flow.service';
 
 @Component({
   selector: 'app-cart',
@@ -30,6 +31,7 @@ export class CartComponent implements OnInit, OnDestroy {
   constructor(
     private orderService: OrderService,
     private authService: AuthService,
+    private authFlowService: AuthFlowService,
     private router: Router,
     private fb: FormBuilder
   ) {
@@ -64,6 +66,9 @@ export class CartComponent implements OnInit, OnDestroy {
               confirmEmail: false
             });
           }
+          
+          // Check for pending checkout from localStorage (after login redirect)
+          this.restorePendingCheckout();
         }
       });
   }
@@ -174,27 +179,101 @@ export class CartComponent implements OnInit, OnDestroy {
       isAnonymousUser: isAnonymousUser
     });
 
-    console.log('Creating order:', {
-      isAuthenticated: this.isAuthenticated,
-      isAnonymousUser: isAnonymousUser,
-      email: userEmail
-    });
-
     this.orderService.createOrder(orderRequest)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (orderId) => {
-          console.log('Order created with ID:', orderId);
+        next: (response) => {
           this.orderService.clearCart();
-          // Navigate to order detail page using the returned order ID
-          this.router.navigate(['/orders', orderId]);
+
+          // CRITICAL: Check if payment is required
+          if (response.clientSecret) {
+            // PAID ORDER: Navigate to payment page with clientSecret
+            this.router.navigate(['/checkout/payment', response.orderId], {
+              queryParams: { clientSecret: response.clientSecret }
+            });
+          } else {
+            // FREE ORDER: Navigate directly to order detail page
+            this.router.navigate(['/orders', response.orderId]);
+          }
         },
         error: (error) => {
-          console.error('Order creation failed:', error);
-          this.errorMessage = error?.error?.message || 'Failed to create order. Please try again.';
-          this.isSubmitting = false;
+          // Check if this is a 409 Conflict (user already exists)
+          if (error.status === 409 && error.error?.requiresLogin) {
+            // User account exists, redirect to login with context
+            this.handleExistingUserRedirect(userEmail, userFullName);
+          } else {
+            this.errorMessage = error?.error?.message || 'Failed to create order. Please try again.';
+            this.isSubmitting = false;
+          }
         }
       });
+  }
+
+  /**
+   * Handle redirect when user account already exists (409 Conflict).
+   * Save pending checkout context and redirect to login.
+   */
+  private handleExistingUserRedirect(email: string, fullName: string): void {
+    if (!this.cartItem) return;
+
+    // Save pending checkout using AuthFlowService
+    this.authFlowService.savePendingCheckout({
+      leadsheetId: this.cartItem.leadsheetId,
+      price: this.cartItem.price,
+      currency: this.cartItem.currency,
+      email: email,
+      fullName: fullName
+    });
+
+    // Redirect to login with reason and context
+    this.authFlowService.redirectToLogin(
+      '/cart',
+      'existing_account',
+      email,
+      'You already have an account with us. Please sign in to complete your purchase.'
+    );
+  }
+
+  /**
+   * Restore pending checkout after user returns from login.
+   * This ensures the user continues where they left off.
+   */
+  private restorePendingCheckout(): void {
+    const pendingCheckout = this.authFlowService.getPendingCheckout();
+    
+    if (!pendingCheckout) {
+      return;
+    }
+
+    // Restore cart with pending order
+    const cartItem: CartItem = {
+      leadsheetId: pendingCheckout.leadsheetId,
+      title: 'Pending Order', // Will be loaded from cart state
+      composer: '', // Will be loaded from cart state
+      price: pendingCheckout.price,
+      currency: pendingCheckout.currency,
+      licenseType: 'personal' // Default license type
+    };
+
+    // Only restore if cart is empty
+    if (!this.cartItem) {
+      this.orderService.addToCart(cartItem);
+    } else {
+    }
+
+    // Pre-fill form with pending checkout data
+    this.checkoutForm.patchValue({
+      email: pendingCheckout.email || '',
+      fullName: pendingCheckout.fullName || '',
+      confirmEmail: false
+    });
+
+    // Show checkout form automatically
+    this.showCheckoutForm = true;
+    this.showSignInPrompt = false;
+
+    // Clear pending checkout
+    this.authFlowService.clearPendingCheckout();
   }
 
   continueShopping(): void {

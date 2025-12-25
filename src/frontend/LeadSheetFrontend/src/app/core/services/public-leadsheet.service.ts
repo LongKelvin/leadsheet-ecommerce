@@ -45,10 +45,8 @@ export class PublicLeadsheetService {
       sortOrder
     ).pipe(
       tap((response) => {
-        console.log('Public catalog response:', response);
       }),
       catchError((error) => {
-        console.error('Error fetching public catalog:', error);
         return throwError(() => new Error('Failed to load sheet music catalog. Please try again.'));
       })
     );
@@ -60,10 +58,8 @@ export class PublicLeadsheetService {
   getPublicLeadSheet(id: string): Observable<LeadSheetDto> {
     return this.publicLeadsheetApiClient.getPublicLeadSheet(id).pipe(
       tap((response) => {
-        console.log('Public leadsheet detail:', response);
       }),
       catchError((error) => {
-        console.error('Error fetching leadsheet details:', error);
         let errorMessage = 'Failed to load sheet music details. ';
         if (error.status === 404) {
           errorMessage += 'Sheet music not found.';
@@ -81,10 +77,8 @@ export class PublicLeadsheetService {
   searchPublicLeadSheets(query: string): Observable<PaginatedResultOfLeadSheetDto> {
     return this.publicLeadsheetApiClient.searchPublicLeadSheets(query).pipe(
       tap((response) => {
-        console.log('Search results:', response);
       }),
       catchError((error) => {
-        console.error('Error searching leadsheets:', error);
         return throwError(() => new Error('Search failed. Please try again.'));
       })
     );
@@ -96,10 +90,8 @@ export class PublicLeadsheetService {
   getAvailableGenres(): Observable<string[]> {
     return this.publicLeadsheetApiClient.getAvailableGenres().pipe(
       tap((response) => {
-        console.log('Available genres:', response);
       }),
       catchError((error) => {
-        console.error('Error fetching genres:', error);
         return throwError(() => new Error('Failed to load genres.'));
       })
     );
@@ -111,10 +103,8 @@ export class PublicLeadsheetService {
   getFeaturedLeadSheets(): Observable<LeadSheetDto[]> {
     return this.publicLeadsheetApiClient.getFeaturedLeadSheets().pipe(
       tap((response) => {
-        console.log('Featured leadsheets:', response);
       }),
       catchError((error) => {
-        console.error('Error fetching featured leadsheets:', error);
         return throwError(() => new Error('Failed to load featured sheet music.'));
       })
     );

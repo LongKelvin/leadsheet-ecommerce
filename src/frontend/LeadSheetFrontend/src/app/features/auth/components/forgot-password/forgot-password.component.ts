@@ -58,7 +58,6 @@ export class ForgotPasswordComponent {
   }
 
   navigate(path: string) {
-    console.log('Navigating to:', path);
     this.router
       .navigate([path])
       .catch((err) => console.error('Navigation error:', err));

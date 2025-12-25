@@ -6,7 +6,7 @@ namespace OrderService.Application.Models;
 public sealed class OrderReadModel
 {
     public Guid Id { get; set; }
-    public Guid? UserId { get; set; }
+    public Guid UserId { get; set; } // Now non-nullable - guest users created for anonymous purchases
     public Guid LeadSheetId { get; set; }
     public decimal Price { get; set; }
     public string Currency { get; set; } = string.Empty;

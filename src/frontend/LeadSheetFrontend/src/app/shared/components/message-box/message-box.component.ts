@@ -94,7 +94,6 @@ export class MessageBoxComponent implements OnInit, OnDestroy, OnChanges {
 
     // Ensure data is properly initialized
     if (!this.data) {
-      console.error('MessageBoxComponent: No data provided');
       this.data = {
         title: 'Dialog',
         message: '',

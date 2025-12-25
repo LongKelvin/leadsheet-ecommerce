@@ -103,7 +103,6 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
           this.isLoading = false;
         },
         error: (error) => {
-          console.error('Error loading leadsheets:', error);
           this.snackBar.open('Failed to load leadsheets. Please try again.', 'Close', {
             duration: 5000
           });
@@ -166,7 +165,6 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
         duration: 2000
       });
     } catch (error) {
-      console.error('Error viewing sheet music:', error);
       this.snackBar.open(
         error instanceof Error ? error.message : 'Failed to open sheet music. Please try again.',
         'Close',
@@ -193,7 +191,6 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
         { fallbackToDownload: true }
       );
     } catch (error) {
-      console.error('Error viewing PDF:', error);
       this.snackBar.open(
         error instanceof Error ? error.message : 'Failed to open PDF. Please try again.',
         'Close',
@@ -221,7 +218,6 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
         duration: 2000
       });
     } catch (error) {
-      console.error('Error downloading PDF:', error);
       this.snackBar.open(
         error instanceof Error ? error.message : 'Failed to download PDF. Please try again.',
         'Close',
@@ -300,7 +296,6 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
           this.loadLeadsheets(); // Reload to get updated status
         },
         error: (error) => {
-          console.error('Error publishing leadsheet:', error);
           this.notificationService.error('Failed to publish leadsheet');
         }
       });
@@ -322,7 +317,6 @@ export class LeadsheetListComponent implements OnInit, OnDestroy {
                   this.loadLeadsheets();
                 },
                 error: (error) => {
-                  console.error('Error deleting leadsheet:', error);
                   this.notificationService.error('Failed to delete lead sheet. Please try again.');
                 }
               });

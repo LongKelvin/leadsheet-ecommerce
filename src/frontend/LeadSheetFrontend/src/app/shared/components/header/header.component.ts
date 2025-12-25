@@ -123,7 +123,6 @@ export class HeaderComponent implements OnInit {
   }
 
   navigate(path: string) {
-    console.log('Navigating to:', path); // Debug log
     this.router
       .navigate([path])
       .catch((err) => console.error('Navigation error:', err));
@@ -142,7 +141,6 @@ export class HeaderComponent implements OnInit {
   logout(): void {
     this.authService.logout().subscribe({
       next: () => {
-        console.log('Logged out successfully');
         this.router.navigate(['/auth/login']);
       },
       error: (err) => console.error('Logout error:', err),
@@ -150,7 +148,6 @@ export class HeaderComponent implements OnInit {
   }
 
   toggleContextMenu(): void {
-    console.info('toggleContextMenu clicked');
     this.isContextMenuOpen = !this.isContextMenuOpen;
   }
 

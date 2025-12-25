@@ -34,7 +34,11 @@ Log.Logger = new LoggerConfiguration()
 
 builder.Host.UseSerilog();
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    });
 builder.Services.AddHttpContextAccessor(); // Required for JWT token propagation
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -47,13 +51,14 @@ builder.Services.AddOpenApiConfigure();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        options.Authority = Environment.GetEnvironmentVariable("OIDC_AUTHORITY") ?? "http://localhost:5134";
+        var authority = Environment.GetEnvironmentVariable("OIDC_AUTHORITY") ?? "https://localhost:5001";
+        options.Authority = authority;
         options.RequireHttpsMetadata = false; // Only for development
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateAudience = false,
             ValidateIssuer = true,
-            ValidIssuer = Environment.GetEnvironmentVariable("OIDC_AUTHORITY") ?? "http://localhost:5134",
+            ValidIssuer = authority,
             ValidateLifetime = true,
             ClockSkew = TimeSpan.Zero
         };

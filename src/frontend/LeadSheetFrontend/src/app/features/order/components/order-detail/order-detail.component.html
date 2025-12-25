@@ -19,7 +19,7 @@
         <div class="card-header">
           <h2>Order #{{ order.id }}</h2>
           <span class="status-badge" [ngClass]="getStatusClass(order.status)">
-            {{ order.status }}
+            {{ getStatusDisplayText(order.status) }}
           </span>
         </div>
 
@@ -40,17 +40,48 @@
       </div>
 
       <div *ngIf="isPolling" class="polling-message">
-        <p>Processing your order... (updating automatically)</p>
+        <p>⏳ Processing your payment... (updating automatically)</p>
       </div>
 
+      <!-- Pending Payment Status -->
+      <div *ngIf="order.status === 'PendingPayment'" class="info-message">
+        <h3>⏳ Payment Pending</h3>
+        <p>Waiting for payment confirmation. This usually takes a few seconds.</p>
+      </div>
+
+      <!-- Paid Status -->
+      <div *ngIf="order.status === 'Paid'" class="success-message">
+        <h3>✅ Payment Received</h3>
+        <p>Your payment was successful! We're preparing your files for delivery.</p>
+      </div>
+
+      <!-- Completed Status -->
       <div *ngIf="order.status === 'Completed'" class="success-message">
-        <h3>Order Completed Successfully!</h3>
+        <h3>✅ Order Completed Successfully!</h3>
         <p>Your leadsheet has been delivered. Check your email for download instructions.</p>
       </div>
 
+      <!-- Failed Status -->
       <div *ngIf="order.status === 'Failed'" class="failure-message">
-        <h3>Order Failed</h3>
-        <p>Unfortunately, your order could not be completed. Please contact support or try again.</p>
+        <h3>❌ Payment Failed</h3>
+        <p *ngIf="order.failureReason">{{ order.failureReason }}</p>
+        <p *ngIf="!order.failureReason">Unfortunately, your payment could not be processed.</p>
+        <button *ngIf="canRetryPayment()" class="btn btn-warning" (click)="retryPayment()">
+          Try Again
+        </button>
+      </div>
+
+      <!-- Refunded Status -->
+      <div *ngIf="order.status === 'Refunded'" class="info-message">
+        <h3>🔄 Order Refunded</h3>
+        <p>This order has been refunded. The amount will be returned to your payment method.</p>
+        <p *ngIf="order.failureReason" class="refund-reason">Reason: {{ order.failureReason }}</p>
+      </div>
+
+      <!-- Free Order Success (price = 0) -->
+      <div *ngIf="order.price === 0 && (order.status === 'Paid' || order.status === 'Completed')" class="success-message">
+        <h3>✅ Free Order Completed!</h3>
+        <p>Your free leadsheet is ready. Check your email for download instructions.</p>
       </div>
     </div>
 

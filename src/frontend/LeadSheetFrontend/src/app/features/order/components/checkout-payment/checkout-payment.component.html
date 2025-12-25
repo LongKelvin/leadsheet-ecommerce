@@ -1,0 +1,57 @@
+<div class="checkout-payment-container">
+  <div class="payment-card">
+    <h2 class="payment-title">Complete Your Purchase</h2>
+
+    <!-- Loading State -->
+    <div *ngIf="isLoading" class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading payment form...</p>
+    </div>
+
+    <!-- Error State -->
+    <div *ngIf="errorMessage && !isLoading" class="error-state">
+      <div class="error-icon">⚠️</div>
+      <p class="error-message">{{ errorMessage }}</p>
+      <button (click)="cancelPayment()" class="btn btn-secondary">
+        Return to Cart
+      </button>
+    </div>
+
+    <!-- Payment Form -->
+    <div *ngIf="!isLoading && !errorMessage" class="payment-form">
+      <!-- Stripe Payment Element Container -->
+      <div #paymentElement class="payment-element-container"></div>
+
+      <!-- Error Message (below form) -->
+      <div *ngIf="errorMessage" class="inline-error">
+        {{ errorMessage }}
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="button-group">
+        <button
+          (click)="cancelPayment()"
+          [disabled]="isProcessing"
+          class="btn btn-secondary">
+          Cancel
+        </button>
+        <button
+          (click)="submitPayment()"
+          [disabled]="isProcessing"
+          class="btn btn-primary">
+          <span *ngIf="!isProcessing">Pay Now</span>
+          <span *ngIf="isProcessing">
+            <span class="spinner-small"></span>
+            Processing...
+          </span>
+        </button>
+      </div>
+
+      <!-- Security Notice -->
+      <div class="security-notice">
+        <span class="lock-icon">🔒</span>
+        <span>Payments are securely processed by Stripe</span>
+      </div>
+    </div>
+  </div>
+</div>

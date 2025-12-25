@@ -100,12 +100,12 @@ namespace UserService.Application.Features.Users.DTOs.Mappers
             if (user.Preferences != null)
             {
                 // Ensure UserPreferenceMapper and UserAddressMapper exist and have ToDto methods
-                profileDto.Preferences = [.. user.Preferences.Select(p => UserPreferenceMapper.ToDto(p))];
+                profileDto.Preferences = [.. user.Preferences.Select(p => UserPreferenceMapper.ToDto(p)!)];
             }
 
             if (user.Addresses != null)
             {
-                profileDto.Addresses = [.. user.Addresses.Select(a => UserAddressMapper.ToDto(a))];
+                profileDto.Addresses = [.. user.Addresses.Select(a => UserAddressMapper.ToDto(a)!)];
             }
 
             return profileDto;

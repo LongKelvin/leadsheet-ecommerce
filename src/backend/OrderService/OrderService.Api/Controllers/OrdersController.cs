@@ -38,10 +38,12 @@ public class OrdersController : ControllerBase
     /// <returns>Created order ID</returns>
     /// <response code="201">Order created successfully</response>
     /// <response code="400">Invalid request data</response>
+    /// <response code="409">User account already exists - should sign in instead of guest checkout</response>
     /// <response code="500">Internal server error</response>
     [HttpPost]
-    [ProducesResponseType(typeof(Guid), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(CreateOrderResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> CreateOrder(
         [FromBody] CreateOrderRequest request,
@@ -53,7 +55,10 @@ public class OrdersController : ControllerBase
             Guid? userId = null;
             if (!request.IsAnonymousUser && User.Identity?.IsAuthenticated == true)
             {
-                var userIdClaim = User.FindFirst("sub") ?? User.FindFirst("userId");
+                // Try multiple claim types: NameIdentifier (standard .NET), sub (JWT standard), or userId
+                var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier) 
+                                  ?? User.FindFirst("sub") 
+                                  ?? User.FindFirst("userId");
                 if (userIdClaim != null && Guid.TryParse(userIdClaim.Value, out var parsedUserId))
                 {
                     userId = parsedUserId;
@@ -71,16 +76,28 @@ public class OrdersController : ControllerBase
                 IsAnonymousUser = request.IsAnonymousUser
             };
 
-            var orderId = await _mediator.Send(command, cancellationToken);
+            var response = await _mediator.Send(command, cancellationToken);
 
             _logger.LogInformation(
-                "Order {OrderId} created successfully for user {UserId} (anonymous: {IsAnonymous})",
-                orderId, userId, request.IsAnonymousUser);
+                "Order {OrderId} created successfully for user {UserId} (anonymous: {IsAnonymous}), clientSecret: {HasClientSecret}",
+                response.OrderId, userId, request.IsAnonymousUser, response.ClientSecret != null);
 
             return CreatedAtAction(
                 nameof(GetOrderById),
-                new { id = orderId },
-                orderId);
+                new { id = response.OrderId },
+                response);
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("already exists") && ex.Message.Contains("sign in"))
+        {
+            // User account already exists - return 409 Conflict for frontend to redirect to login
+            _logger.LogWarning(ex, "Guest checkout failed - user account already exists for email in request");
+            return Conflict(new
+            {
+                error = ex.Message,
+                email = request.UserEmail,
+                requiresLogin = true,
+                message = "An account with this email already exists. Please sign in to complete your purchase."
+            });
         }
         catch (Exception ex)
         {

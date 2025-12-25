@@ -9,6 +9,7 @@ using UserService.Api.Models.UserProfiles;
 using UserService.Application.Common.Models;
 using UserService.Application.Features.Users.Commands;
 using UserService.Application.Features.Users.DTOs;
+using UserService.Application.Features.Users.Exceptions;
 using UserService.Application.Features.Users.Queries;
 
 namespace UserService.Api.Controllers
@@ -77,5 +78,81 @@ namespace UserService.Api.Controllers
             var result = await _mediator.Send(command);
             return result.Succeeded ? Ok(result) : BadRequest(result);
         }
+
+        /// <summary>
+        /// Creates a guest user for anonymous purchases.
+        /// Guest users can complete purchases but cannot login until converted to full account.
+        /// </summary>
+        [HttpPost("guest")]
+        [AllowAnonymous] // Allow anonymous calls from OrderService
+        [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(CreateGuestUserResponse))]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        public async Task<ActionResult<CreateGuestUserResponse>> CreateGuestUser([FromBody] CreateGuestUserCommand command)
+        {
+            try
+            {
+                var result = await _mediator.Send(command);
+                return CreatedAtAction(nameof(GetUserProfile), new { id = result.GuestUserId }, result);
+            }
+            catch (UserAlreadyExistsException ex)
+            {
+                // Return 409 Conflict with clear message for frontend to redirect to login
+                return Conflict(new 
+                { 
+                    error = ex.Message,
+                    email = ex.Email,
+                    requiresLogin = true,
+                    message = "This email is already registered. Please sign in to continue."
+                });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { error = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// Converts a guest user account to a full account with password.
+        /// Allows guest users to access their purchases by creating a permanent account.
+        /// </summary>
+        [HttpPost("{id}/convert")]
+        [AllowAnonymous] // Allow conversion without authentication
+        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ConvertGuestToFullAccountResponse))]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<ActionResult<ConvertGuestToFullAccountResponse>> ConvertGuestUser(
+            string id,
+            [FromBody] ConvertGuestUserRequest request)
+        {
+            if (!Guid.TryParse(id, out var userId))
+            {
+                return BadRequest(new { error = "Invalid user ID format" });
+            }
+
+            try
+            {
+                var command = new ConvertGuestToFullAccountCommand
+                {
+                    UserId = userId,
+                    Password = request.Password
+                };
+
+                var result = await _mediator.Send(command);
+                return Ok(result);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { error = ex.Message });
+            }
+        }
+    }
+
+    /// <summary>
+    /// Request model for guest user conversion.
+    /// </summary>
+    public sealed class ConvertGuestUserRequest
+    {
+        public string Password { get; set; } = string.Empty;
     }
 }

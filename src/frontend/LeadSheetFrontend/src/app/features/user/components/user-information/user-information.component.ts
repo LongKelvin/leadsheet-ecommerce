@@ -78,7 +78,6 @@ export class UserInformationComponent implements OnInit {
   loadUserProfile(): void {
     this.userService.getUserProfile().subscribe({
       next: (dto) => {
-        console.info("User profile loaded successfully:", {dto});
 
         this.profileForm.patchValue({
           userName: dto.userName,
@@ -100,18 +99,14 @@ export class UserInformationComponent implements OnInit {
         this.profilePicturePreview = dto.profilePictureUrl || '';
         this.profilePictureObjectKey = dto.profilePictureObjectKey || '';
 
-        console.log("Resolved profile picture URL:", this.profilePicturePreview);
-        console.log("Profile picture object key:", this.profilePictureObjectKey);
 
         // Generate fallback avatar text for when no profile picture is available
         const fallbackName = this.profileForm.value.userName || dto.userName || dto.email || '';
         this.userTextAvatar = generateUserAvatarTextByUserName(fallbackName);
 
-        console.info("Profile picture preview set:", this.profilePicturePreview);
       },
       error: (err) => {
         this.errorMessage = err.message || 'Failed to load profile. Please try again.';
-        console.error('Profile load error:', err);
       },
     });
   }
@@ -145,7 +140,6 @@ export class UserInformationComponent implements OnInit {
    */
   onFileSelectedFromDialog(result: FileUploadResult): void {
     // File is selected, preview is handled by the dialog
-    console.log('File selected:', result.file.name);
   }
 
   /**
@@ -200,7 +194,6 @@ export class UserInformationComponent implements OnInit {
         this.uploadProgress = 0;
         this.errorMessage = err.message || 'Failed to upload profile picture.';
         this.closeUploadDialog();
-        console.error('Upload error:', err);
       },
     });
   }
@@ -256,13 +249,11 @@ export class UserInformationComponent implements OnInit {
       profilePictureUrl: undefined
     };
 
-    console.info("Updating user profile with data:", updatedProfile);
 
     this.userService.updateUserProfile(updatedProfile).subscribe({
       next: () => {
         this.successMessage = 'Profile updated successfully!';
         this.isSubmitting = false;
-        console.info("Profile update completed successfully");
 
         // Optionally reload the profile to get any server-side updates
         // This ensures we have the latest data including any resolved URLs
@@ -273,7 +264,6 @@ export class UserInformationComponent implements OnInit {
       error: (err) => {
         this.errorMessage = err.message || 'Failed to update profile. Please try again.';
         this.isSubmitting = false;
-        console.error('Update error:', err);
       },
     });
   }

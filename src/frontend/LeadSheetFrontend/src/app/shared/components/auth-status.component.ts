@@ -254,7 +254,6 @@ export class AuthStatusComponent implements OnInit, OnDestroy {
 
   forceTokenCheck(): void {
     this.tokenMonitor.forceCheck();
-    console.log('🔍 Manual token check triggered');
   }
 
   refreshToken(): void {
@@ -269,13 +268,11 @@ export class AuthStatusComponent implements OnInit, OnDestroy {
     localStorage.removeItem('refresh_token');
     localStorage.removeItem('auth_user');
     localStorage.removeItem('token_expiry');
-    console.log('Cleared all authentication storage');
     this.updateState();
   }
 
   logout(): void {
     this.authService.logout();
-    console.log('🚪 Manual logout triggered');
   }
 
   formatTime(milliseconds: number): string {

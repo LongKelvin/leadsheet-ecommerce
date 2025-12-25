@@ -2,11 +2,15 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using OrderService.Application.Repositories;
 using OrderService.Application.Services;
 using OrderService.Domain.Repositories;
 using OrderService.Infrastructure.Data;
+using OrderService.Infrastructure.Messaging;
+using OrderService.Infrastructure.Messaging.Consumers;
+using OrderService.Infrastructure.Messaging.Handlers;
 using OrderService.Infrastructure.Repositories;
 using OrderService.Infrastructure.Services;
 
@@ -65,13 +69,26 @@ public static class DependencyInjection
             client.Timeout = TimeSpan.FromSeconds(30);
         });
 
+        // Register Payment Service HTTP client
+        var paymentServiceUrl = GetConfigValue(configuration, configuration["Services:PaymentService:BaseUrl"], "http://localhost:5141");
+        services.AddHttpClient<IPaymentServiceClient, OrderService.Infrastructure.HttpClients.PaymentServiceClient>(client =>
+        {
+            client.BaseAddress = new Uri(paymentServiceUrl);
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+
         // Register event publisher
+        // Register event publisher with RabbitMQ options
         var exchangeName = GetConfigValue(configuration, configuration["RabbitMQ:Exchange"], "order.events");
         services.AddSingleton<IEventPublisher>(sp =>
         {
             var logger = sp.GetRequiredService<ILogger<RabbitMQEventPublisher>>();
-            return new RabbitMQEventPublisher(logger, exchangeName);
+            var options = sp.GetRequiredService<IOptions<RabbitMQOptions>>();
+            return new RabbitMQEventPublisher(options, logger, exchangeName);
         });
+
+        // Register RabbitMQ messaging services (direct RabbitMQ.Client, same pattern as LeadService/FileStorageService)
+        services.AddMessagingServices(configuration);
 
         // Register mock payment service for testing
         // TODO: Replace with real payment service integration (Stripe, PayPal, etc.)
@@ -95,6 +112,76 @@ public static class DependencyInjection
             .AddNpgSql(connectionString, name: "database");
 
         return services;
+    }
+
+    /// <summary>
+    /// Configures RabbitMQ messaging services for consuming payment events.
+    /// Follows the same pattern as LeadService and FileStorageService.
+    /// </summary>
+    private static IServiceCollection AddMessagingServices(this IServiceCollection services, IConfiguration configuration)
+    {
+        // Configure RabbitMQ options
+        var rabbitMqOptions = CreateRabbitMqOptions(configuration);
+        services.AddSingleton(rabbitMqOptions);
+        
+        // Also register as IOptions<RabbitMQOptions> for the event publisher
+        services.Configure<RabbitMQOptions>(opts =>
+        {
+            opts.HostName = rabbitMqOptions.HostName;
+            opts.Port = rabbitMqOptions.Port;
+            opts.UserName = rabbitMqOptions.UserName;
+            opts.Password = rabbitMqOptions.Password;
+            opts.VirtualHost = rabbitMqOptions.VirtualHost;
+            opts.PaymentSucceededExchange = rabbitMqOptions.PaymentSucceededExchange;
+            opts.PaymentFailedExchange = rabbitMqOptions.PaymentFailedExchange;
+            opts.PaymentRefundedExchange = rabbitMqOptions.PaymentRefundedExchange;
+            opts.PaymentSucceededQueue = rabbitMqOptions.PaymentSucceededQueue;
+            opts.PaymentFailedQueue = rabbitMqOptions.PaymentFailedQueue;
+            opts.PaymentRefundedQueue = rabbitMqOptions.PaymentRefundedQueue;
+        });
+
+        // Register event handlers
+        services.AddScoped<PaymentSucceededEventHandler>();
+        services.AddScoped<PaymentFailedEventHandler>();
+        services.AddScoped<PaymentRefundedEventHandler>();
+
+        // Register background services for consuming payment events
+        services.AddHostedService<PaymentSucceededEventConsumer>();
+        services.AddHostedService<PaymentFailedEventConsumer>();
+        services.AddHostedService<PaymentRefundedEventConsumer>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Creates RabbitMQ options from environment variables and user secrets.
+    /// Uses GetConfigValue to resolve keys like "RABBITMQ_HOST" to actual values.
+    /// </summary>
+    private static RabbitMQOptions CreateRabbitMqOptions(IConfiguration config)
+    {
+        var rabbitSection = config.GetSection("RabbitMQ");
+
+        var host = GetConfigValue(config, rabbitSection["Host"], "localhost");
+        var port = GetConfigValue(config, rabbitSection["Port"], "5672");
+        var username = GetConfigValue(config, rabbitSection["Username"], "leadsheet_rabbit");
+        var password = GetConfigValue(config, rabbitSection["Password"], "admin@123");
+        var virtualHost = GetConfigValue(config, rabbitSection["VirtualHost"], "/");
+
+        return new RabbitMQOptions
+        {
+            HostName = host,
+            Port = int.TryParse(port, out var portNum) ? portNum : 5672,
+            UserName = username,
+            Password = password,
+            VirtualHost = virtualHost,
+            // PaymentService uses MassTransit which creates exchanges with namespace:type format
+            PaymentSucceededExchange = "PaymentService.Infrastructure.Messaging.Events:PaymentSucceededIntegrationEvent",
+            PaymentFailedExchange = "PaymentService.Infrastructure.Messaging.Events:PaymentFailedIntegrationEvent",
+            PaymentRefundedExchange = "PaymentService.Infrastructure.Messaging.Events:PaymentRefundedIntegrationEvent",
+            PaymentSucceededQueue = "orderservice.payment.succeeded",
+            PaymentFailedQueue = "orderservice.payment.failed",
+            PaymentRefundedQueue = "orderservice.payment.refunded"
+        };
     }
 
     /// <summary>

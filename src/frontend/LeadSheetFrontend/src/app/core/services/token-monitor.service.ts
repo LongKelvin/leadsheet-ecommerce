@@ -49,7 +49,6 @@ export class TokenMonitorService {
 
     this.stopMonitoring();
 
-    console.log('🔍 TokenMonitor: Starting token health monitoring...');
 
     // Check immediately
     this.checkTokenStatus();
@@ -71,7 +70,6 @@ export class TokenMonitorService {
     if (this.monitorSubscription) {
       this.monitorSubscription.unsubscribe();
       this.monitorSubscription = undefined;
-      console.log('⏹️ TokenMonitor: Stopped monitoring');
     }
   }
 
@@ -98,10 +96,8 @@ export class TokenMonitorService {
 
     // Handle token issues
     if (isAuthenticated && !hasValidToken) {
-      console.log('⚠️ TokenMonitor: Invalid token detected, attempting refresh...');
       this.handleInvalidToken();
     } else if (willExpireSoon && hasValidToken) {
-      console.log('⏰ TokenMonitor: Token expires soon, attempting proactive refresh...');
       this.handleTokenExpiringSoon();
     }
   }
@@ -112,11 +108,9 @@ export class TokenMonitorService {
   private handleInvalidToken(): void {
     this.authService.refreshToken().subscribe({
       next: () => {
-        console.log('✅ TokenMonitor: Token refresh successful');
         this.checkTokenStatus(); // Re-check after refresh
       },
       error: (err) => {
-        console.log('❌ TokenMonitor: Token refresh failed, logging out');
         this.authService.logout();
       }
     });
@@ -128,11 +122,9 @@ export class TokenMonitorService {
   private handleTokenExpiringSoon(): void {
     this.authService.refreshToken().subscribe({
       next: () => {
-        console.log('✅ TokenMonitor: Proactive token refresh successful');
         this.checkTokenStatus(); // Re-check after refresh
       },
       error: (err) => {
-        console.log('⚠️ TokenMonitor: Proactive token refresh failed');
         // Don't logout immediately, let it fail naturally
       }
     });
@@ -145,16 +137,13 @@ export class TokenMonitorService {
     const currentStatus = this._tokenStatus.value;
     
     if (currentStatus.isValid !== newStatus.isValid) {
-      console.log(`🔄 TokenMonitor: Token validity changed: ${currentStatus.isValid} -> ${newStatus.isValid}`);
     }
     
     if (currentStatus.willExpireSoon !== newStatus.willExpireSoon) {
-      console.log(`⏰ TokenMonitor: Token expiry warning changed: ${currentStatus.willExpireSoon} -> ${newStatus.willExpireSoon}`);
     }
     
     if (newStatus.isValid) {
       const minutesUntilExpiry = Math.round(newStatus.timeUntilExpiry / 60000);
-      console.log(`🔍 TokenMonitor: Token expires in ${minutesUntilExpiry} minutes`);
     }
   }
 
