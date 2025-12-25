@@ -4,6 +4,7 @@ import {
   signal,
   computed,
   PLATFORM_ID,
+  Injector,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -40,6 +41,7 @@ import {
   generateCodeChallenge,
   generateCodeVerifier,
 } from '../utils/pkceOauthUtil';
+import { AuthFlowService } from './auth-flow.service';
 
 @Injectable({
   providedIn: 'root',
@@ -50,6 +52,7 @@ export class AuthService {
   private readonly route: ActivatedRoute = inject(ActivatedRoute);
   private readonly http: HttpClient = inject(HttpClient);
   private readonly platformId: Object = inject(PLATFORM_ID);
+  private readonly injector: Injector = inject(Injector);
 
   // Token management
   private readonly TOKEN_KEY = 'auth_token';
@@ -125,7 +128,6 @@ export class AuthService {
       if (token && userData) {
         // Check if token is expired
         if (this.isTokenExpired()) {
-          console.log('🕐 Token expired on initialization, attempting refresh...');
           this.attemptTokenRefresh();
         } else {
           this.updateAuthState({
@@ -138,7 +140,6 @@ export class AuthService {
         }
       }
     } catch (error) {
-      console.error('Error initializing auth state:', error);
       this.clearStoredData();
     }
   }
@@ -200,7 +201,6 @@ export class AuthService {
     const timeUntilRefresh = expiry.getTime() - now.getTime() - this.REFRESH_THRESHOLD;
     
     if (timeUntilRefresh > 0) {
-      console.log(`🕐 Token refresh scheduled in ${Math.round(timeUntilRefresh / 60000)} minutes`);
       this.refreshTimer = setTimeout(() => {
         this.attemptTokenRefresh();
       }, timeUntilRefresh);
@@ -228,14 +228,11 @@ export class AuthService {
       return;
     }
     
-    console.log('🔄 Attempting silent token refresh...');
     this.refreshToken().subscribe({
       next: (response) => {
-        console.log('✅ Silent token refresh successful');
         this.scheduleTokenRefresh();
       },
       error: (err) => {
-        console.log('❌ Silent token refresh failed, logging out');
         this.handleLogout();
       }
     });
@@ -325,7 +322,6 @@ export class AuthService {
    */
   loginWithGoogle(returnUrl: string = '/home'): void {
     if (!isPlatformBrowser(this.platformId)) {
-      console.warn('Google login skipped: running in SSR');
       this.router.navigate(['/auth/login'], {
         queryParams: {
           error: 'Google login only available in browser environment',
@@ -342,7 +338,6 @@ export class AuthService {
       codeVerifier = generateCodeVerifier();
     } catch (error) {
       this.setLoading(false);
-      console.error('Failed to generate code verifier:', error);
       this.router.navigate(['/auth/login'], {
         queryParams: { error: 'Failed to initiate Google Sign-In' },
       });
@@ -351,7 +346,8 @@ export class AuthService {
 
     localStorage.setItem('oauth_state', state);
     localStorage.setItem('oauth_code_verifier', codeVerifier);
-    localStorage.setItem('return_url', returnUrl);
+    // Note: returnUrl is already saved by AuthFlowService.redirectToLogin()
+    // We don't save it again to avoid conflicts
 
     from(generateCodeChallenge(codeVerifier)).subscribe({
       next: (codeChallenge) => {
@@ -370,7 +366,6 @@ export class AuthService {
       },
       error: (err) => {
         this.setLoading(false);
-        console.error('Failed to initiate Google Sign-In:', err);
         this.router.navigate(['/auth/login'], {
           queryParams: { error: 'Failed to initiate Google Sign-In' },
         });
@@ -430,8 +425,9 @@ export class AuthService {
               }
 
               localStorage.removeItem('oauth_state');
-              const returnUrl = localStorage.getItem('return_url') || '/home';
-              localStorage.removeItem('return_url');
+              // Use AuthFlowService to get the correct returnUrl and handle post-login flow
+              // This preserves checkout context and pending cart
+              const authFlowService = this.injector.get(AuthFlowService);
 
               return this.exchangeGoogleCodeForToken(code).pipe(
                 switchMap((tokenResponse) =>
@@ -443,7 +439,12 @@ export class AuthService {
                           tokenResponse,
                           'Google login successful'
                         );
-                        this.router.navigate([returnUrl]);
+                        
+                        // Use AuthFlowService to handle post-login navigation
+                        // This ensures checkout context is preserved
+                        const navigateToUrl = authFlowService.handlePostLogin();
+                        this.router.navigateByUrl(navigateToUrl);
+                        
                         return {
                           user: this.currentUser()!,
                           message: 'Google login successful',
@@ -513,8 +514,9 @@ export class AuthService {
           }
 
           localStorage.removeItem('oauth_state');
-          const returnUrl = localStorage.getItem('return_url') || '/home';
-          localStorage.removeItem('return_url');
+          // Use AuthFlowService to get the correct returnUrl and handle post-login flow
+          // This preserves checkout context and pending cart
+          const authFlowService = this.injector.get(AuthFlowService);
 
           return this.exchangeGoogleCodeForToken(code).pipe(
             switchMap((tokenResponse) =>
@@ -526,7 +528,12 @@ export class AuthService {
                       tokenResponse,
                       'Google login successful'
                     );
-                    this.router.navigate([returnUrl]);
+                    
+                    // Use AuthFlowService to handle post-login navigation
+                    // This ensures checkout context is preserved
+                    const navigateToUrl = authFlowService.handlePostLogin();
+                    this.router.navigateByUrl(navigateToUrl);
+                    
                     return {
                       user: this.currentUser()!,
                       message: 'Google login successful',
@@ -641,7 +648,6 @@ export class AuthService {
       .post(`${this.apiUrl}/connect/token`, body.toString(), { headers })
       .pipe(
         catchError((error) => {
-          console.error('Token request failed:', error);
           throw this.createAuthError('Failed to obtain access token', [
             'Token request failed',
           ]);
@@ -1033,7 +1039,6 @@ export class AuthService {
       };
     }
 
-    console.error('Auth Service Error:', authError);
     return throwError(() => authError);
   }
 
@@ -1055,7 +1060,6 @@ export class AuthService {
       const expiry = new Date(now.getTime() + (expiresInSeconds * 1000));
       localStorage.setItem(this.TOKEN_EXPIRY_KEY, expiry.toISOString());
       
-      console.log(`🕐 Token stored, expires at: ${expiry.toLocaleString()}`);
     }
   }
 
@@ -1086,7 +1090,6 @@ export class AuthService {
               : undefined,
           };
         } catch (error) {
-          console.error('Error parsing stored user data:', error);
           return null;
         }
       }
@@ -1131,7 +1134,6 @@ export class AuthService {
     
     // Check if token is expired
     if (this.isTokenExpired()) {
-      console.log('🕐 Token is expired');
       return false;
     }
     

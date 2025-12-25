@@ -3,6 +3,11 @@
     <div class="form-card">
       <h2 class="form-main-title">Welcome back</h2>
 
+      <!-- Info Message Display (for reason-based redirects) -->
+      <div *ngIf="infoMessage" class="info-message-box">
+        {{ infoMessage }}
+      </div>
+
       <!-- Error Message Display -->
       <div *ngIf="errorMessage" class="error-message-box">
         {{ errorMessage }}

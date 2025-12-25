@@ -1,13 +1,14 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import {
   ReactiveFormsModule,
   FormBuilder,
   FormGroup,
   Validators,
 } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../../core/services/auth.service';
+import { AuthFlowService } from '../../../../core/services/auth-flow.service';
 
 @Component({
   selector: 'app-login',
@@ -16,14 +17,19 @@ import { AuthService } from '../../../../core/services/auth.service';
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.css'],
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   loginForm: FormGroup;
   isLoading = false;
   errorMessage = '';
+  infoMessage = '';
+  returnUrl = '/home';
+  reason: 'existing_account' | 'auth_required' | 'session_expired' | null = null;
 
   private readonly fb: FormBuilder = inject(FormBuilder);
   private readonly router: Router = inject(Router);
+  private readonly route: ActivatedRoute = inject(ActivatedRoute);
   private readonly authService: AuthService = inject(AuthService);
+  private readonly authFlowService: AuthFlowService = inject(AuthFlowService);
 
   constructor() {
     this.loginForm = this.fb.group({
@@ -32,14 +38,31 @@ export class LoginComponent {
     });
   }
 
-  login(): void {
-    console.info('Login button is invoking');
+  ngOnInit(): void {
+    // Read query parameters for redirect context
+    this.route.queryParams.subscribe(params => {
+      this.returnUrl = params['returnUrl'] || '/home';
+      this.reason = params['reason'] as 'existing_account' | 'auth_required' | 'session_expired';
+      
+      // Display reason-based message
+      if (this.reason) {
+        this.infoMessage = this.authFlowService.getMessageForReason(
+          this.reason,
+          params['email']
+        );
+      }
+      
+      // Pre-fill email if provided
+      if (params['email']) {
+        this.loginForm.patchValue({ email: params['email'] });
+      }
+    });
+  }
 
+  login(): void {
     if (this.loginForm.valid) {
       this.isLoading = true;
       this.errorMessage = '';
-
-      console.log('Login form submitted:', this.loginForm.value);
 
       this.authService
         .login({
@@ -48,11 +71,11 @@ export class LoginComponent {
         })
         .subscribe({
           next: (result) => {
-            console.log('Login successful', result);
-            this.router.navigate(['/home']);
+            // Use AuthFlowService to handle post-login flow
+            const navigateToUrl = this.authFlowService.handlePostLogin();
+            this.router.navigateByUrl(navigateToUrl);
           },
           error: (error) => {
-            console.error('Login failed', error);
             this.errorMessage = error.message || 'Login failed. Please check your credentials and try again.';
             this.isLoading = false;
           },
@@ -69,14 +92,13 @@ export class LoginComponent {
   }
 
   loginWithGoogle(): void {
-    console.info('Google login button is invoking');
     this.isLoading = true;
     this.errorMessage = '';
-    this.authService.loginWithGoogle('/home');
+    // Use returnUrl from query params, not hardcoded '/home'
+    this.authService.loginWithGoogle(this.returnUrl);
   }
 
   navigate(path: string): void {
-    console.log('Navigating to:', path);
     this.router
       .navigate([path])
       .catch((err) => console.error('Navigation error:', err));

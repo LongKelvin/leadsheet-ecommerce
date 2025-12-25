@@ -285,6 +285,18 @@
   margin-top: 0.25rem;
 }
 
+.info-message-box {
+  background-color: #e0f2fe; /* Light blue background */
+  color: #075985; /* Dark blue text */
+  padding: 0.75rem 1rem;
+  border-radius: 0.375rem;
+  margin-bottom: 1.5rem;
+  text-align: center;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  border: 1px solid #7dd3fc; /* Blue border */
+}
+
 .error-message-box {
   background-color: var(--theme-bg-card); /* Light red background */
   color: #dc2626; /* Darker red text */

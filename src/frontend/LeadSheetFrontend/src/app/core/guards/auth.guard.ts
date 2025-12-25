@@ -3,37 +3,30 @@ import { Router, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/ro
 import { Observable, of } from 'rxjs';
 import { map, catchError, tap } from 'rxjs/operators';
 import { AuthService } from '../services/auth.service';
+import { AuthFlowService } from '../services/auth-flow.service';
 
 export function authGuard(route: ActivatedRouteSnapshot, state: RouterStateSnapshot): Observable<boolean> {
   const authService = inject(AuthService);
+  const authFlowService = inject(AuthFlowService);
   const router = inject(Router);
 
-  console.log('AuthGuard: Checking authentication for route:', state.url);
-
-  // If user is not authenticated, redirect to login
+  // If user is not authenticated, redirect to login with reason
   if (!authService.isAuthenticated()) {
-    console.log('AuthGuard: User not authenticated, redirecting to login');
-    router.navigate(['/auth/login'], { 
-      queryParams: { returnUrl: state.url } 
-    });
+    // Use AuthFlowService for proper redirect with reason
+    authFlowService.redirectToLogin(state.url, 'auth_required');
     return of(false);
   }
 
   // Check if token is valid and not expired
   if (!authService.hasValidToken()) {
-    console.log('AuthGuard: Token expired or invalid, attempting refresh...');
-    
     // Try to refresh token
     return authService.refreshToken().pipe(
       map(() => {
-        console.log('AuthGuard: Token refresh successful');
         return true;
       }),
       catchError((error) => {
-        console.log('AuthGuard: Token refresh failed, redirecting to login');
-        router.navigate(['/auth/login'], { 
-          queryParams: { returnUrl: state.url } 
-        });
+        // Use AuthFlowService with session_expired reason
+        authFlowService.redirectToLogin(state.url, 'session_expired');
         return of(false);
       })
     );
@@ -44,16 +37,13 @@ export function authGuard(route: ActivatedRouteSnapshot, state: RouterStateSnaps
   const fiveMinutes = 5 * 60 * 1000; // 5 minutes in milliseconds
 
   if (timeUntilExpiry <= fiveMinutes) {
-    console.log('AuthGuard: Token expires soon, attempting proactive refresh...');
-    
     // Proactively refresh token but don't block navigation
     authService.refreshToken().subscribe({
-      next: () => console.log('AuthGuard: Proactive token refresh successful'),
-      error: (err) => console.log('AuthGuard: Proactive token refresh failed, will be handled later')
+      next: () => {},
+      error: (err) => {}
     });
   }
 
-  console.log('AuthGuard: Authentication valid, allowing access');
   return of(true);
 }
 
