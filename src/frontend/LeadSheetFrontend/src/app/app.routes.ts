@@ -40,5 +40,9 @@ export const routes: Routes = [
     path: 'orders/:id',
     canActivate: [authGuard],
     loadComponent: () => import('./features/order/components/order-detail/order-detail.component').then(m => m.OrderDetailComponent)
+  },
+  {
+    path: 'order/:orderId/thank-you',
+    loadComponent: () => import('./features/order/components/order-thank-you/order-thank-you.component').then(m => m.OrderThankYouComponent)
   }
 ];

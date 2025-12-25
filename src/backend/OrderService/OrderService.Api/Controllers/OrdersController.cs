@@ -1,11 +1,13 @@
 ﻿using MediatR;
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 using OrderService.Api.Models;
 using OrderService.Application.Commands.CompleteOrder;
 using OrderService.Application.Commands.CreateOrder;
 using OrderService.Application.Commands.FailOrder;
+using OrderService.Application.Commands.ResendDelivery;
 using OrderService.Application.DTOs;
 using OrderService.Application.Queries.GetOrderById;
 using OrderService.Application.Queries.GetUserOrders;
@@ -266,5 +268,70 @@ public class OrdersController : ControllerBase
             _logger.LogError(ex, "Failed to mark order {OrderId} as failed", id);
             return StatusCode(500, new { error = "Failed to mark order as failed", message = ex.Message });
         }
+    }
+
+    /// <summary>
+    /// Resend download links for a paid order.
+    /// Regenerates delivery tokens and triggers email notification.
+    /// Rate limited to prevent abuse.
+    /// </summary>
+    /// <param name="id">Order ID</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>Success message</returns>
+    /// <response code="200">Resend initiated successfully</response>
+    /// <response code="400">Invalid order status</response>
+    /// <response code="401">Not authenticated</response>
+    /// <response code="403">Not authorized to resend for this order</response>
+    /// <response code="404">Order not found</response>
+    /// <response code="429">Rate limit exceeded</response>
+    [HttpPost("{id}/resend-download-links")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ResendDownloadLinks(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        // Get authenticated user ID
+        var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)
+                          ?? User.FindFirst("sub")
+                          ?? User.FindFirst("userId");
+
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
+        {
+            return Unauthorized(new { error = "User ID not found in token" });
+        }
+
+        var command = new ResendDeliveryCommand
+        {
+            OrderId = id,
+            UserId = userId
+        };
+
+        var result = await _mediator.Send(command, cancellationToken);
+
+        if (!result.Success)
+        {
+            return result.ErrorType switch
+            {
+                ResendDeliveryErrorType.NotFound => NotFound(new { error = result.ErrorMessage }),
+                ResendDeliveryErrorType.Unauthorized => Forbid(),
+                ResendDeliveryErrorType.InvalidStatus => BadRequest(new { error = result.ErrorMessage }),
+                ResendDeliveryErrorType.RateLimited => StatusCode(StatusCodes.Status429TooManyRequests, new { error = result.ErrorMessage }),
+                _ => BadRequest(new { error = result.ErrorMessage })
+            };
+        }
+
+        _logger.LogInformation("Resend download links initiated for Order {OrderId}", id);
+
+        return Ok(new
+        {
+            message = "Download links have been sent to your email",
+            orderId = id
+        });
     }
 }

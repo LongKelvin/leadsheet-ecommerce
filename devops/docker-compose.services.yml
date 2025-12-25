@@ -154,6 +154,78 @@ services:
       retries: 3
       start_period: 40s
 
+  # File Delivery Service
+  filedelivery-service:
+    profiles: ["delivery"]
+    build:
+      context: ../src/backend/FileDeliveryService
+      dockerfile: Dockerfile
+    ports:
+      - "5142:80"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+      Database__Host: ${POSTGRES_HOST:-postgres}
+      Database__Port: ${POSTGRES_PORT:-5432}
+      Database__Database: ${DELIVERY_DB_NAME:-leadsheet_delivery}
+      Database__Username: ${POSTGRES_USER:-postgres}
+      Database__Password: ${POSTGRES_PASSWORD}
+      RabbitMQ__Host: ${RABBITMQ_HOST:-rabbitmq}
+      RabbitMQ__Port: ${RABBITMQ_PORT:-5672}
+      RabbitMQ__Username: ${RABBITMQ_USER:-guest}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+      Storage__Endpoint: ${MINIO_ENDPOINT:-minio:9000}
+      Storage__AccessKey: ${MINIO_ACCESS_KEY:-minioadmin}
+      Storage__SecretKey: ${MINIO_SECRET_KEY:-minioadmin}
+      Storage__Bucket: ${MINIO_BUCKET_NAME:-leadsheet-files-dev}
+      Storage__UseSSL: "false"
+      Services__LeadService__BaseUrl: http://lead-service:80
+      Delivery__TokenValidityHours: ${PRESIGNED_URL_EXPIRATION_HOURS:-48}
+      Delivery__RedirectTtlMinutes: ${DOWNLOAD_REDIRECT_URL_TTL_MINUTES:-30}
+      Delivery__BaseDownloadUrl: ${DOWNLOAD_BASE_URL:-http://localhost:4200}
+    depends_on:
+      - rabbitmq
+      - postgres
+      - minio
+    container_name: filedelivery-service
+    networks:
+      - leadsheet_network
+
+  # Notification Service
+  notification-service:
+    profiles: ["notification"]
+    build:
+      context: ../src/backend/NotificationService
+      dockerfile: Dockerfile
+    ports:
+      - "5143:80"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+      Database__Host: ${POSTGRES_HOST:-postgres}
+      Database__Port: ${POSTGRES_PORT:-5432}
+      Database__Database: ${NOTIFICATION_DB_NAME:-leadsheet_notifications}
+      Database__Username: ${POSTGRES_USER:-postgres}
+      Database__Password: ${POSTGRES_PASSWORD}
+      RabbitMQ__Host: ${RABBITMQ_HOST:-rabbitmq}
+      RabbitMQ__Port: ${RABBITMQ_PORT:-5672}
+      RabbitMQ__Username: ${RABBITMQ_USER:-guest}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+      Email__Mode: ${SMTP_MODE:-console}
+      Email__BaseDownloadUrl: ${DOWNLOAD_BASE_URL:-http://localhost:4200}
+      Email__SupportEmail: ${EMAIL_SUPPORT:-support@leadsheetmarket.com}
+      Smtp__Host: ${SMTP_HOST:-smtp.gmail.com}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__Username: ${SMTP_USER}
+      Smtp__Password: ${SMTP_PASSWORD}
+      Smtp__FromEmail: ${SMTP_FROM_EMAIL}
+      Smtp__FromName: ${SMTP_FROM_NAME:-LeadSheets}
+      Smtp__IgnoreCertificateErrors: "true"
+    depends_on:
+      - rabbitmq
+      - postgres
+    container_name: notification-service
+    networks:
+      - leadsheet_network
+
 networks:
   leadsheet_network:
     driver: bridge

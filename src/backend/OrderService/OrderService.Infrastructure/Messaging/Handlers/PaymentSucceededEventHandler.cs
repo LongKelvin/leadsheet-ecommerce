@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Logging;
+using OrderService.Application.IntegrationEvents;
 using OrderService.Application.Repositories;
+using OrderService.Application.Services;
 using OrderService.Domain.Enums;
 using OrderService.Domain.Repositories;
 using OrderService.Infrastructure.Messaging.Events;
@@ -9,21 +11,25 @@ namespace OrderService.Infrastructure.Messaging.Handlers;
 /// <summary>
 /// Handler for PaymentSucceeded integration events from Payment Service.
 /// Transitions order from PendingPayment to Paid status.
+/// Emits OrderPaidIntegrationEvent for downstream services (FileDeliveryService).
 /// Implements idempotency - duplicate events are safely ignored.
 /// </summary>
 public sealed class PaymentSucceededEventHandler
 {
     private readonly IOrderRepository _orderRepository;
     private readonly IOrderReadModelRepository _readModelRepository;
+    private readonly IEventPublisher _eventPublisher;
     private readonly ILogger<PaymentSucceededEventHandler> _logger;
 
     public PaymentSucceededEventHandler(
         IOrderRepository orderRepository,
         IOrderReadModelRepository readModelRepository,
+        IEventPublisher eventPublisher,
         ILogger<PaymentSucceededEventHandler> logger)
     {
         _orderRepository = orderRepository;
         _readModelRepository = readModelRepository;
+        _eventPublisher = eventPublisher;
         _logger = logger;
     }
 
@@ -71,6 +77,30 @@ public sealed class PaymentSucceededEventHandler
                     "Read model not found for Order {OrderId}, cannot update status",
                     @event.OrderId);
             }
+
+            // Emit OrderPaidIntegrationEvent for downstream services (FileDeliveryService)
+            var orderPaidEvent = new OrderPaidIntegrationEvent
+            {
+                OrderId = order.Id,
+                UserId = order.UserId,
+                BuyerEmail = order.UserEmail,
+                BuyerName = order.UserFullName,
+                Items = new List<OrderPaidItem>
+                {
+                    new OrderPaidItem
+                    {
+                        LeadSheetId = order.LeadSheetId,
+                        Title = order.LeadSheetTitle,
+                        Price = order.Price
+                    }
+                }
+            };
+
+            await _eventPublisher.PublishAsync(orderPaidEvent);
+
+            _logger.LogInformation(
+                "OrderPaidIntegrationEvent published for Order {OrderId} to FileDeliveryService",
+                @event.OrderId);
 
             _logger.LogInformation(
                 "Order {OrderId} successfully marked as paid with Payment {PaymentId}",

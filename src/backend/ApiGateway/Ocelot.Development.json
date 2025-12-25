@@ -296,6 +296,48 @@
         "PeriodTimespan": 60,
         "Limit": 30
       }
+    },
+    {
+      "DownstreamPathTemplate": "/api/deliveries/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${FILE_DELIVERY_HOST}",
+          "Port": "${FILE_DELIVERY_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/deliveries/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST" ],
+      "AddHeadersToRequest": {
+        "X-Forwarded-Host": "Claims[host]",
+        "X-Forwarded-Proto": "Claims[scheme]"
+      },
+      "RateLimitOptions": {
+        "ClientWhitelist": [],
+        "EnableRateLimiting": true,
+        "Period": "1m",
+        "PeriodTimespan": 60,
+        "Limit": 50
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/api/downloads/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${FILE_DELIVERY_HOST}",
+          "Port": "${FILE_DELIVERY_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/downloads/{everything}",
+      "UpstreamHttpMethod": [ "GET" ],
+      "RateLimitOptions": {
+        "ClientWhitelist": [],
+        "EnableRateLimiting": true,
+        "Period": "1m",
+        "PeriodTimespan": 60,
+        "Limit": 20
+      }
     }
   ],
   "GlobalConfiguration": {

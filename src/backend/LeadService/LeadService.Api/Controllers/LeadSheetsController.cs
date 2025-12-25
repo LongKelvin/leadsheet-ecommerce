@@ -9,6 +9,7 @@ using LeadService.Application.Features.LeadSheets.Commands.DeleteLeadSheet;
 using LeadService.Application.Features.LeadSheets.Commands.PublishLeadSheet;
 using LeadService.Application.Features.LeadSheets.Commands.UpdateLeadSheet;
 using LeadService.Application.Features.LeadSheets.Queries.GetLeadSheet;
+using LeadService.Application.Features.LeadSheets.Queries.GetLeadSheetFileInfo;
 using LeadService.Application.Features.LeadSheets.Queries.GetLeadSheetsPaginated;
 using LeadService.Application.Features.LeadSheets.Queries.GetMyLeadSheets;
 using LeadService.Domain.Enums;
@@ -627,6 +628,55 @@ public class LeadSheetsController(IMediator mediator, ILogger<LeadSheetsControll
         {
             _logger.LogError(ex, "Error transitioning status for leadsheet {LeadSheetId}", id);
             return StatusCode(500, "An error occurred while updating the status");
+        }
+    }
+
+    /// <summary>
+    /// Get file information for a lead sheet (internal endpoint for FileDeliveryService).
+    /// Returns the storage object key and metadata needed for digital delivery.
+    /// </summary>
+    /// <param name="id">Lead sheet ID</param>
+    /// <returns>File information for delivery</returns>
+    /// <remarks>
+    /// This endpoint is intended for internal service-to-service communication.
+    /// It returns the MinIO object key which should not be exposed to end users.
+    /// </remarks>
+    [HttpGet("{id:guid}/file-info")]
+    [AllowAnonymous] // Internal service communication - secured by network isolation
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(LeadSheetFileInfoResult))]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<LeadSheetFileInfoResult>> GetFileInfo(Guid id)
+    {
+        try
+        {
+            if (id == Guid.Empty)
+            {
+                return BadRequest("Invalid leadsheet ID");
+            }
+
+            var query = new GetLeadSheetFileInfoQuery(id);
+            var result = await _mediator.Send(query);
+
+            if (result == null)
+            {
+                _logger.LogWarning("File info requested for non-existent lead sheet {LeadSheetId}", id);
+                return NotFound($"Leadsheet with ID {id} not found");
+            }
+
+            if (!result.HasMainFile)
+            {
+                _logger.LogWarning("File info requested for lead sheet {LeadSheetId} but no main file exists", id);
+                return NotFound($"Leadsheet with ID {id} has no main file");
+            }
+
+            _logger.LogDebug("Retrieved file info for lead sheet {LeadSheetId}", id);
+
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error retrieving file info for leadsheet {LeadSheetId}", id);
+            return StatusCode(500, "An error occurred while retrieving file information");
         }
     }
 
