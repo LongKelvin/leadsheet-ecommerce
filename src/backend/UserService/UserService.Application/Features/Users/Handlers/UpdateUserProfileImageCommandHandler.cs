@@ -124,8 +124,10 @@ namespace UserService.Application.Features.Users.Handlers
                 }
 
                 // Store temporary reference
+#pragma warning disable CS0618 // Type or member is obsolete
                 var previousImageUrl = user.Profile.ProfilePictureUrl;
                 user.Profile.ProfilePictureUrl = tempProfileImageUrl;
+#pragma warning restore CS0618 // Type or member is obsolete
                 user.Profile.UpdatedAt = DateTime.UtcNow;
 
                 _userRepository.Update(user);

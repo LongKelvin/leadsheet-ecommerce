@@ -74,7 +74,9 @@ namespace UserService.Infrastructure.Persistence
                 b.HasIndex(p => p.UserId).IsUnique();
 
                 b.Property(p => p.Bio).HasMaxLength(2000);
+#pragma warning disable CS0618 // Type or member is obsolete
                 b.Property(p => p.ProfilePictureUrl).HasMaxLength(2048);
+#pragma warning restore CS0618 // Type or member is obsolete
                 b.Property(p => p.CompanyName).HasMaxLength(255);
                 b.Property(p => p.MusicalGenres).HasMaxLength(500);
                 b.Property(p => p.Instruments).HasMaxLength(500);

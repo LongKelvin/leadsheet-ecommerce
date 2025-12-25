@@ -81,8 +81,8 @@ namespace UserService.Application.Features.Auth.Handlers
                 UserId = user.Id,
                 Email = user.Email!,
                 UserName = user.UserName!,
-                FirstName = user.FirstName,
-                LastName = user.LastName,
+                FirstName = user.FirstName!,
+                LastName = user.LastName!,
                 UserType = request.UserType.ToString(),
                 RegisteredAt = DateTime.UtcNow,
                 RequiresEmailConfirmation = true
