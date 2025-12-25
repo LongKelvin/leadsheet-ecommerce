@@ -64,14 +64,36 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
             throw new InvalidOperationException($"LeadSheet {request.LeadSheetId} not found");
         }
 
-        // Fetch user details if not anonymous
+        // Determine effective user ID: create guest user if anonymous
+        Guid effectiveUserId;
         string userEmail = request.UserEmail;
         string userFullName = request.UserFullName;
 
-        if (!request.IsAnonymousUser && request.UserId.HasValue)
+        if (request.IsAnonymousUser || !request.UserId.HasValue)
         {
+            _logger.LogInformation("Creating guest user for anonymous order with email {Email}", request.UserEmail);
+            
+            // Create guest user via UserService
+            var guestUser = await _userServiceClient.CreateGuestUserAsync(
+                request.UserEmail,
+                request.UserFullName,
+                cancellationToken);
+            
+            effectiveUserId = guestUser.GuestUserId;
+            userEmail = guestUser.Email;
+            userFullName = guestUser.FullName;
+            
+            _logger.LogInformation(
+                "Guest user created: {GuestUserId} for email {Email}",
+                effectiveUserId, userEmail);
+        }
+        else
+        {
+            // Fetch user details for registered users
+            effectiveUserId = request.UserId.Value;
+            
             var userInfo = await _userServiceClient.GetUserInfoAsync(
-                request.UserId.Value, cancellationToken);
+                effectiveUserId, cancellationToken);
 
             if (userInfo != null)
             {
@@ -80,7 +102,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
             }
             else
             {
-                _logger.LogWarning("User {UserId} not found, using provided email", request.UserId);
+                _logger.LogWarning("User {UserId} not found, using provided email", effectiveUserId);
             }
         }
 
@@ -88,9 +110,10 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
         var orderId = Guid.NewGuid();
 
         // Create order aggregate with denormalized data
+        // effectiveUserId is always a valid Guid (either registered user or guest user)
         var order = Order.Create(
             orderId: orderId,
-            userId: request.UserId,
+            userId: effectiveUserId, // Now always non-null
             leadSheetId: request.LeadSheetId,
             price: request.Price,
             currency: request.Currency,
@@ -174,7 +197,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
 
                 var paymentResponse = await _paymentServiceClient.CreatePaymentAsync(
                     orderId: order.Id,
-                    userId: request.UserId ?? Guid.Empty,
+                    userId: effectiveUserId, // Always valid Guid (registered or guest user)
                     amountInCents: amountInCents,
                     currency: request.Currency,
                     cancellationToken: cancellationToken);

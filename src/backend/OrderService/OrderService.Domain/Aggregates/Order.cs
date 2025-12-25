@@ -12,7 +12,7 @@ public sealed class Order
 {
     // Current state (rebuilt from events)
     public Guid Id { get; private set; }
-    public Guid? UserId { get; private set; }
+    public Guid UserId { get; private set; } // Now non-nullable - guest users created automatically
     public Guid LeadSheetId { get; private set; }
     public decimal Price { get; private set; }
     public string Currency { get; private set; } = "USD";
@@ -50,10 +50,11 @@ public sealed class Order
     /// <summary>
     /// Factory method to create a new order.
     /// Raises OrderCreatedEvent.
+    /// UserId is always required - guest users are created automatically for anonymous purchases.
     /// </summary>
     public static Order Create(
         Guid orderId,
-        Guid? userId,
+        Guid userId, // Now non-nullable
         Guid leadSheetId,
         decimal price,
         string currency,
@@ -68,7 +69,7 @@ public sealed class Order
         var @event = new OrderCreatedEvent
         {
             OrderId = orderId,
-            UserId = userId,
+            UserId = userId, // Now always has value
             LeadSheetId = leadSheetId,
             Price = price,
             Currency = currency,
