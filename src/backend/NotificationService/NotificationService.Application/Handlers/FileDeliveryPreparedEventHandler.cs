@@ -110,7 +110,7 @@ public sealed class FileDeliveryPreparedEventHandler
                 @event.OrderId);
         }
 
-        await _notificationRepository.UpdateAsync(notification, cancellationToken);
+        // No need to call UpdateAsync - entity is already tracked by EF after AddAsync
         await _notificationRepository.SaveChangesAsync(cancellationToken);
     }
 
