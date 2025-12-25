@@ -71,8 +71,8 @@ public class WebhooksController : ControllerBase
             // Get the appropriate provider
             var paymentProvider = _providerFactory.GetProvider(provider);
 
-            // Get webhook secret from configuration
-            var webhookSecret = _configuration[$"{provider}:WebhookSecret"] ?? _configuration["Stripe:WebhookSecret"];
+            // Get webhook secret from environment variable directly
+            var webhookSecret = _configuration["STRIPE_WEBHOOK_SECRET"];
             
             if (string.IsNullOrEmpty(webhookSecret))
             {
