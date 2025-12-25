@@ -86,7 +86,6 @@ export class ResetPasswordComponent implements OnInit {
   get confirmNewPassword() { return this.resetForm.get('confirmNewPassword'); }
 
   navigate(path: string) {
-    console.log('Navigating to:', path);
     this.router
       .navigate([path])
       .catch((err) => console.error('Navigation error:', err));

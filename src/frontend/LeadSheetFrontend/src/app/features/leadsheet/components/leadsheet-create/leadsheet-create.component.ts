@@ -176,12 +176,6 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
   // Pricing change handlers for VND/USD currency selection
   onPricingChange(pricingData: PricingData): void {
     this.currentPricing = pricingData;
-    console.log('LeadsheetCreate - Pricing updated:', {
-      currency: pricingData.currency,
-      currencyId: pricingData.currencyId,
-      price: pricingData.price,
-      licenseType: pricingData.licenseType
-    });
   }
 
   onPricingValidityChange(isValid: boolean): void {
@@ -217,7 +211,6 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
     }
 
     if (!this.currentPricing) {
-      console.error('No pricing data available');
       return;
     }
 
@@ -245,16 +238,7 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
         licenseType: this.currentPricing.licenseType
       };
 
-      console.log('Creating leadsheet with VND/USD pricing:', {
-        currency: this.currentPricing.currency,
-        currencyId: this.currentPricing.currencyId,
-        originalPrice: this.currentPricing.price,
-        discount: this.currentPricing.discountPercentage,
-        finalPrice: finalPrice,
-        licenseType: this.currentPricing.licenseType
-      });
 
-      console.log('Final API request being sent:', createRequest);
 
       this.createdLeadsheet = await this.leadsheetService.createDraft(createRequest).toPromise();
       
@@ -265,7 +249,6 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
       });
 
     } catch (error) {
-      console.error('Error creating leadsheet:', error);
       this.submissionStateSubject.next({
         currentStep: 'form',
         progress: 0,
@@ -377,7 +360,6 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
       });
 
     } catch (error) {
-      console.error('Error uploading files:', error);
       this.submissionStateSubject.next({
         currentStep: 'upload',
         progress: 33,
@@ -413,22 +395,13 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
    */
   private async refreshLeadsheetData(): Promise<void> {
     if (!this.createdLeadsheet?.id) {
-      console.log('No leadsheet ID available for refresh');
       return;
     }
 
-    console.log('Refreshing leadsheet data for ID:', this.createdLeadsheet.id);
 
     try {
       const updatedLeadsheet = await this.leadsheetService.getLeadsheet(this.createdLeadsheet.id).toPromise();
       
-      console.log('Retrieved updated leadsheet:', {
-        id: updatedLeadsheet?.id,
-        mainFileId: updatedLeadsheet?.mainFileId,
-        audioPreviewFileId: updatedLeadsheet?.audioPreviewFileId,
-        hasConfirmedFiles: updatedLeadsheet?.hasConfirmedFiles,
-        status: updatedLeadsheet?.status
-      });
       
       if (updatedLeadsheet) {
         // Update the created leadsheet with the latest data including file IDs
@@ -440,16 +413,9 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
           status: updatedLeadsheet.status
         };
         
-        console.log('Updated createdLeadsheet with:', {
-          mainFileId: this.createdLeadsheet.mainFileId,
-          hasConfirmedFiles: this.createdLeadsheet.hasConfirmedFiles,
-          status: this.createdLeadsheet.status
-        });
       } else {
-        console.log('No updated leadsheet data received');
       }
     } catch (error) {
-      console.error('Error refreshing leadsheet data:', error);
       // Don't throw error here as the upload was successful
     }
   }
@@ -486,34 +452,20 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
       return;
     }
 
-    console.log('viewLeadsheet called with:', {
-      leadsheetId: this.createdLeadsheet.id,
-      mainFileId: this.createdLeadsheet.mainFileId,
-      hasConfirmedFiles: this.createdLeadsheet.hasConfirmedFiles,
-      status: this.createdLeadsheet.status
-    });
 
     try {
       // Always refresh data first to ensure we have latest file info
       await this.refreshLeadsheetData();
       
-      console.log('After refresh:', {
-        mainFileId: this.createdLeadsheet.mainFileId,
-        hasConfirmedFiles: this.createdLeadsheet.hasConfirmedFiles,
-        status: this.createdLeadsheet.status
-      });
       
       // Check if we have a main PDF file to view
       if (this.createdLeadsheet.mainFileId) {
-        console.log('Attempting to view PDF file:', this.createdLeadsheet.mainFileId);
         await this.viewMainFile();
       } else {
-        console.log('No mainFileId found, navigating to detail page instead');
         // If no main file, navigate to the leadsheet detail page
         this.router.navigate(['/leadsheets', this.createdLeadsheet.id]);
       }
     } catch (error) {
-      console.error('Error viewing leadsheet:', error);
       this.notificationService.showError('Failed to open leadsheet viewer. Navigating to detail page instead.');
       
       // Fallback to navigation
@@ -529,7 +481,6 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
       throw new Error('No main file available');
     }
 
-    console.log('Opening PDF viewer for file:', this.createdLeadsheet.mainFileId);
 
     try {
       const fileName = `${this.createdLeadsheet.title} - ${this.createdLeadsheet.composer}.pdf`;
@@ -544,14 +495,11 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
       );
       
       if (newWindow) {
-        console.log('PDF viewer window opened successfully');
         this.notificationService.showSuccess('Opening PDF viewer in a new window');
       } else {
-        console.log('PDF viewer window was blocked or failed to open, but download might have started');
         this.notificationService.showSuccess('PDF download started (popup may have been blocked)');
       }
     } catch (error) {
-      console.error('Error opening PDF viewer:', error);
       throw error;
     }
   }
@@ -575,7 +523,6 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
       
       this.notificationService.showSuccess('Download started');
     } catch (error) {
-      console.error('Error downloading file:', error);
       this.notificationService.showError('Failed to download file. Please try again.');
     }
   }
@@ -707,7 +654,6 @@ export class LeadsheetCreateComponent implements OnInit, OnDestroy {
         this.hideCreateMusicianModal();
       }
     } catch (error) {
-      console.error('Error creating musician:', error);
       this.notificationService.showError('Failed to create musician. Please try again.');
     } finally {
       this.isCreatingMusician = false;

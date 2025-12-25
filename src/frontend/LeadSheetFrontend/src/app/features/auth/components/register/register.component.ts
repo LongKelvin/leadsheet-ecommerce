@@ -31,7 +31,6 @@ export class RegisterComponent implements OnInit {
     private authService: AuthService) {}
 
   ngOnInit(): void {
-    console.log('Register component initialized');
     this.registerForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
       username: ['', [Validators.required, Validators.minLength(3)]],
@@ -133,7 +132,6 @@ export class RegisterComponent implements OnInit {
   }
 
   register(): void {
-    console.info('register button is invoking');
 
     this.errorMessage = null;
     this.specificErrors = [];
@@ -141,7 +139,6 @@ export class RegisterComponent implements OnInit {
     if (this.registerForm.valid) {
       this.isLoading = true;
 
-      console.log('Register form submitted:', this.registerForm.value);
 
       const { email, username, password, confirmPassword } = this.registerForm.value;
 
@@ -157,7 +154,6 @@ export class RegisterComponent implements OnInit {
         })
         .subscribe({
           next: (result: any) => {
-            console.log('Register successful', result);
 
             // Handle successful registration
             if (result && result.success !== false) {
@@ -172,12 +168,10 @@ export class RegisterComponent implements OnInit {
             this.isLoading = false;
           },
           error: (error: RegistrationError) => {
-            console.error('Register failed', error);
             this.parseBackendErrors(error);
             this.isLoading = false;
           },
           complete: () => {
-            console.info("register request completed");
           },
         });
     } else {
@@ -210,7 +204,6 @@ export class RegisterComponent implements OnInit {
   }
 
   navigate(path: string): void {
-    console.log('Navigating to:', path);
     this.router.navigate([path]).catch(err => console.error('Navigation error:', err));
   }
 

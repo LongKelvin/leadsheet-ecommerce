@@ -28,7 +28,6 @@ export class CurrencyService {
           return prioritizedCurrencies;
         }),
         catchError(error => {
-          console.error('Failed to load currencies from API, falling back to mock data:', error);
           const mockCurrencies = this.createMockCurrencies();
           const prioritizedCurrencies = this.prioritizeRequestedCurrencies(mockCurrencies);
           this.currenciesCache.next(prioritizedCurrencies);
@@ -47,7 +46,6 @@ export class CurrencyService {
     return this.currenciesApiClient.getCurrencyByCode(code).pipe(
       map(apiDto => this.mapApiDtoToCurrency(apiDto)),
       catchError(error => {
-        console.warn(`Failed to fetch currency ${code} from API, searching cached currencies:`, error);
         // Fallback to cached currencies
         return this.getActiveCurrencies().pipe(
           map(currencies => currencies.find(c => c.code === code) || null)
@@ -235,7 +233,6 @@ export class CurrencyService {
         this.defaultCurrencySubject.next(currency);
       }
     } catch (error) {
-      console.warn('Failed to load stored currency preference:', error);
     }
   }
 

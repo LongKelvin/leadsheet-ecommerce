@@ -123,13 +123,6 @@ export class PricingInputComponent implements OnInit, OnDestroy, OnChanges {
     };
     
     // Debug logging for currency selection
-    console.log('PricingInput - getCurrentPricingData():', {
-      formCurrencyCode: formValue.currencyCode,
-      formCurrencyId: formValue.currencyId,
-      selectedCurrencyCode: this.selectedCurrency?.code,
-      selectedCurrencyId: this.selectedCurrency?.id,
-      finalPricingData: pricingData
-    });
     
     return pricingData;
   }
@@ -172,13 +165,10 @@ export class PricingInputComponent implements OnInit, OnDestroy, OnChanges {
         distinctUntilChanged()
       )
       .subscribe(currencyCode => {
-        console.log('PricingInput - currencyCode valueChanges:', currencyCode);
         const currency = this.currencies.find(c => c.code === currencyCode);
         if (currency) {
-          console.log('PricingInput - Found currency object:', currency);
           this.selectCurrency(currency);
         } else {
-          console.log('PricingInput - Currency not found in list for code:', currencyCode);
         }
       });
 
@@ -214,22 +204,11 @@ export class PricingInputComponent implements OnInit, OnDestroy, OnChanges {
     this.updateSuggestedPrices();
     
     // Debug logging for currency selection
-    console.log('PricingInput - selectCurrency():', {
-      currencyCode: currency.code,
-      currencyId: currency.id,
-      currencyName: currency.name
-    });
     
     // Update form currency code and ID if different
     const currentCode = this.pricingForm.get('currencyCode')?.value;
     const currentId = this.pricingForm.get('currencyId')?.value;
     if (currentCode !== currency.code || currentId !== currency.id) {
-      console.log('PricingInput - Updating form fields:', {
-        fromCode: currentCode,
-        toCode: currency.code,
-        fromId: currentId,
-        toId: currency.id
-      });
       this.pricingForm.patchValue({ 
         currencyCode: currency.code,
         currencyId: currency.id
@@ -300,13 +279,6 @@ export class PricingInputComponent implements OnInit, OnDestroy, OnChanges {
 
     const { price, currency, currencyId, discountPercentage } = this.initialPricing;
     
-    console.log('Initializing pricing component with data:', {
-      price,
-      currency,
-      currencyId,
-      discountPercentage,
-      currenciesLoaded: this.currencies.length
-    });
     
     this.pricingForm.patchValue({
       currencyCode: currency || 'USD',
@@ -327,9 +299,7 @@ export class PricingInputComponent implements OnInit, OnDestroy, OnChanges {
     
     if (currencyObj) {
       this.selectCurrency(currencyObj);
-      console.log('Selected currency:', currencyObj);
     } else {
-      console.warn('No matching currency found for:', { currency, currencyId });
     }
     
     // Mark as processed to avoid re-initialization

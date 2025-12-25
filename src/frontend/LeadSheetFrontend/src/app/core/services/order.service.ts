@@ -47,13 +47,8 @@ export class OrderService {
 
     return this.http.post<CreateOrderResponse>(url, request).pipe(
       tap(response => {
-        console.log('Order created:', {
-          orderId: response.orderId,
-          requiresPayment: !!response.clientSecret
-        });
       }),
       catchError(error => {
-        console.error('Order creation failed:', error);
         throw error;
       })
     );
@@ -71,14 +66,12 @@ export class OrderService {
       switchMap(() => this.getOrder(orderId)),
       tap(order => {
         attempts++;
-        console.log(`Poll attempt ${attempts}:`, order.status);
       }),
       takeWhile((order) => {
         const shouldContinue = order.status === 'Pending' && attempts < maxAttempts;
         return shouldContinue;
       }, true), // true = include the last value that made condition false
       catchError(error => {
-        console.error('Error polling order:', error);
         return of(null as any);
       })
     );

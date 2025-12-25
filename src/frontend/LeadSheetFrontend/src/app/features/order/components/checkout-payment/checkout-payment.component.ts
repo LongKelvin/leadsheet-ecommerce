@@ -104,7 +104,6 @@ export class CheckoutPaymentComponent implements OnInit, OnDestroy {
       }, 100);
 
     } catch (error: any) {
-      console.error('Error initializing Stripe Elements:', error);
       this.errorMessage = 'Payment system error. Please try again.';
       this.isLoading = false;
     }
@@ -143,7 +142,6 @@ export class CheckoutPaymentComponent implements OnInit, OnDestroy {
       // No need to handle success here - Stripe handles redirect
 
     } catch (error: any) {
-      console.error('Payment submission error:', error);
       this.errorMessage = 'Unexpected error. Please try again.';
       this.isProcessing = false;
     }

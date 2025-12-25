@@ -271,7 +271,6 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
           this.isLoading = false;
         },
         error: (error) => {
-          console.error('Error loading leadsheets:', error);
           this.notificationService.error('Failed to load leadsheets. Please try again.');
           this.isLoading = false;
         }
@@ -421,7 +420,6 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
             this.loadLeadsheets();
           })
           .catch((error) => {
-            console.error('Error deleting leadsheets:', error);
             this.notificationService.error(
               'Failed to delete some lead sheets. Please try again.',
               'Bulk Delete Failed'
@@ -455,7 +453,6 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
         this.loadLeadsheets();
       })
       .catch((error) => {
-        console.error('Error publishing leadsheets:', error);
         this.notificationService.error(
           'Failed to publish some leadsheets. Please try again.',
           'Bulk Publish Failed'
@@ -481,7 +478,6 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
       });
       this.notificationService.info('Download started');
     } catch (error) {
-      console.error('Error downloading PDF:', error);
       this.notificationService.error(
         error instanceof Error ? error.message : 'Failed to download PDF. Please try again.',
         'Download Error'
@@ -577,7 +573,6 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
               this.loadLeadsheets();
             },
             error: (error) => {
-              console.error('Error deleting leadsheet:', error);
               this.notificationService.error('Failed to delete lead sheet. Please try again.');
             }
           });
@@ -628,22 +623,15 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
   }
 
   onPublish(leadsheet: LeadSheetDto): void {
-    console.log('🎯 Starting publish for leadsheet:', leadsheet.id);
-    console.log('🎯 Leadsheet object:', leadsheet);
 
     this.leadsheetService.publishLeadsheet(leadsheet.id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (result) => {
-          console.log('✅ Publish completed successfully:', result);
           this.notificationService.success('Leadsheet published successfully');
           this.loadLeadsheets();
         },
         error: (error) => {
-          console.error('❌ Error publishing leadsheet:', error);
-          console.error('❌ Error details - Status:', error.status);
-          console.error('❌ Error details - Message:', error.message);
-          console.error('❌ Error details - URL:', error.url);
           this.notificationService.error('Failed to publish leadsheet');
         }
       });
@@ -684,7 +672,6 @@ export class LeadsheetListTableComponent implements OnInit, OnDestroy {
         this.notificationService.warning('PDF viewer may have been blocked by popup blocker');
       }
     } catch (error) {
-      console.error('Error viewing PDF:', error);
       this.notificationService.error(
         error instanceof Error ? error.message : 'Failed to open PDF. Please try again.',
         'PDF Viewer Error'

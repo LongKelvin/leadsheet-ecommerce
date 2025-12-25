@@ -14,9 +14,6 @@ const commonEngine = new CommonEngine();
 
 // OAuth callback route MUST be first, before any other routes
 app.get('/auth/callback*', (req, res, next) => {
-  console.log('CALLBACK ROUTE HIT:', req.url);
-  console.log('Query params:', req.query);
-  console.log('Serving client-side index.html for callback');
 
   // Set headers to prevent caching of the callback response
   res.set({
@@ -27,19 +24,14 @@ app.get('/auth/callback*', (req, res, next) => {
 
   res.sendFile(indexHtml, (err) => {
     if (err) {
-      console.error('Error serving index.html for /auth/callback:', err);
       res.status(500).send('Server Error: Unable to serve callback page');
     } else {
-      console.log('Successfully served client index.html for callback');
     }
   });
 });
 
 
 app.get('/auth/callback', (req, res, next) => {
-  console.log('EXACT CALLBACK ROUTE HIT:', req.url);
-  console.log('Query params:', req.query);
-  console.log('Serving client-side index.html for exact callback');
 
   res.set({
     'Cache-Control': 'no-cache, no-store, must-revalidate',
@@ -49,10 +41,8 @@ app.get('/auth/callback', (req, res, next) => {
 
   res.sendFile(indexHtml, (err) => {
     if (err) {
-      console.error('Error serving index.html for exact /auth/callback:', err);
       res.status(500).send('Server Error: Unable to serve callback page');
     } else {
-      console.log('Successfully served client index.html for exact callback');
     }
   });
 });
@@ -72,7 +62,6 @@ app.get(
  * Handle all other requests by rendering the Angular application with SSR
  */
 app.get('**', (req, res, next) => {
-  console.log('Rendering SSR for:', req.url);
   const { protocol, originalUrl, baseUrl, headers } = req;
 
   commonEngine
@@ -85,7 +74,6 @@ app.get('**', (req, res, next) => {
     })
     .then((html) => res.send(html))
     .catch((err) => {
-      console.error('SSR Error for', originalUrl, ':', err);
       next(err);
     });
 });
@@ -96,6 +84,5 @@ app.get('**', (req, res, next) => {
 if (isMainModule(import.meta.url)) {
   const port = process.env['PORT'] || 4000;
   app.listen(port, () => {
-    console.log(`Node Express server listening on http://localhost:${port}`);
   });
 }

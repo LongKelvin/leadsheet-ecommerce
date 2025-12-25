@@ -68,20 +68,17 @@ function handle401Error(
     isRefreshing = true;
     refreshTokenSubject.next(null);
 
-    console.log('🔄 Attempting automatic token refresh...');
     
     return authService.refreshToken().pipe(
       switchMap((response: TokenResponse): Observable<HttpEvent<any>> => {
         isRefreshing = false;
         refreshTokenSubject.next(response.access_token);
-        console.log('✅ Token refresh successful');
         
         // Retry the original request with new token
         return next(addToken(request, response.access_token));
       }),
       catchError((err): Observable<never> => {
         isRefreshing = false;
-        console.log('❌ Token refresh failed, logging out...');
         authService.logout();
         router.navigate(['/auth/login']);
         return throwError(() => err);
@@ -110,9 +107,6 @@ export class AuthInterceptor implements HttpInterceptor {
     const token = this.authService.getToken();
 
     // Debug logging
-    console.log('AuthInterceptor - Request URL:', request.url);
-    console.log('AuthInterceptor - Token retrieved:', token ? 'YES' : 'NO');
-    console.log('AuthInterceptor - Token value:', token);
 
     // Clone the request and add the Authorization header if token exists
     let authRequest = request;
@@ -122,9 +116,7 @@ export class AuthInterceptor implements HttpInterceptor {
           Authorization: `Bearer ${token}`,
         },
       });
-      console.log('AuthInterceptor - Authorization header added');
     } else {
-      console.log('AuthInterceptor - No token found, request will be sent without authorization');
     }
 
     // Handle the request and catch 401 errors
@@ -132,7 +124,6 @@ export class AuthInterceptor implements HttpInterceptor {
       catchError((error: HttpErrorResponse) => {
         if (error.status === 401) {
           // Token is invalid or expired
-          console.log('Authentication failed, redirecting to login...');
           this.authService.logout();
           this.router.navigate(['/auth/login']);
         }

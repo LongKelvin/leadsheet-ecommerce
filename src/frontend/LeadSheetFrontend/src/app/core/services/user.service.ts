@@ -31,14 +31,12 @@ export class UserService {
 
       return this.userApiClient.getUserProfile(user.id).pipe(
         tap((response) => {
-          console.log('User profile response:', response);
           // Update the auth service with the resolved profile picture URL
           if (response.profilePictureUrl) {
             this.updateAuthUser({ profilePictureUrl: response.profilePictureUrl });
           }
         }),
         catchError((error) => {
-          console.error('Error fetching user profile:', error);
           return throwError(() => new Error('Failed to fetch user profile. Please try again.'));
         })
       );
@@ -53,10 +51,8 @@ export class UserService {
     return this.getUserProfile().pipe(
       map((profile) => {
         // The getUserProfile() method already updates the auth user via tap()
-        console.log('Auth user profile refreshed with avatar URL:', profile.profilePictureUrl);
       }),
       catchError((error) => {
-        console.warn('Failed to refresh auth user profile:', error);
         // Don't fail completely, just log the warning
         return [];
       })
@@ -97,7 +93,6 @@ export class UserService {
         this.updateAuthUser(dto);
       }),
       catchError((error) => {
-        console.error('Error updating user profile:', error);
         return throwError(() => new Error(error.message || 'Failed to update profile. Please try again.'));
       })
     );
@@ -134,7 +129,6 @@ export class UserService {
         };
       }),
       catchError((error) => {
-        console.error('Error uploading profile picture:', error);
         const errorMsg = error.error?.message || error.message || 'Failed to upload profile picture. Please try again.';
         return throwError(() => new Error(errorMsg));
       })
@@ -150,8 +144,6 @@ export class UserService {
   uploadAndUpdateProfilePicture(file: File): Observable<string> {
     return this.uploadProfilePicture(file).pipe(
       tap((uploadResult) => {
-        console.log('Upload completed, downloadUrl:', uploadResult.downloadUrl);
-        console.log('Object key:', uploadResult.objectKey);
         // Immediately update auth state with the new profile picture
         const updateData: Partial<UserProfileDto> = {
           profilePictureUrl: uploadResult.downloadUrl,
@@ -172,7 +164,6 @@ export class UserService {
         );
       }),
       catchError((error) => {
-        console.error('Error uploading and updating profile picture:', error);
         return throwError(() => new Error('Failed to upload and update profile picture. Please try again.'));
       })
     );
@@ -184,8 +175,6 @@ export class UserService {
    */
   private updateAuthUser(dto: Partial<UserProfileDto>): void {
     const current = this.authService.currentUser();
-    console.log('updateAuthUser called with:', dto);
-    console.log('Current user before update:', current);
     
     if (current) {
       const updatedUser: AuthUser = {
@@ -198,8 +187,6 @@ export class UserService {
         fullName: `${dto.firstName || current.firstName} ${dto.lastName || current.lastName}`,
       };
       
-      console.log('Updated user object:', updatedUser);
-      console.log('New profilePictureUrl:', updatedUser.profilePictureUrl);
       
       this.authService.updateAuthState({
         user: updatedUser,

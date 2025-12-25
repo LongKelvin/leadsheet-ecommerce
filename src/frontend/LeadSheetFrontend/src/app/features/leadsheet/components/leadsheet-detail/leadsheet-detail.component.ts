@@ -59,7 +59,6 @@ export class LeadsheetDetailComponent implements OnInit, OnDestroy {
     try {
       // Check if this is a mock/test ID
       if (id.includes('mock') || id.includes('test')) {
-        console.log('Loading mock leadsheet data for testing');
         this.loadMockLeadsheet(id);
         return;
       }
@@ -67,7 +66,6 @@ export class LeadsheetDetailComponent implements OnInit, OnDestroy {
       const result = await this.leadsheetService.getLeadsheet(id).toPromise();
       this.leadsheet = result || null;
     } catch (error) {
-      console.error('Error loading leadsheet:', error);
       this.error = error instanceof Error ? error.message : 'Failed to load leadsheet';
     } finally {
       this.isLoading = false;
@@ -78,7 +76,6 @@ export class LeadsheetDetailComponent implements OnInit, OnDestroy {
    * Load mock data for testing the component
    */
   private loadMockLeadsheet(id: string): void {
-    console.log('Creating mock leadsheet data');
     
     // Create mock leadsheet data that matches the LeadSheetDto interface
     this.leadsheet = {
@@ -121,7 +118,6 @@ export class LeadsheetDetailComponent implements OnInit, OnDestroy {
     } as any; // Type assertion to avoid strict type checking for mock data
     
     this.isLoading = false;
-    console.log('Mock leadsheet loaded:', this.leadsheet);
   }
 
   async viewPdf(): Promise<void> {
@@ -132,7 +128,6 @@ export class LeadsheetDetailComponent implements OnInit, OnDestroy {
 
     // Check if this is a mock file ID
     if (this.leadsheet.mainFileId.includes('mock')) {
-      console.log('Mock PDF viewing - would normally open PDF viewer');
       this.notificationService.showSuccess('Mock PDF viewer: This would open the PDF in a new window');
       
       // Simulate opening a new window with mock content
@@ -177,7 +172,6 @@ export class LeadsheetDetailComponent implements OnInit, OnDestroy {
       
       this.notificationService.showSuccess('Opening PDF viewer in a new window');
     } catch (error) {
-      console.error('Error viewing PDF:', error);
       this.notificationService.showError('Failed to open PDF viewer. You can try downloading the file instead.');
     }
   }
@@ -198,7 +192,6 @@ export class LeadsheetDetailComponent implements OnInit, OnDestroy {
       
       this.notificationService.showSuccess('Download started');
     } catch (error) {
-      console.error('Error downloading file:', error);
       this.notificationService.showError('Failed to download file. Please try again.');
     }
   }

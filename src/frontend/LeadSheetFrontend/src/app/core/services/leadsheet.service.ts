@@ -38,10 +38,6 @@ export class LeadsheetService {
   // CRUD Operations
   createDraft(request: CreateDraftLeadSheetRequest): Observable<CreateDraftLeadSheetResponse> {
     // Debug logging for currency
-    console.log('LeadsheetService - createDraft request:', {
-      requestCurrency: request.currency,
-      requestLicenseType: request.licenseType
-    });
 
     // Convert frontend request to backend DTO
     const dto = new CreateDraftLeadSheetDto({
@@ -65,17 +61,11 @@ export class LeadsheetService {
       publisher: undefined // Not in frontend model yet
     });
 
-    console.log('LeadsheetService - DTO being sent to API:', {
-      dtoCurrency: dto.currency,
-      dtoLicenseType: dto.licenseType
-    });
 
     return this.leadsheetApiClient.createDraftLeadSheet(dto).pipe(
       tap((response) => {
-        console.log('Draft leadsheet created:', response);
       }),
       catchError((error) => {
-        console.error('Error creating draft leadsheet:', error);
         return throwError(() => new Error('Failed to create draft leadsheet. Please try again.'));
       })
     );
@@ -104,31 +94,23 @@ export class LeadsheetService {
     ).pipe(
       map(apiDtos => apiDtos.map(apiDto => LeadSheetMapper.mapFromApi(apiDto))),
       catchError((error) => {
-        console.error('Error fetching leadsheets:', error);
         return throwError(() => new Error('Failed to fetch leadsheets. Please try again.'));
       })
     );
   }
 
   getLeadsheet(id: string): Observable<LeadSheetDto> {
-    console.debug('[LeadSheetService] getLeadsheet called', { id });
 
     return this.leadsheetApiClient.getLeadSheet(id).pipe(
       tap(apiDto => {
-        console.debug('[LeadSheetService] API response received', apiDto);
       }),
 
       map(apiDto => {
         const mapped = LeadSheetMapper.mapFromApi(apiDto);
-        console.debug('[LeadSheetService] Mapped LeadSheetDto', mapped);
         return mapped;
       }),
 
       catchError(error => {
-        console.error('[LeadSheetService] getLeadsheet failed', {
-          id,
-          error
-        });
 
         return throwError(() => new Error(
           'Failed to fetch leadsheet. Please try again.'
@@ -141,19 +123,13 @@ export class LeadsheetService {
   getMyLeadsheets(): Observable<LeadSheetDto[]> {
     return this.leadsheetApiClient.getMyLeadSheets().pipe(
       map((paginatedResult: PaginatedResultOfLeadSheetDto) => {
-        console.log('Raw backend paginated response:', paginatedResult);
         // Extract items from PaginatedResult structure
         const items = paginatedResult.items || [];
         return items.map((dto: ApiLeadSheetDto) => LeadSheetMapper.mapFromApi(dto));
       }),
       tap((response) => {
-        console.log('Successfully mapped my leadsheets response:', response);
       }),
       catchError((error) => {
-        console.error('Error fetching my leadsheets - Full error object:', error);
-        console.error('Error status:', error.status);
-        console.error('Error message:', error.message);
-        console.error('Error response:', error.error);
 
         // Provide more specific error messages based on status
         let errorMessage = 'Failed to fetch leadsheets. ';
@@ -218,15 +194,12 @@ export class LeadsheetService {
       licenseType: LicenseType.Personal
     });
 
-    console.log('Sending validated update DTO to backend:', dto);
 
     return this.leadsheetApiClient.updateLeadSheet(id, dto).pipe(
       map(apiDto => LeadSheetMapper.mapFromApi(apiDto)),
       tap((response) => {
-        console.log('Successfully updated leadsheet:', response);
       }),
       catchError((error) => {
-        console.error('Error updating leadsheet - Full error:', error);
 
         // Extract validation errors from backend response
         let errorMessage = 'Failed to update leadsheet.';
@@ -269,10 +242,8 @@ export class LeadsheetService {
     return this.http.patch<LeadSheetDto>(url, null)
       .pipe(
         tap(response => {
-          console.log('publishLeadsheet - Success response:', response);
         }),
         catchError(error => {
-          console.error('publishLeadsheet Error - Full error object:', error);
           return this.handleError(error);
         })
       );

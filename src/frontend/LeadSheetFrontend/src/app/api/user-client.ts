@@ -116,7 +116,6 @@ export class UserApiClient implements IUserClient {
               : JSON.parse(_responseText, this.jsonParseReviver);
           result200 = UserProfileDto.fromJS(resultData200);
 
-          console.info('result from server:', resultData200);
 
           return _observableOf(result200);
         })

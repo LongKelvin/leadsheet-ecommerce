@@ -162,6 +162,5 @@ export class DashboardOverviewComponent {
 
   viewAllActivity(): void {
     // Navigate to activity page or show modal
-    console.log('View all activity');
   }
 }

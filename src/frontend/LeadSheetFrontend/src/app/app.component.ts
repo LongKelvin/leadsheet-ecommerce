@@ -21,7 +21,6 @@ export class AppComponent {
   constructor(private router: Router) {
     this.router.events.subscribe(event => {
       if (event instanceof NavigationStart) {
-        console.log('Navigation started:', event.url);
       }
     });
   }

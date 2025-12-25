@@ -59,7 +59,6 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
           }
         },
         error: (error) => {
-          console.error('Failed to load order:', error);
           this.errorMessage = error?.error?.message || 'Failed to load order details';
           this.isLoading = false;
         }
@@ -87,7 +86,6 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
           }
         },
         error: (error) => {
-          console.error('Polling error:', error);
           this.isPolling = false;
         },
         complete: () => {

@@ -43,7 +43,6 @@ export class PaymentService {
   async createElements(clientSecret: string): Promise<StripeElements | null> {
     const stripe = await this.getStripe();
     if (!stripe) {
-      console.error('Stripe failed to load');
       return null;
     }
 
@@ -103,7 +102,6 @@ export class PaymentService {
 
       if (error) {
         // Payment failed (card declined, validation error, etc.)
-        console.error('Payment confirmation failed:', error);
         return {
           success: false,
           error: error.message || 'Payment failed'
@@ -114,7 +112,6 @@ export class PaymentService {
       // Backend will process webhook and update order status
       return { success: true };
     } catch (err: any) {
-      console.error('Unexpected error during payment confirmation:', err);
       return {
         success: false,
         error: 'Unexpected error occurred'

@@ -330,7 +330,6 @@ export class LeadsheetUploadService {
    * This will upload the new file and update the leadsheet reference
    */
   replaceLeadsheetFile(leadsheetId: string, file: File, existingFileId: string): Observable<FileUploadResult> {
-    console.log('Starting file replacement for leadsheet:', leadsheetId, 'existing file:', existingFileId);
 
     // Step 1: Generate presigned URL for file replacement using correct API format
     const replaceRequest = {
@@ -347,13 +346,6 @@ export class LeadsheetUploadService {
     return this.http.post<any>(`${this.fileStorageUrl}/replace`, replaceRequest)
       .pipe(
         switchMap((response: any) => {
-          console.log('Got presigned URL for file replacement:', response);
-          console.log('About to upload file:', {
-            fileName: file.name,
-            fileSize: file.size,
-            fileType: file.type,
-            uploadUrl: response.uploadUrl
-          });
 
           // Step 2: Upload the new file to the presigned URL using the working method
           return new Observable(observer => {
@@ -370,7 +362,6 @@ export class LeadsheetUploadService {
             });
           }).pipe(
             switchMap(() => {
-              console.log('File upload to MinIO completed successfully');
 
               // Step 3: Confirm the replacement to complete the workflow
               const confirmRequest = {
@@ -380,7 +371,6 @@ export class LeadsheetUploadService {
                 reason: 'User initiated file replacement'
               };
 
-              console.log('Confirming file replacement with:', confirmRequest);
 
               return this.http.post(`${this.fileStorageUrl}/replace/confirm`, confirmRequest).pipe(
                 map(() => ({
@@ -397,7 +387,6 @@ export class LeadsheetUploadService {
           );
         }),
         catchError((error) => {
-          console.error('File replacement failed:', error);
           return this.handleError(error);
         })
       );
@@ -407,12 +396,6 @@ export class LeadsheetUploadService {
    * Upload file to a presigned URL
    */
   private uploadToPresignedUrl(presignedUrl: string, file: File): Observable<any> {
-    console.log('Uploading to presigned URL:', {
-      url: presignedUrl,
-      fileName: file.name,
-      fileType: file.type,
-      fileSize: file.size
-    });
 
     // Create headers with proper Content-Type - this must match what was used to generate the presigned URL
     const headers = new HttpHeaders({
@@ -426,10 +409,6 @@ export class LeadsheetUploadService {
       responseType: 'text' // MinIO returns empty response for successful PUT
     }).pipe(
       tap((response: HttpResponse<string>) => {
-        console.log('MinIO upload response:', {
-          status: response.status,
-          statusText: response.statusText
-        });
       }),
       map((response: HttpResponse<string>) => {
         if (response.status === 200 || response.status === 204) {
@@ -438,12 +417,6 @@ export class LeadsheetUploadService {
         throw new Error(`Upload failed with status: ${response.status}`);
       }),
       catchError((error: HttpErrorResponse) => {
-        console.error('MinIO upload failed:', {
-          status: error.status,
-          statusText: error.statusText,
-          error: error.error,
-          url: error.url
-        });
 
         // MinIO returns XML error responses, not JSON
         let errorMessage = 'File upload to storage failed';
@@ -460,7 +433,6 @@ export class LeadsheetUploadService {
               errorMessage = 'MinIO returned an XML error response';
             }
           } catch (parseError) {
-            console.warn('Could not parse MinIO XML error response:', parseError);
             errorMessage = 'MinIO upload failed with XML error';
           }
         } else if (error.message) {

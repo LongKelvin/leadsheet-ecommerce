@@ -230,7 +230,6 @@ export class MessageBoxService {
       this.appRef.detachView(componentRef.hostView);
       componentRef.destroy();
     } catch (error) {
-      console.error('Error closing dialog:', error);
     }
 
     // Reset creation flag if no dialogs are active
@@ -248,7 +247,6 @@ export class MessageBoxService {
         this.appRef.detachView(dialog.hostView);
         dialog.destroy();
       } catch (error) {
-        console.error('Error closing dialog:', error);
       }
     });
     this.activeDialogs = [];
