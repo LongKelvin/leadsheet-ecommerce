@@ -116,7 +116,7 @@ export class CheckoutPaymentComponent implements OnInit, OnDestroy {
    * - Does NOT mark order as paid
    * - Stripe redirects to returnUrl after success
    * - Backend processes webhook and updates order
-   * - Order detail page polls for status update
+   * - Thank you page polls for status update
    */
   async submitPayment(): Promise<void> {
     if (!this.elements || !this.orderId || this.isProcessing) {
@@ -127,8 +127,8 @@ export class CheckoutPaymentComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
 
     try {
-      // Return URL (order detail page)
-      const returnUrl = `${window.location.origin}/orders/${this.orderId}`;
+      // Return URL (thank you page for better UX)
+      const returnUrl = `${window.location.origin}/order/${this.orderId}/thank-you`;
 
       // Confirm payment with Stripe
       const result = await this.paymentService.confirmPayment(this.elements, returnUrl);
@@ -138,7 +138,7 @@ export class CheckoutPaymentComponent implements OnInit, OnDestroy {
         this.errorMessage = result.error || 'Payment failed. Please check your card details.';
         this.isProcessing = false;
       }
-      // If success, user will be redirected to returnUrl (order detail page)
+      // If success, user will be redirected to returnUrl (thank you page)
       // No need to handle success here - Stripe handles redirect
 
     } catch (error: any) {

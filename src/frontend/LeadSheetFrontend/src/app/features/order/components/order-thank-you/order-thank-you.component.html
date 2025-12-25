@@ -1,0 +1,166 @@
+<div class="thank-you-container">
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-card">
+    <div class="spinner"></div>
+    <p>Loading your order...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="errorMessage && !isLoading" class="error-card">
+    <div class="error-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+    </div>
+    <h2>Something went wrong</h2>
+    <p>{{ errorMessage }}</p>
+    <button class="btn btn-primary" (click)="browseCatalog()">Browse Catalog</button>
+  </div>
+
+  <!-- Success State (Paid/Completed) -->
+  <div *ngIf="order && isPaid && !isLoading" class="success-card">
+    <div class="success-header">
+      <div class="success-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+      </div>
+      <h1>Thank You for Your Purchase!</h1>
+      <p class="confirmation-text">Your order has been confirmed and your download links are on the way.</p>
+    </div>
+
+    <div class="order-summary-card">
+      <div class="summary-header">
+        <h3>Order Summary</h3>
+        <span class="order-id">Order #{{ order.id?.substring(0, 8) }}...</span>
+      </div>
+
+      <div class="item-details">
+        <div class="item-info">
+          <h4>{{ order.leadSheetTitle }}</h4>
+          <p class="composer" *ngIf="order.leadSheetComposer">by {{ order.leadSheetComposer }}</p>
+        </div>
+        <div class="item-price">
+          {{ formatPrice(order.price, order.currency) }}
+        </div>
+      </div>
+
+      <div class="total-row">
+        <span>Total Paid</span>
+        <span class="total-amount">{{ formatPrice(order.price, order.currency) }}</span>
+      </div>
+    </div>
+
+    <div class="delivery-info-card">
+      <div class="email-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+          <polyline points="22,6 12,13 2,6"></polyline>
+        </svg>
+      </div>
+      <h3>Check Your Email</h3>
+      <p>We've sent your download links to <strong>{{ buyerEmail }}</strong></p>
+      <p class="delivery-note">The email contains secure download links for your purchased leadsheet. Links expire in 48 hours.</p>
+    </div>
+
+    <!-- Resend Section -->
+    <div class="resend-section">
+      <p class="resend-text">Didn't receive the email?</p>
+      <button 
+        class="btn btn-secondary resend-btn"
+        [disabled]="isResending"
+        (click)="resendDownloadLinks()">
+        <span *ngIf="!isResending">Resend Download Links</span>
+        <span *ngIf="isResending" class="loading-text">
+          <span class="spinner-small"></span>
+          Sending...
+        </span>
+      </button>
+      <div *ngIf="resendSuccess" class="resend-success">
+        Download links have been sent to your email!
+      </div>
+      <div *ngIf="resendError" class="resend-error">
+        {{ resendError }}
+      </div>
+    </div>
+
+    <div class="action-buttons">
+      <button class="btn btn-outline" (click)="viewOrderDetails()">View Order Details</button>
+      <button class="btn btn-primary" (click)="browseCatalog()">Continue Shopping</button>
+    </div>
+  </div>
+
+  <!-- Pending State -->
+  <div *ngIf="order && isPending && !isLoading" class="pending-card">
+    <div class="pending-header">
+      <div class="pending-icon">
+        <div class="spinner-large"></div>
+      </div>
+      <h1>Processing Your Payment</h1>
+      <p class="pending-text">Please wait while we confirm your payment. This usually takes just a few seconds.</p>
+    </div>
+
+    <div class="order-summary-card">
+      <div class="summary-header">
+        <h3>Order Summary</h3>
+        <span class="status-badge status-pending">Processing</span>
+      </div>
+
+      <div class="item-details">
+        <div class="item-info">
+          <h4>{{ order.leadSheetTitle }}</h4>
+          <p class="composer" *ngIf="order.leadSheetComposer">by {{ order.leadSheetComposer }}</p>
+        </div>
+        <div class="item-price">
+          {{ formatPrice(order.price, order.currency) }}
+        </div>
+      </div>
+    </div>
+
+    <p class="polling-notice" *ngIf="isPolling">
+      <span class="spinner-inline"></span>
+      Checking payment status...
+    </p>
+  </div>
+
+  <!-- Failed State -->
+  <div *ngIf="order && isFailed && !isLoading" class="failed-card">
+    <div class="failed-header">
+      <div class="failed-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="15" y1="9" x2="9" y2="15"></line>
+          <line x1="9" y1="9" x2="15" y2="15"></line>
+        </svg>
+      </div>
+      <h1>Payment Failed</h1>
+      <p class="failed-text">Unfortunately, we couldn't process your payment.</p>
+      <p class="failure-reason" *ngIf="order.failureReason">{{ order.failureReason }}</p>
+    </div>
+
+    <div class="order-summary-card">
+      <div class="summary-header">
+        <h3>Order Summary</h3>
+        <span class="status-badge status-failed">Failed</span>
+      </div>
+
+      <div class="item-details">
+        <div class="item-info">
+          <h4>{{ order.leadSheetTitle }}</h4>
+          <p class="composer" *ngIf="order.leadSheetComposer">by {{ order.leadSheetComposer }}</p>
+        </div>
+        <div class="item-price">
+          {{ formatPrice(order.price, order.currency) }}
+        </div>
+      </div>
+    </div>
+
+    <div class="action-buttons">
+      <button class="btn btn-outline" (click)="browseCatalog()">Browse Catalog</button>
+      <button class="btn btn-primary" (click)="retryPayment()">Try Again</button>
+    </div>
+  </div>
+</div>
