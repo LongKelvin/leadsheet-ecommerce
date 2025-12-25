@@ -44,14 +44,19 @@ public static class DependencyInjection
         services.AddScoped<IEmailNotificationRepository, EmailNotificationRepository>();
 
         // Register email service based on configuration
-        var emailMode = GetConfigValue(configuration, configuration["Email:Mode"], "console");
+        var emailModeKey = configuration["Email:Mode"] ?? "console";
+        var emailMode = GetConfigValue(configuration, emailModeKey, "console");
+        Console.WriteLine($"[NotificationService] Email:Mode key = '{emailModeKey}', resolved value = '{emailMode}'");
+        
         if (emailMode.Equals("smtp", StringComparison.OrdinalIgnoreCase))
         {
+            Console.WriteLine("[NotificationService] Using SMTP email service");
             services.AddScoped<IEmailService, SmtpEmailService>();
         }
         else
         {
             // Default to console for development
+            Console.WriteLine("[NotificationService] Using Console email service (development mode)");
             services.AddScoped<IEmailService, ConsoleEmailService>();
         }
 
