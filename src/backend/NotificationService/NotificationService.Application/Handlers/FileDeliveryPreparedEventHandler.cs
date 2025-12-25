@@ -38,6 +38,15 @@ public sealed class FileDeliveryPreparedEventHandler
             "Processing FileDeliveryPrepared event for Order {OrderId}, Email {BuyerEmail}",
             @event.OrderId, @event.BuyerEmail);
 
+        // Validate email address - skip if empty/null
+        if (string.IsNullOrWhiteSpace(@event.BuyerEmail))
+        {
+            _logger.LogWarning(
+                "Skipping email notification for Order {OrderId} - no buyer email address provided",
+                @event.OrderId);
+            return;
+        }
+
         // Build download links with base URL
         var baseDownloadUrl = GetBaseDownloadUrl();
         var downloadItems = @event.DeliveryItems.Select(item => new DownloadEmailItem
