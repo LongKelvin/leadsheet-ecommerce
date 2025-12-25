@@ -1,0 +1,172 @@
+<header class="main-header">
+  <div class="header-content-wrapper">
+    <div class="logo-area" (click)="navigate('/')">
+      <svg
+        viewBox="0 0 48 48"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        class="logo-icon"
+      >
+        <path
+          d="M39.5563 34.1455V13.8546C39.5563 15.708 36.8773 17.3437 32.7927 18.3189C30.2914 18.916 27.263 19.2655 24 19.2655C20.737 19.2655 17.7086 18.916 15.2073 18.3189C11.1227 17.3437 8.44365 15.708 8.44365 13.8546V34.1455C8.44365 35.9988 11.1227 37.6346 15.2073 38.6098C17.7086 39.2069 20.737 39.5564 24 39.5564C27.263 39.5564 30.2914 39.2069 32.7927 38.6098C36.8773 37.6346 39.5563 35.9988 39.5563 34.1455Z"
+          fill="currentColor"
+        ></path>
+        <path
+          fill-rule="evenodd"
+          clip-rule="evenodd"
+          d="M10.4485 13.8519C10.4749 13.9271 10.6203 14.246 11.379 14.7361C12.298 15.3298 13.7492 15.9145 15.6717 16.3735C18.0007 16.9296 20.8712 17.2655 24 17.2655C27.1288 17.2655 29.9993 16.9296 32.3283 16.3735C34.2508 15.9145 35.702 15.3298 36.621 14.7361C37.3796 14.246 37.5251 13.9271 37.5515 13.8519C37.5287 13.7876 37.4333 13.5973 37.0635 13.2931C36.5266 12.8516 35.6288 12.3647 34.343 11.9175C31.79 11.0295 28.1333 10.4437 24 10.4437C19.8667 10.4437 16.2099 11.0295 13.657 11.9175C12.3712 12.3647 11.4734 12.8516 10.9365 13.2931C10.5667 13.5973 10.4713 13.7876 10.4485 13.8519ZM37.5563 18.7877C36.3176 19.3925 34.8502 19.8839 33.2571 20.2642C30.5836 20.9025 27.3973 21.2655 24 21.2655C20.6027 21.2655 17.4164 20.9025 14.7429 20.2642C13.1498 19.8839 11.6824 19.3925 10.4436 18.7877V34.1275C10.4515 34.1545 10.5427 34.4867 11.379 35.027C12.298 35.6207 13.7492 36.2054 15.6717 36.6644C18.0007 37.2205 20.8712 37.5564 24 37.5564C27.1288 37.5564 29.9993 37.2205 32.3283 36.6644C34.2508 36.2054 35.702 35.6207 36.621 35.027C37.4573 34.4867 37.5485 34.1546 37.5563 34.1275V18.7877ZM41.5563 13.8546V34.1455C41.5563 36.1078 40.158 37.5042 38.7915 38.3869C37.3498 39.3182 35.4192 40.0389 33.2571 40.5551C30.5836 41.1934 27.3973 41.5564 24 41.5564C20.6027 41.5564 17.4164 41.1934 14.7429 40.5551C12.5808 40.0389 10.6502 39.3182 9.20848 38.3869C7.84205 37.5042 6.44365 36.1078 6.44365 34.1455L6.44365 13.8546C6.44365 12.2684 7.37223 11.0454 8.39581 10.2036C9.43325 9.3505 10.8137 8.67141 12.343 8.13948C15.4203 7.06909 19.5418 6.44366 24 6.44366C28.4582 6.44366 32.5797 7.06909 35.657 8.13948C37.1863 8.67141 38.5667 9.3505 39.6042 10.2036C40.6278 11.0454 41.5563 12.2684 41.5563 13.8546Z"
+          fill="currentColor"
+        ></path>
+      </svg>
+      <span class="logo-text">Leadsheet Store</span>
+    </div>
+    <nav class="main-nav">
+      <a class="nav-link" (click)="navigate('/')">Home</a>
+      <a class="nav-link" (click)="navigate('/leadsheet/new-releases')"
+        >New Releases</a
+      >
+      <a class="nav-link" (click)="navigate('/leadsheet/top-sellers')"
+        >Top Sellers</a
+      >
+      <a class="nav-link" (click)="navigate('/leadsheet/genres')">Genres</a>
+      <a class="nav-link" (click)="navigate('/leadsheet/instruments')"
+        >Instruments</a
+      >
+      <a class="nav-link" (click)="navigate('/leadsheet/collections')">
+        Collections</a
+      >
+      
+      <!-- Leadsheet Workspace for authenticated users -->
+      <a
+        class="nav-link nav-link-workspace"
+        *ngIf="isAuthenticated()"
+        (click)="navigate('/leadsheets')"
+        >My Workspace</a
+      >
+
+      <a
+        class="nav-link"
+        *ngIf="!isAuthenticated()"
+        (click)="navigate('/auth/register')"
+        >Sign Up</a
+      >
+      <a
+        class="nav-link"
+        *ngIf="!isAuthenticated()"
+        (click)="navigate('/auth/login')"
+        >Login</a
+      >
+    </nav>
+
+    <div class="header-actions">
+      <button class="button button-icon-only" (click)="navigate('/order/cart')">
+        <div class="icon-wrapper">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="20px"
+            height="20px"
+            fill="currentColor"
+            viewBox="0 0 256 256"
+          >
+            <path
+              d="M222.14,58.87A8,8,0,0,0,216,56H54.68L49.79,29.14A16,16,0,0,0,34.05,16H16a8,8,0,0,0,0,16h18L59.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,152,204a28,28,0,1,0,28-28H83.17a8,8,0,0,1-7.87-6.57L72.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,222.14,58.87ZM96,204a12,12,0,1,1-12-12A12,12,0,0,1,96,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,192,204Zm4-74.57A8,8,0,0,1,188.1,136H69.22L57.59,72H206.41Z"
+            ></path>
+          </svg>
+        </div>
+      </button>
+
+      <div class="right-aligned-actions">
+        <button
+          (click)="toggleTheme()"
+          class="button button-icon-only"
+          [title]="isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'"
+        >
+          <div class="icon-wrapper">
+            <svg
+              *ngIf="!isDarkMode"
+              xmlns="http://www.w3.org/2000/svg"
+              width="20px"
+              height="20px"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 3v1m0 16v1m9-9h-1M4 12H3
+          m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707
+          m12.728 0l-.707.707M6.343 17.657l-.707.707
+          M16 12a4 4 0 11-8 0 4 4 0 018 0z"
+              ></path>
+            </svg>
+            <svg
+              *ngIf="isDarkMode"
+              xmlns="http://www.w3.org/2000/svg"
+              width="20px"
+              height="20px"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M20.354 15.354A9 9 0 018.646 3.646
+          9.003 9.003 0 0012 21
+          a9.003 9.003 0 008.354-5.646z"
+              ></path>
+            </svg>
+          </div>
+        </button>
+
+        <div class="user-info" *ngIf="isAuthenticated() && user()">
+          <div class="avatar-text-placeholder" (click)="toggleContextMenu()">
+            <img
+              [src]="getAvatarImageUrl()"
+              alt="Profile Picture"
+              class="avatar"
+              (error)="onImageError($event)"
+            />
+          </div>
+
+          <div
+            class="context-menu"
+            [class.active]="isContextMenuOpen"
+            *ngIf="isContextMenuOpen"
+          >
+            <button class="context-menu-item" (click)="navigateToLeadsheetWorkspace()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256">
+                <path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/>
+              </svg>
+              My LeadSheet Workspace
+            </button>
+            
+            <button class="context-menu-item" (click)="navigateToProfile()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256">
+                <path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z"/>
+              </svg>
+              Update User Info
+            </button>
+
+            <button class="context-menu-item" (click)="navigate('user/change-password')">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256">
+                <path d="M48,56V200a8,8,0,0,1-16,0V56a8,8,0,0,1,16,0Zm84,54.5L112,90.5a8,8,0,0,0-11.32,11.32L116.69,118H24a8,8,0,0,0,0,16h92.69l-16,16A8,8,0,0,0,112,161.5l32-32a8,8,0,0,0,0-11.32Z"/>
+              </svg>
+              Change Password
+            </button>
+
+            <button class="context-menu-item context-menu-item-danger" (click)="logout()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256">
+                <path d="M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h56a8,8,0,0,1,0,16H48V208h56A8,8,0,0,1,112,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L196.69,120H104a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,221.66,122.34Z"/>
+              </svg>
+              Logout
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>

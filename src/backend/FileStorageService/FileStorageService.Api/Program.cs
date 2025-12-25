@@ -1,39 +1,129 @@
+using FileStorageService.Api.Configs;
+using FileStorageService.Api.Authentication;
+using FileStorageService.Api.Services;
+using FileStorageService.Application;
+using FileStorageService.Infrastructure.Configuration;
+
+using FluentValidation;
+using Serilog;
+
+using Shared.Infrastructure.Configurations;
+using Shared.Infrastructure.Extensions;
+using System.Security.Claims;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+// Load environment variables from the solution root directory
+EnvLoader.LoadEnvFromSolutionRoot();
+builder.Configuration.AddEnvironmentVariables();
+
+// Configure URLs based on environment variables
+var fileStoragePort = Environment.GetEnvironmentVariable("FILE_STORAGE_PORT") ?? "5240";
+builder.WebHost.UseUrls($"http://localhost:{fileStoragePort}");
+
+// Logging - Configure Serilog early
+Log.Logger = new LoggerConfiguration()
+    .ReadFrom.Configuration(builder.Configuration)
+    .Enrich.FromLogContext()
+    .CreateLogger();
+
+builder.Host.UseSerilog();
+
+Log.Information("Starting FileStorageService API");
+
+// Add services
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        // Configure camelCase JSON serialization for cross-language compatibility
+        // This transforms C# PascalCase properties (ObjectKey, FileId) to camelCase (objectKey, fileId)
+        // Required for Python consumers expecting snake_case/camelCase JSON keys
+        options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    });
+builder.Services.AddEndpointsApiExplorer();
+
+// Use the same OpenAPI configuration as UserService
+builder.Services.AddOpenApiConfigure();
+
+// Configure Gateway-Based Authentication with JWT fallback
+// FileStorageService trusts the API Gateway to validate tokens, but also supports direct JWT for development
+builder.Services.AddAuthentication("Gateway")
+    .AddScheme<GatewayAuthenticationSchemeOptions, GatewayAuthenticationHandler>(
+        "Gateway", options => { })
+    .AddJwtBearer("JWT", options =>
+    {
+        options.Authority = Environment.GetEnvironmentVariable("OIDC_AUTHORITY") ?? "http://localhost:5134";
+        options.RequireHttpsMetadata = false; // Only for development
+        options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
+        {
+            ValidateAudience = false,
+            ValidateIssuer = true,
+            ValidIssuer = Environment.GetEnvironmentVariable("OIDC_AUTHORITY") ?? "http://localhost:5134",
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero
+        };
+    });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("RequireFileAccess", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        // Trust that gateway has already validated the user
+    });
+});
+
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+
+// Register HTTP context accessor and user context service
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IUserContextService, UserContextService>();
+
+// Add service communication infrastructure for microservices
+builder.Services.AddServiceCommunication();
+
+// Register service clients for inter-service communication
+builder.Services.AddScoped<UserServiceClient>();
+
+// Register Application and Infrastructure dependencies
+builder.Services.AddApplication(builder.Configuration); // Extension method from Application layer
+builder.Services.AddInfrastructure(builder.Configuration); // Extension from Infrastructure layer
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseOpenApi();
+    app.UseSwaggerUi();
+    // Redirect root to Swagger for easier testing
+    app.MapGet("/", ctx =>
+    {
+        ctx.Response.Redirect("/swagger");
+        return Task.CompletedTask;
+    });
 }
 
-var summaries = new[]
+app.UseSerilogRequestLogging();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+app.MapGet("/api/health", () =>
 {
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
+    Log.Information("Health check endpoint called");
+    return Results.Ok(new { Status = "Healthy", Timestamp = DateTime.UtcNow });
+});
 
-app.MapGet("/weatherforecast", () =>
+try
 {
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
-
-app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
+    Log.Information("FileStorageService API started successfully");
+    await app.RunAsync();
+}
+catch (Exception ex)
 {
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
+    Log.Fatal(ex, "Application terminated unexpectedly");
+}
+finally
+{
+    Log.CloseAndFlush();
 }

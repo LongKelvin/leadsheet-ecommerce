@@ -1,39 +1,146 @@
+using Microsoft.EntityFrameworkCore;
+using MassTransit;
+using PaymentService.Api.Middleware;
+using PaymentService.Api.Configs;
+using PaymentService.Application.Commands.CreatePayment;
+using PaymentService.Infrastructure;
+using PaymentService.Infrastructure.Data;
+using Serilog;
+using Shared.Infrastructure.Configurations;
+
+// Load environment variables from .env.local (or .env.docker/.env)
+EnvLoader.LoadEnvFromSolutionRoot();
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+// Configure configuration sources explicitly
+builder.Configuration
+    .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
+    .AddEnvironmentVariables();
 
-var app = builder.Build();
-
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+// Add User Secrets only in Development (non-container) environment
+if (builder.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    builder.Configuration.AddUserSecrets<Program>(optional: true, reloadOnChange: true);
 }
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
+// Configure Serilog
+Log.Logger = new LoggerConfiguration()
+    .ReadFrom.Configuration(builder.Configuration)
+    .Enrich.WithProperty("Service", "PaymentService")
+    .Enrich.WithMachineName()
+    .Enrich.WithThreadId()
+    .CreateLogger();
 
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
+builder.Host.UseSerilog();
 
-app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
+try
 {
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
+    Log.Information("Starting PaymentService API");
+
+    // Add controllers with JSON options
+    builder.Services.AddControllers()
+        .AddJsonOptions(options =>
+        {
+            options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+            options.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
+        });
+
+    // Add MediatR
+    builder.Services.AddMediatR(cfg =>
+    {
+        cfg.RegisterServicesFromAssembly(typeof(CreatePaymentCommand).Assembly);
+    });
+
+    // Add Infrastructure services (Database, Providers, Messaging)
+    builder.Services.AddInfrastructure(builder.Configuration);
+
+    // Add CORS
+    builder.Services.AddCors(options =>
+    {
+        options.AddPolicy("AllowAll", policy =>
+        {
+            policy.AllowAnyOrigin()
+                  .AllowAnyMethod()
+                  .AllowAnyHeader();
+        });
+    });
+
+    // Add OpenAPI/Swagger via NSwag
+    builder.Services.AddEndpointsApiExplorer();
+    builder.Services.AddOpenApiConfigure();
+
+    // Add Authentication (JWT Bearer)
+    builder.Services.AddAuthentication("Bearer")
+        .AddJwtBearer("Bearer", options =>
+        {
+            options.Authority = builder.Configuration["Authentication:Authority"];
+            options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
+            options.Audience = "payment-api";
+        });
+
+    builder.Services.AddAuthorization();
+
+    // Add Health Checks
+    var connectionString = $"Host={builder.Configuration["Database:Host"]};Port={builder.Configuration["Database:Port"]};Database={builder.Configuration["Database:Database"]};Username={builder.Configuration["Database:Username"]};Password={builder.Configuration["Database:Password"]};";
+    builder.Services.AddHealthChecks()
+        .AddNpgSql(connectionString, name: "database");
+
+    var app = builder.Build();
+
+    // Run database migrations in development
+    if (app.Environment.IsDevelopment())
+    {
+        using var scope = app.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<PaymentDbContext>();
+        try
+        {
+            Log.Information("Running database migrations...");
+            await dbContext.Database.MigrateAsync();
+            Log.Information("Database migrations completed successfully");
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Error running database migrations");
+        }
+    }
+
+    // Configure middleware pipeline
+    app.UseSerilogRequestLogging();
+
+    app.UseCors("AllowAll");
+
+    // Idempotency middleware - applies to all requests
+    app.UseMiddleware<IdempotencyMiddleware>();
+
+    if (app.Environment.IsDevelopment())
+    {
+        app.UseOpenApi();
+        app.UseSwaggerUi();
+        
+        // Redirect root to Swagger for easier testing
+        app.MapGet("/", ctx =>
+        {
+            ctx.Response.Redirect("/swagger");
+            return Task.CompletedTask;
+        });
+    }
+
+    app.UseAuthentication();
+    app.UseAuthorization();
+
+    app.MapControllers();
+    app.MapHealthChecks("/health");
+
+    Log.Information("PaymentService API configured successfully, starting...");
+    await app.RunAsync();
+}
+catch (Exception ex)
+{
+    Log.Fatal(ex, "PaymentService API terminated unexpectedly");
+}
+finally
+{
+    Log.CloseAndFlush();
 }

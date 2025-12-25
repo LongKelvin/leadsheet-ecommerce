@@ -1,0 +1,1011 @@
+/* --- Main Content Area Layout --- */
+.main-content-outer-wrapper {
+  padding: 20px 0;
+  /* Vertical padding around the main content area */
+  display: flex;
+  flex: 1;
+  /* Allows it to grow and center content */
+  justify-content: center;
+  width: 100%;
+}
+
+.main-content-inner-container {
+  display: flex;
+  flex-direction: column;
+  max-width: 960px;
+  /* Max width for the content itself */
+  width: 100%;
+}
+
+/* Responsive padding for main content area (based on original px-40, py-5) */
+@media (min-width: 1024px) {
+  .main-content-inner-container {
+    padding-left: 40px;
+    /* Equivalent to px-40 from parent div */
+    padding-right: 40px;
+    /* Equivalent to px-40 from parent div */
+  }
+}
+
+@media (max-width: 1023px) and (min-width: 768px) {
+  .main-content-inner-container {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
+
+@media (max-width: 767px) {
+  .main-content-inner-container {
+    padding-left: 15px;
+    padding-right: 15px;
+  }
+}
+
+
+/* --- Page Sections (General styling for sections like "New Arrivals", "Popular") --- */
+.page-section {
+  margin-bottom: 2.5rem;
+  /* Standard gap between sections */
+  padding-left: 1rem;
+  /* px-4, for titles and card containers */
+  padding-right: 1rem;
+  /* px-4 */
+}
+
+.page-section:last-child {
+  margin-bottom: 0;
+  /* No margin after the last section */
+}
+
+
+/* --- Hero Section --- */
+.hero-section {
+  min-height: 480px;
+  /* min-h-[480px] */
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  /* items-start */
+  justify-content: flex-end;
+  /* justify-end */
+  gap: 1.5rem;
+  /* gap-6 */
+  padding: 0 1rem 2.5rem 1rem;
+  /* px-4 pb-10 */
+  border-radius: 0.75rem;
+  /* rounded-xl (from @[480px]:rounded-xl, applied generally) */
+  transition: background-color 0.3s ease;
+  /* For light/dark theme image effects if any */
+}
+
+/* Responsive adjustments for hero section based on @container queries */
+@media (min-width: 480px) {
+
+  /* Approximate @[480px] behavior */
+  .hero-section {
+    gap: 2rem;
+    /* @[480px]:gap-8 */
+    padding-left: 2.5rem;
+    /* @[480px]:px-10 */
+    padding-right: 2.5rem;
+    /* @[480px]:px-10 */
+    padding-top: 2.5rem;
+    /* Add some top padding when wider */
+  }
+}
+
+/* Hero Content - Text and Search within Hero */
+.hero-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  /* gap-2 */
+  text-align: left;
+  width: 100%;
+  /* Ensure it takes full width */
+}
+
+.hero-title {
+  color: var(--theme-text-primary);
+  /* text-white */
+  font-size: 2.25rem;
+  /* text-4xl */
+  font-weight: 900;
+  /* font-black */
+  line-height: 1.2;
+  /* leading-tight */
+  letter-spacing: -0.033em;
+  /* tracking-[-0.033em] */
+  transition: color 0.3s ease;
+}
+
+@media (min-width: 480px) {
+  .hero-title {
+    font-size: 3rem;
+    /* @[480px]:text-5xl */
+    line-height: 1.2;
+    letter-spacing: -0.033em;
+  }
+}
+
+.hero-subtitle {
+  color: var(--theme-text-primary);
+  /* text-white */
+  font-size: 0.875rem;
+  /* text-sm */
+  font-weight: 400;
+  /* font-normal */
+  line-height: 1.5;
+  /* leading-normal */
+  transition: color 0.3s ease;
+}
+
+@media (min-width: 480px) {
+  .hero-subtitle {
+    font-size: 1rem;
+    /* @[480px]:text-base */
+    line-height: 1.5;
+  }
+}
+
+/* Hero Search Bar */
+.hero-search-wrapper {
+  display: flex;
+  flex-direction: column;
+  min-width: 10rem;
+  /* min-w-40 */
+  height: 3.5rem;
+  /* h-14 */
+  width: 100%;
+  max-width: 480px;
+  /* max-w-[480px] */
+}
+
+@media (min-width: 480px) {
+  .hero-search-wrapper {
+    height: 4rem;
+    /* @[480px]:h-16 */
+  }
+}
+
+.hero-search-input-group {
+  /* Replaced original div with a more semantic class */
+  display: flex;
+  width: 100%;
+  flex: 1;
+  align-items: stretch;
+  border-radius: 0.75rem;
+  /* rounded-xl */
+  height: 100%;
+  background-color: var(--theme-bg-tertiary);
+  /* bg-[#1e1c31] */
+  border: 1px solid var(--theme-border-color);
+  /* border border-[#3c3762] */
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.hero-search-icon {
+  color: var(--theme-text-secondary);
+  /* text-[#9c97c4] */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 0.9375rem;
+  /* pl-[15px] */
+  border-top-left-radius: 0.75rem;
+  border-bottom-left-radius: 0.75rem;
+  background-color: var(--theme-bg-tertiary);
+  transition: color 0.3s ease, background-color 0.3s ease;
+}
+
+.hero-search-icon svg {
+  width: 20px;
+  height: 20px;
+  color: currentColor;
+}
+
+.hero-search-input {
+  flex: 1;
+  /* Occupy remaining space */
+  resize: none;
+  overflow: hidden;
+  color: var(--theme-text-primary);
+  outline: none;
+  border: none;
+  /* No border directly on input as parent handles it */
+  background-color: var(--theme-bg-tertiary);
+  height: 100%;
+  padding-left: 0.5rem;
+  /* pl-2 */
+  padding-right: 0.9375rem;
+  /* px-[15px] pr-2 */
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
+  border-radius: 0;
+  /* No radius on ends as buttons/icons will have it */
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.hero-search-input::placeholder {
+  color: var(--theme-text-secondary);
+}
+
+@media (min-width: 480px) {
+  .hero-search-input {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+}
+
+.hero-search-button-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-top-right-radius: 0.75rem;
+  /* rounded-r-xl */
+  border-bottom-right-radius: 0.75rem;
+  background-color: var(--theme-bg-tertiary);
+  padding-right: 7px;
+  /* pr-[7px] */
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.hero-search-btn {
+  /* Inherits from .btn in global.css */
+  background-color: var(--theme-accent-button);
+  /* bg-[#ebe9fb] */
+  color: var(--theme-text-contrast);
+  /* text-[#141221] */
+  min-width: 84px;
+  padding: 0 1rem;
+  /* px-4 */
+  height: 40px;
+  /* h-10 */
+  box-shadow: none;
+  /* Remove shadows to integrate better */
+  transform: none;
+  /* Remove transform on hover for integrated button */
+}
+
+.hero-search-btn:hover {
+  background-color: var(--theme-accent-hover);
+}
+
+@media (min-width: 480px) {
+  .hero-search-btn {
+    height: 48px;
+    /* @[480px]:h-12 */
+    padding: 0 1.25rem;
+    /* @[480px]:px-5 */
+    font-size: 1rem;
+    /* @[480px]:text-base */
+    line-height: 1.5;
+    letter-spacing: 0.015em;
+  }
+}
+
+
+/* --- Section Titles (e.g., "New Arrivals") --- */
+.section-title {
+  color: var(--theme-text-primary);
+  font-size: 1.375rem;
+  /* text-[22px] */
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  padding-left: 1rem;
+  /* px-4 */
+  padding-right: 1rem;
+  /* px-4 */
+  padding-bottom: 0.75rem;
+  /* pb-3 */
+  padding-top: 1.25rem;
+  /* pt-5 */
+  transition: color 0.3s ease;
+}
+
+
+/* --- Content Cards (for "New Arrivals" & "Popular Sheet Music") --- */
+.content-cards-container {
+  display: flex;
+  align-items: stretch;
+  /* items-stretch */
+  padding: 1rem;
+  /* p-4 */
+  gap: 0.75rem;
+  /* gap-3 */
+  /* These overflow styles are inherited from global.css .scroll-x-container */
+}
+
+.content-card {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  /* min-w-40 and flex-shrink:0 work together */
+  height: 100%;
+  /* h-full */
+  flex-grow: 1;
+  /* flex-1 */
+  gap: 1rem;
+  /* gap-4 */
+  border-radius: 0.5rem;
+  /* rounded-lg */
+  min-width: 10rem;
+  /* min-w-40 (160px) */
+  background-color: var(--theme-bg-card-item);
+  /* Using a new variable for item backgrounds */
+  box-shadow: var(--theme-shadow-sm);
+  /* Subtle shadow for cards */
+  cursor: pointer;
+  padding-bottom: 1rem;
+  /* Add some padding at the bottom for details */
+  transition: background-color 0.3s ease, box-shadow 0.3s ease, transform 0.2s ease;
+}
+
+.content-card:hover {
+  transform: translateY(-3px);
+  /* Lift on hover */
+  box-shadow: var(--theme-shadow-md);
+  /* Stronger shadow */
+}
+
+.card-image {
+  width: 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  aspect-ratio: 3 / 4;
+  /* aspect-[3/4] */
+  border-radius: 0.75rem;
+  /* rounded-xl */
+  margin-bottom: 0.5rem;
+  /* Space between image and text */
+}
+
+.card-details {
+  padding: 0 0.5rem;
+  /* Padding for text inside card */
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.card-title {
+  color: var(--theme-text-primary);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.3s ease;
+}
+
+.card-subtitle {
+  color: var(--theme-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.3s ease;
+}
+
+.card-price {
+  color: var(--theme-primary-main);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  margin-top: 0.25rem;
+  transition: color 0.3s ease;
+}
+
+.content-card:hover .card-price {
+  color: var(--theme-primary-hover);
+}
+
+
+/* --- Genre Grid --- */
+.genre-grid-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+  /* grid-cols-[repeat(auto-fit,minmax(158px,1fr))] */
+  gap: 0.75rem;
+  /* gap-3 */
+  padding: 1rem;
+  /* p-4 */
+}
+
+.genre-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  /* gap-3 */
+  padding-bottom: 0.75rem;
+  /* pb-3 */
+  background-color: var(--theme-bg-card-item);
+  /* Consistent background with music cards */
+  box-shadow: var(--theme-shadow-sm);
+  cursor: pointer;
+  border-radius: 0.75rem;
+  transition: background-color 0.3s ease, box-shadow 0.3s ease, transform 0.2s ease;
+}
+
+.genre-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--theme-shadow-md);
+}
+
+.genre-image {
+  width: 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  aspect-ratio: 1 / 1;
+  /* aspect-square */
+  border-radius: 0.75rem;
+  /* rounded-xl */
+}
+
+.genre-title {
+  color: var(--theme-text-primary);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.5;
+  transition: color 0.3s ease;
+  padding: 0 0.5rem;
+  /* Add some padding to match other cards */
+}
+
+
+/* --- Hero Search Bar Container (the <label> itself) --- */
+.hero-search-wrapper {
+  display: block;
+  /* It's a label, so block-level is fine */
+  min-width: 10rem;
+  /* min-w-40 */
+  height: 3.5rem;
+  /* h-14 */
+  width: 100%;
+  max-width: 480px;
+  /* max-w-[480px] */
+  margin-top: 1rem;
+  /* Added some space above it in the hero */
+  position: relative;
+  /* For potential future absolute positioning of suggestions */
+}
+
+/* Responsive height adjustment for the search bar */
+@media (min-width: 480px) {
+  .hero-search-wrapper {
+    height: 4rem;
+    /* @[480px]:h-16 */
+  }
+}
+
+/* --- The Inner Group for Search Elements (<div> with class "hero-search-input-group") --- */
+.hero-search-input-group {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  /* Take full height of parent label */
+  align-items: stretch;
+  /* Stretch items to fill height */
+  border-radius: 0.75rem;
+  /* Apply overall rounded corners */
+  background-color: var(--theme-bg-tertiary);
+  /* bg-[#1e1c31] */
+  border: 1px solid var(--theme-border-color);
+  /* border border-[#3c3762] */
+  overflow: hidden;
+  /* Crucial for keeping children within rounded borders */
+  box-shadow: var(--theme-shadow-sm);
+  /* Subtle initial shadow for depth */
+  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Enhanced focus state for the entire search bar when input is focused */
+.hero-search-input-group:focus-within {
+  border-color: var(--theme-accent-primary);
+  /* Highlight border */
+  box-shadow: 0 0 0 3px rgba(var(--theme-accent-primary-rgb, 117, 100, 251), 0.3), var(--theme-shadow-md);
+  /* Soft outer glow + stronger shadow */
+}
+
+
+/* --- Search Icon Styling (<div> with class "hero-search-icon") --- */
+.hero-search-icon {
+  flex-shrink: 0;
+  /* Prevent icon from shrinking */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 0.9375rem;
+  /* pl-[15px] */
+  /* No individual border-radius or border-right here; `overflow: hidden` on parent handles it */
+  color: var(--theme-text-secondary);
+  /* text-[#9c97c4] */
+  background-color: var(--theme-bg-tertiary);
+  /* Keep consistent with input background */
+  transition: color 0.3s ease, background-color 0.3s ease;
+}
+
+.hero-search-icon svg {
+  width: 20px;
+  height: 20px;
+  color: currentColor;
+  /* Inherit color from parent */
+}
+
+
+/* --- Search Input Field (<input> with class "hero-search-input") --- */
+.hero-search-input {
+  flex: 1;
+  /* Allows it to take up available space */
+  border: none;
+  /* No individual border on the input */
+  outline: none;
+  /* Remove default browser outline */
+  background-color: var(--theme-bg-tertiary);
+  /* bg-[#1e1c31] */
+  color: var(--theme-text-primary);
+  /* text-white */
+  height: 100%;
+  /* Take full height of its container */
+  padding: 0 0.9375rem;
+  /* Consistent horizontal padding (px-[15px]) */
+  font-size: 0.875rem;
+  /* text-sm */
+  font-weight: 400;
+  /* font-normal */
+  line-height: 1.5;
+  /* leading-normal */
+  /* No individual border-radius here; parent `hero-search-input-group` handles it */
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.hero-search-input::placeholder {
+  color: var(--theme-text-secondary);
+  /* placeholder:text-[#9c97c4] */
+}
+
+/* Responsive font size for input */
+@media (min-width: 480px) {
+  .hero-search-input {
+    font-size: 1rem;
+    /* @[480px]:text-base */
+    line-height: 1.5;
+  }
+}
+
+
+/* --- Search Button Container --- */
+.hero-search-button-container {
+  flex-shrink: 0;
+  /* Prevent button from shrinking */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: 7px;
+  /* pr-[7px] - space for the button inside its rounded container */
+  /* No individual border-radius or border-left here; parent `hero-search-input-group` handles overall shape */
+  background-color: var(--theme-bg-tertiary);
+  /* Match input background for seamless look */
+  transition: background-color 0.3s ease;
+}
+
+/* --- Search Button (<button> with class "btn hero-search-btn") --- */
+.hero-search-btn {
+  /* Inherits base styles from .btn in global.css */
+  background-color: var(--theme-accent-button);
+  /* bg-[#ebe9fb] */
+  color: var(--theme-text-contrast);
+  /* text-[#141221] */
+  min-width: 84px;
+  padding: 0 1rem;
+  /* px-4 */
+  height: 40px;
+  /* h-10 */
+  border-radius: 9999px;
+  /* Ensure button itself is rounded */
+  box-shadow: none;
+  /* Remove default .btn shadows for integrated look */
+  transform: none;
+  /* Remove default .btn hover transform */
+  transition: background-color 0.2s ease, color 0.2s ease;
+  /* Only color and background for integrated button */
+}
+
+/* Specific hover effect for the integrated search button */
+.hero-search-btn:hover {
+  background-color: var(--theme-accent-hover);
+  /* Lighter on hover */
+}
+
+/* Responsive height and padding for the button */
+@media (min-width: 480px) {
+  .hero-search-btn {
+    height: 48px;
+    /* @[480px]:h-12 */
+    padding: 0 1.25rem;
+    /* @[480px]:px-5 */
+    font-size: 1rem;
+    /* @[480px]:text-base */
+    line-height: 1.5;
+    letter-spacing: 0.015em;
+  }
+}
+
+
+/* --- View Mode Toggle & Section Header --- */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.section-controls {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.view-toggle-btn {
+  padding: 0.5rem;
+  background-color: var(--theme-bg-secondary);
+  border: 1px solid var(--theme-border-primary);
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.view-toggle-btn svg {
+  width: 20px;
+  height: 20px;
+  color: var(--theme-text-secondary);
+}
+
+.view-toggle-btn:hover {
+  background-color: var(--theme-bg-tertiary);
+  border-color: var(--theme-primary);
+}
+
+.view-toggle-btn.active {
+  background-color: var(--theme-primary);
+  border-color: var(--theme-primary);
+}
+
+.view-toggle-btn.active svg {
+  color: white;
+}
+
+
+/* --- Grid View --- */
+.grid-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+@media (max-width: 768px) {
+  .grid-container {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .grid-container {
+    grid-template-columns: 1fr;
+  }
+}
+
+.grid-card {
+  background-color: var(--theme-bg-secondary);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid var(--theme-border-primary);
+}
+
+.grid-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.grid-card-image {
+  width: 100%;
+  height: 200px;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.grid-card-content {
+  padding: 1rem;
+}
+
+.grid-card-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--theme-text-primary);
+  margin-bottom: 0.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grid-card-composer {
+  font-size: 0.875rem;
+  color: var(--theme-text-secondary);
+  margin-bottom: 0.75rem;
+}
+
+.grid-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.grid-card-genre {
+  font-size: 0.75rem;
+  color: var(--theme-text-secondary);
+  background-color: var(--theme-bg-tertiary);
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+}
+
+.grid-card-price {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--theme-primary);
+}
+
+
+/* --- Pagination Controls --- */
+.pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 2rem;
+  padding: 1rem 0;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.pagination-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  background-color: var(--theme-bg-secondary);
+  border: 1px solid var(--theme-border-primary);
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-weight: 500;
+  color: var(--theme-text-primary);
+}
+
+.pagination-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  background-color: var(--theme-primary);
+  color: white;
+  border-color: var(--theme-primary);
+}
+
+.pagination-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.page-number {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--theme-text-primary);
+}
+
+.total-items {
+  font-size: 0.875rem;
+  color: var(--theme-text-secondary);
+}
+
+
+/* --- Horizontal Scroll View --- */
+.horizontal-scroll-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.horizontal-scroll-container {
+  display: flex;
+  gap: 1.5rem;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  padding: 1rem 0;
+  flex: 1;
+  scrollbar-width: thin;
+  scrollbar-color: var(--theme-border-primary) transparent;
+}
+
+.horizontal-scroll-container::-webkit-scrollbar {
+  height: 8px;
+}
+
+.horizontal-scroll-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.horizontal-scroll-container::-webkit-scrollbar-thumb {
+  background-color: var(--theme-border-primary);
+  border-radius: 4px;
+}
+
+.horizontal-card {
+  flex: 0 0 280px;
+  background-color: var(--theme-bg-secondary);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid var(--theme-border-primary);
+}
+
+.horizontal-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.horizontal-card-image {
+  width: 100%;
+  height: 180px;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.horizontal-card-details {
+  padding: 1rem;
+}
+
+.horizontal-card-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--theme-text-primary);
+  margin-bottom: 0.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.horizontal-card-subtitle {
+  font-size: 0.875rem;
+  color: var(--theme-text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+.horizontal-card-price {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--theme-primary);
+}
+
+
+/* --- Scroll Navigation Buttons --- */
+.scroll-nav-btn {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: var(--theme-bg-secondary);
+  border: 1px solid var(--theme-border-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.scroll-nav-btn svg {
+  width: 20px;
+  height: 20px;
+  color: var(--theme-text-primary);
+}
+
+.scroll-nav-btn:hover:not(:disabled) {
+  background-color: var(--theme-primary);
+  border-color: var(--theme-primary);
+}
+
+.scroll-nav-btn:hover:not(:disabled) svg {
+  color: white;
+}
+
+.scroll-nav-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+
+/* --- Loading State --- */
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  gap: 1rem;
+}
+
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 4px solid var(--theme-border-primary);
+  border-top-color: var(--theme-primary);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.loading-text {
+  font-size: 1rem;
+  color: var(--theme-text-secondary);
+}
+
+
+/* --- Empty State --- */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  gap: 1rem;
+}
+
+.empty-state svg {
+  width: 80px;
+  height: 80px;
+  color: var(--theme-text-secondary);
+  opacity: 0.5;
+}
+
+.empty-state-text {
+  font-size: 1.125rem;
+  color: var(--theme-text-secondary);
+  text-align: center;
+}

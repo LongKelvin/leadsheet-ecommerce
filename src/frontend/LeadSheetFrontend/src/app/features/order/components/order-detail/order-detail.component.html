@@ -1,0 +1,133 @@
+<div class="order-detail-container">
+  <div class="order-header">
+    <h1>Order Details</h1>
+  </div>
+
+  <div *ngIf="isLoading" class="loading">
+    <p>Loading order details...</p>
+  </div>
+
+  <div *ngIf="errorMessage && !isLoading" class="error-message">
+    <h3>Error</h3>
+    <p>{{ errorMessage }}</p>
+    <button class="btn btn-primary" (click)="backToCatalog()">Back to Catalog</button>
+  </div>
+
+  <div *ngIf="order && !isLoading" class="order-content">
+    <div class="order-info">
+      <div class="info-card">
+        <div class="card-header">
+          <h2>Order #{{ order.id }}</h2>
+          <span class="status-badge" [ngClass]="getStatusClass(order.status)">
+            {{ getStatusDisplayText(order.status) }}
+          </span>
+        </div>
+
+        <div class="order-meta">
+          <div class="meta-item">
+            <span class="label">Order ID:</span>
+            <span class="value">{{ order.id }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="label">Created:</span>
+            <span class="value">{{ formatDate(order.createdAt) }}</span>
+          </div>
+          <div class="meta-item" *ngIf="order.completedAt">
+            <span class="label">Completed:</span>
+            <span class="value">{{ formatDate(order.completedAt) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="isPolling" class="polling-message">
+        <p>⏳ Processing your payment... (updating automatically)</p>
+      </div>
+
+      <!-- Pending Payment Status -->
+      <div *ngIf="order.status === 'PendingPayment'" class="info-message">
+        <h3>⏳ Payment Pending</h3>
+        <p>Waiting for payment confirmation. This usually takes a few seconds.</p>
+      </div>
+
+      <!-- Paid Status -->
+      <div *ngIf="order.status === 'Paid'" class="success-message">
+        <h3>✅ Payment Received</h3>
+        <p>Your payment was successful! We're preparing your files for delivery.</p>
+      </div>
+
+      <!-- Completed Status -->
+      <div *ngIf="order.status === 'Completed'" class="success-message">
+        <h3>✅ Order Completed Successfully!</h3>
+        <p>Your leadsheet has been delivered. Check your email for download instructions.</p>
+      </div>
+
+      <!-- Failed Status -->
+      <div *ngIf="order.status === 'Failed'" class="failure-message">
+        <h3>❌ Payment Failed</h3>
+        <p *ngIf="order.failureReason">{{ order.failureReason }}</p>
+        <p *ngIf="!order.failureReason">Unfortunately, your payment could not be processed.</p>
+        <button *ngIf="canRetryPayment()" class="btn btn-warning" (click)="retryPayment()">
+          Try Again
+        </button>
+      </div>
+
+      <!-- Refunded Status -->
+      <div *ngIf="order.status === 'Refunded'" class="info-message">
+        <h3>🔄 Order Refunded</h3>
+        <p>This order has been refunded. The amount will be returned to your payment method.</p>
+        <p *ngIf="order.failureReason" class="refund-reason">Reason: {{ order.failureReason }}</p>
+      </div>
+
+      <!-- Free Order Success (price = 0) -->
+      <div *ngIf="order.price === 0 && (order.status === 'Paid' || order.status === 'Completed')" class="success-message">
+        <h3>✅ Free Order Completed!</h3>
+        <p>Your free leadsheet is ready. Check your email for download instructions.</p>
+      </div>
+    </div>
+
+    <div class="order-items">
+      <h3>Item</h3>
+      <div class="items-list">
+        <div class="order-item">
+          <div class="item-info">
+            <h4>{{ order.leadSheetTitle }}</h4>
+            <p class="composer" *ngIf="order.leadSheetComposer">by {{ order.leadSheetComposer }}</p>
+          </div>
+          <div class="item-pricing">
+            <div class="price-row total">
+              <span>Price:</span>
+              <span>{{ formatPrice(order.price, order.currency) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="order-summary">
+      <h3>Order Summary</h3>
+      <div class="summary-row total">
+        <span class="label">Total Amount:</span>
+        <span class="value">{{ formatPrice(order.price, order.currency) }}</span>
+      </div>
+    </div>
+
+    <div class="delivery-info" *ngIf="order.deliveryFileUrl">
+      <h3>Delivery</h3>
+      <div class="delivery-details">
+        <p>Your leadsheet is ready for download!</p>
+        <a [href]="order.deliveryFileUrl" class="btn btn-success" target="_blank">
+          Download Leadsheet
+        </a>
+        <p class="delivery-note" *ngIf="order.deliveryFileExpiresAt">
+          Download link expires: {{ formatDate(order.deliveryFileExpiresAt) }}
+        </p>
+      </div>
+    </div>
+
+    <div class="order-actions">
+      <button class="btn btn-primary" (click)="backToCatalog()">
+        Back to Catalog
+      </button>
+    </div>
+  </div>
+</div>

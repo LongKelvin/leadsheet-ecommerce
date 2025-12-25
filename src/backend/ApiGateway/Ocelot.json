@@ -1,0 +1,140 @@
+{
+  "Routes": [
+    {
+      "DownstreamPathTemplate": "/connect/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${USER_SERVICE_HOST}",
+          "Port": "${USER_SERVICE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/connect/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "OPTIONS" ],
+      "RateLimitOptions": {
+        "ClientWhitelist": [],
+        "EnableRateLimiting": true,
+        "Period": "1m",
+        "PeriodTimespan": 60,
+        "Limit": 20
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/api/auth/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${USER_SERVICE_HOST}",
+          "Port": "${USER_SERVICE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/auth/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
+      "RateLimitOptions": { /* ... */ }
+    },
+    {
+      "DownstreamPathTemplate": "/api/users/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${USER_SERVICE_HOST}",
+          "Port": "${USER_SERVICE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/users/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
+      "AuthenticationOptions": { /* ... */ },
+      "AddHeadersToRequest": { /* ... */ },
+      "RateLimitOptions": { /* ... */ }
+    },
+    {
+      "DownstreamPathTemplate": "/api/files/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${FILE_STORAGE_HOST}",
+          "Port": "${FILE_STORAGE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/files/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
+      "AuthenticationOptions": { /* ... */ },
+      "AddHeadersToRequest": { /* ... */ },
+      "RateLimitOptions": { /* ... */ }
+    },
+    {
+      "DownstreamPathTemplate": "/api/public/leadsheets/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${LEAD_SERVICE_HOST}",
+          "Port": "${LEAD_SERVICE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/public/leadsheets/{everything}",
+      "UpstreamHttpMethod": [ "GET" ],
+      "RateLimitOptions": {
+        "ClientWhitelist": [],
+        "EnableRateLimiting": true,
+        "Period": "1m",
+        "PeriodTimespan": 60,
+        "Limit": 200
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/api/leadsheets/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${LEAD_SERVICE_HOST}",
+          "Port": "${LEAD_SERVICE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/leadsheets/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "PATCH", "DELETE" ],
+      "AuthenticationOptions": { /* ... */ },
+      "AddHeadersToRequest": { /* ... */ },
+      "RateLimitOptions": { /* ... */ }
+    },
+    {
+      "DownstreamPathTemplate": "/api/orders/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${ORDER_SERVICE_HOST}",
+          "Port": "${ORDER_SERVICE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/orders/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
+      "AuthenticationOptions": { /* ... */ },
+      "AddHeadersToRequest": { /* ... */ },
+      "RateLimitOptions": { /* ... */ }
+    },
+    {
+      "DownstreamPathTemplate": "/api/payments/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "${PAYMENT_SERVICE_HOST}",
+          "Port": "${PAYMENT_SERVICE_PORT}"
+        }
+      ],
+      "UpstreamPathTemplate": "/api/payments/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
+      "AuthenticationOptions": { /* ... */ },
+      "AddHeadersToRequest": { /* ... */ },
+      "RateLimitOptions": { /* ... */ }
+    }
+  ],
+  "GlobalConfiguration": {
+    "BaseUrl": "{API_GATEWAY_URL}",
+    "RateLimitOptions": { /* ... */ },
+    "HttpHandlerOptions": {
+      "AllowAutoRedirect": false,
+      "UseCookieContainer": false,
+      "UseTracing": true, // Enable for production observability
+      "IgnoreSSLErrors": false // Enforce SSL validation
+    }
+  }
+}

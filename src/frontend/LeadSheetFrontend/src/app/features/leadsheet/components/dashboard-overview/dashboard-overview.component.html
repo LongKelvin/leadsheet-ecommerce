@@ -1,0 +1,122 @@
+<div class="dashboard-overview">
+  <!-- Statistics Cards -->
+  <div class="stats-grid">
+    <div 
+      *ngFor="let stat of statisticsCards" 
+      class="stat-card"
+      [class]="'stat-card-' + stat.color">
+      <div class="stat-header">
+        <div class="stat-icon" [innerHTML]="stat.icon"></div>
+        <div class="stat-trend" *ngIf="stat.trend">
+          <svg 
+            class="trend-icon" 
+            [class.trend-up]="stat.trend.isPositive"
+            [class.trend-down]="!stat.trend.isPositive"
+            viewBox="0 0 20 20" 
+            fill="currentColor">
+            <path 
+              *ngIf="stat.trend.isPositive"
+              d="M3 17V7a1 1 0 011-1h2.586l4.707-4.707C12.923.663 15 1.91 15 4v8.586l4.707 4.707c.63.63.184 1.707-.707 1.707H3a1 1 0 01-1-1z"/>
+            <path 
+              *ngIf="!stat.trend.isPositive"
+              d="M17 3v10a1 1 0 01-1 1h-2.586l-4.707 4.707C7.077 19.337 5 18.09 5 15.414V6.828L.293 2.121C-.337 1.491.109.414 1 .414h15a1 1 0 011 1z"/>
+          </svg>
+          <span class="trend-value">{{ stat.trend.value }}%</span>
+        </div>
+      </div>
+      <div class="stat-content">
+        <div class="stat-value">{{ stat.value }}</div>
+        <div class="stat-label">{{ stat.label }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard Sections -->
+  <div class="dashboard-sections">
+    <!-- Recent Activity -->
+    <div class="dashboard-section">
+      <div class="section-header">
+        <h3 class="section-title">Recent Activity</h3>
+        <button class="btn-link" (click)="viewAllActivity()">
+          View All
+          <svg class="link-icon" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/>
+          </svg>
+        </button>
+      </div>
+      <div class="activity-list">
+        <div 
+          *ngFor="let activity of recentActivities" 
+          class="activity-item">
+          <div class="activity-icon" [class]="'activity-' + activity.type">
+            <ng-container [ngSwitch]="activity.type">
+              <svg *ngSwitchCase="'created'" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"/>
+              </svg>
+              <svg *ngSwitchCase="'updated'" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/>
+              </svg>
+              <svg *ngSwitchCase="'published'" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              <svg *ngSwitchCase="'sold'" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z"/>
+                <path fill-rule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clip-rule="evenodd"/>
+              </svg>
+            </ng-container>
+          </div>
+          <div class="activity-content">
+            <div class="activity-title">{{ activity.title }}</div>
+            <div class="activity-details" *ngIf="activity.details">{{ activity.details }}</div>
+            <div class="activity-time">{{ formatRelativeTime(activity.timestamp) }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="dashboard-section">
+      <div class="section-header">
+        <h3 class="section-title">Quick Actions</h3>
+      </div>
+      <div class="quick-actions">
+        <button 
+          *ngFor="let action of quickActions"
+          class="quick-action-btn"
+          [class]="'btn-' + action.color"
+          (click)="navigateToAction(action.route)">
+          <div class="action-icon" [innerHTML]="action.icon"></div>
+          <span class="action-label">{{ action.label }}</span>
+          <svg class="action-arrow" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts and Analytics -->
+  <div class="analytics-section">
+    <div class="section-header">
+      <h3 class="section-title">Performance Overview</h3>
+      <div class="period-selector">
+        <button 
+          *ngFor="let period of timePeriods"
+          class="period-btn"
+          [class.active]="selectedPeriod === period"
+          (click)="selectedPeriod = period">
+          {{ period }}
+        </button>
+      </div>
+    </div>
+    <div class="analytics-placeholder">
+      <div class="chart-placeholder">
+        <svg class="chart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <polyline points="22,12 18,12 15,21 9,3 6,12 2,12"></polyline>
+        </svg>
+        <p class="chart-message">Analytics chart will be implemented here</p>
+        <p class="chart-description">Track downloads, views, and revenue over time</p>
+      </div>
+    </div>
+  </div>
+</div>

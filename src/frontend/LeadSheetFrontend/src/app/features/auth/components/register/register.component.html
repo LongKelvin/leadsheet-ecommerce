@@ -1,0 +1,209 @@
+<!-- Registration Success Page -->
+<div *ngIf="showSuccessPage" class="success-wrapper">
+  <div class="success-card">
+    <div class="success-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" viewBox="0 0 256 256">
+        <path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"></path>
+      </svg>
+    </div>
+
+    <h2 class="success-title">Registration Successful!</h2>
+
+    <div class="success-content">
+      <p class="success-message">
+        Welcome, <strong>{{ registeredUser?.userName || 'New User' }}</strong>!
+      </p>
+      <p class="success-description">
+        Your account has been created successfully. A confirmation email has been sent to:
+      </p>
+      <p class="success-email">{{ registeredUser?.email }}</p>
+
+      <div class="confirmation-notice">
+        <div class="notice-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256">
+            <path d="M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM203.43,64,128,133.15,52.57,64ZM216,192H40V74.19l82.59,75.71a8,8,0,0,0,10.82,0L216,74.19V192Z"></path>
+          </svg>
+        </div>
+        <div class="notice-content">
+          <p><strong>Please verify your email address</strong></p>
+          <p>Check your inbox and click the verification link to activate your account.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="success-actions">
+      <button
+        class="btn btn-primary"
+        (click)="goToLogin()">
+        <span class="btn-text">Go to Sign In</span>
+      </button>
+
+      <div class="countdown-info">
+        <p>Redirecting to sign in page in <strong>{{ countdown }}</strong> seconds...</p>
+      </div>
+
+      <button
+        class="btn btn-outline"
+        (click)="backToRegister()">
+        <span class="btn-text">Back to Registration</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Registration Form -->
+<div *ngIf="!showSuccessPage">
+  <form [formGroup]="registerForm" (ngSubmit)="register()">
+    <div class="form-outer-wrapper">
+      <div class="form-card">
+        <h2 class="form-main-title">Create your account</h2>
+
+        <!-- Global Error Message -->
+        <div *ngIf="errorMessage || specificErrors.length > 0" class="error-container">
+          <div class="error-header" *ngIf="errorMessage">
+            <div class="error-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256">
+                <path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM120,104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,88a12,12,0,1,1,12-12A12,12,0,0,1,128,192Z"></path>
+              </svg>
+            </div>
+            <span>{{ errorMessage }}</span>
+          </div>
+
+          <ul *ngIf="specificErrors.length > 0" class="error-list">
+            <li *ngFor="let error of specificErrors" class="error-item">{{ error }}</li>
+          </ul>
+        </div>
+
+        <div class="form-input-group">
+          <label class="form-field-label">
+            <p class="input-label-text">Email</p>
+            <input
+              type="email"
+              placeholder="Enter your email"
+              class="form-control"
+              formControlName="email"
+              [class.is-invalid]="registerForm.get('email')?.invalid && registerForm.get('email')?.touched"/>
+            <div
+              class="invalid-feedback"
+              *ngIf="registerForm.get('email')?.invalid && registerForm.get('email')?.touched">
+              <small *ngIf="registerForm.get('email')?.errors?.['required']">Email is required</small>
+              <small *ngIf="registerForm.get('email')?.errors?.['email']">Please enter a valid email address</small>
+            </div>
+          </label>
+        </div>
+
+        <div class="form-input-group">
+          <label class="form-field-label">
+            <p class="input-label-text">Username</p>
+            <input
+              type="text"
+              placeholder="Choose a username"
+              class="form-control"
+              formControlName="username"
+              [class.is-invalid]="registerForm.get('username')?.invalid && registerForm.get('username')?.touched"/>
+            <div
+              class="invalid-feedback"
+              *ngIf="registerForm.get('username')?.invalid && registerForm.get('username')?.touched">
+              <small *ngIf="registerForm.get('username')?.errors?.['required']">Username is required</small>
+              <small *ngIf="registerForm.get('username')?.errors?.['minlength']">Username must be at least 3 characters</small>
+            </div>
+          </label>
+        </div>
+
+        <div class="form-input-group">
+          <label class="form-field-label">
+            <p class="input-label-text">Password</p>
+            <input
+              type="password"
+              placeholder="Create a strong password"
+              class="form-control"
+              formControlName="password"
+              [class.is-invalid]="registerForm.get('password')?.invalid && registerForm.get('password')?.touched" />
+            <div class="invalid-feedback" *ngIf="registerForm.get('password')?.invalid && registerForm.get('password')?.touched">
+              <small *ngFor="let error of getPasswordErrors()">{{ error }}</small>
+            </div>
+
+            <!-- Password strength indicator -->
+            <div class="password-requirements" *ngIf="registerForm.get('password')?.value && !registerForm.get('password')?.valid">
+              <p class="requirements-title">Password must contain:</p>
+              <ul class="requirements-list">
+                <li [class.valid]="!registerForm.get('password')?.errors?.['minlength']">
+                  <span class="requirement-icon">{{ !registerForm.get('password')?.errors?.['minlength'] ? '✓' : '×' }}</span>
+                  At least 6 characters
+                </li>
+                <li [class.valid]="!registerForm.get('password')?.errors?.['noSpecialChar']">
+                  <span class="requirement-icon">{{ !registerForm.get('password')?.errors?.['noSpecialChar'] ? '✓' : '×' }}</span>
+                  One special character
+                </li>
+                <li [class.valid]="!registerForm.get('password')?.errors?.['noNumber']">
+                  <span class="requirement-icon">{{ !registerForm.get('password')?.errors?.['noNumber'] ? '✓' : '×' }}</span>
+                  One number
+                </li>
+                <li [class.valid]="!registerForm.get('password')?.errors?.['noUpperCase']">
+                  <span class="requirement-icon">{{ !registerForm.get('password')?.errors?.['noUpperCase'] ? '✓' : '×' }}</span>
+                  One uppercase letter
+                </li>
+                <li [class.valid]="!registerForm.get('password')?.errors?.['noLowerCase']">
+                  <span class="requirement-icon">{{ !registerForm.get('password')?.errors?.['noLowerCase'] ? '✓' : '×' }}</span>
+                  One lowercase letter
+                </li>
+              </ul>
+            </div>
+          </label>
+        </div>
+
+        <div class="form-input-group">
+          <label class="form-field-label">
+            <p class="input-label-text">Confirm Password</p>
+            <input
+              type="password"
+              placeholder="Confirm your password"
+              class="form-control"
+              formControlName="confirmPassword"
+              [class.is-invalid]="
+                registerForm.get('confirmPassword')?.invalid &&
+                (registerForm.get('confirmPassword')?.dirty || registerForm.get('confirmPassword')?.touched) ||
+                (registerForm.errors?.['passwordMismatch'] && (registerForm.get('confirmPassword')?.dirty || registerForm.get('confirmPassword')?.touched))"/>
+            <div
+              class="invalid-feedback"
+              *ngIf="
+                (registerForm.get('confirmPassword')?.invalid && (registerForm.get('confirmPassword')?.dirty || registerForm.get('confirmPassword')?.touched)) ||
+                (registerForm.errors?.['passwordMismatch'] && (registerForm.get('confirmPassword')?.dirty || registerForm.get('confirmPassword')?.touched))">
+              <small *ngIf="registerForm.get('confirmPassword')?.errors?.['required']">Please confirm your password</small>
+              <small *ngIf="registerForm.errors?.['passwordMismatch']">Passwords do not match</small>
+            </div>
+          </label>
+        </div>
+
+        <div class="form-action-group">
+          <button
+            class="btn btn-primary"
+            type="submit"
+            [disabled]="isLoading || !registerForm.valid">
+            <span *ngIf="!isLoading" class="btn-text">Create account</span>
+            <span *ngIf="isLoading" class="btn-text">
+              <span class="loading-spinner"></span>
+              Creating account...
+            </span>
+          </button>
+        </div>
+
+        <div class="form-action-group">
+          <button class="btn btn-social" type="button">
+            <div class="social-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20px" height="20px" fill="currentColor" viewBox="0 0 256 256">
+                <path d="M224,128a96,96,0,1,1-21.95-61.09,8,8,0,1,1-12.33,10.18A80,80,0,1,0,207.6,136H128a8,8,0,0,1,0-16h88A8,8,0,0,1,224,128Z"></path>
+              </svg>
+            </div>
+            <span class="btn-text">Sign up with Google</span>
+          </button>
+        </div>
+
+        <p class="form-footer-link">
+          Already have an account?
+          <a href="/auth/login" (click)="navigate('/auth/login')" class="form-link-text">Sign in</a>
+        </p>
+      </div>
+    </div>
+  </form>
+</div>

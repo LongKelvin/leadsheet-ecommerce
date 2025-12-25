@@ -1,0 +1,124 @@
+<div class="page-container">
+  @if (leadsheet$ | async; as leadsheet) {
+    <!-- Back Navigation -->
+    <div class="nav-back">
+      <button class="btn-back" (click)="goBack()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+        </svg>
+        <span>Back</span>
+      </button>
+    </div>
+
+    <!-- Content Grid -->
+    <div class="content-grid">
+      <!-- Preview Column -->
+      <div class="preview-column">
+        <div class="preview-wrapper">
+          <app-preview-viewer
+            [images]="previewImages"
+            [showPageIndicator]="true"
+            [showThumbnails]="true">
+          </app-preview-viewer>
+        </div>
+      </div>
+
+      <!-- Details Column -->
+      <div class="details-column">
+        <!-- Title & Author -->
+        <div class="header-section">
+          <h1 class="title">{{ leadsheet.title }}</h1>
+          <div class="author-info">
+            <span class="composer">{{ leadsheet.composerName }}</span>
+            @if (leadsheet.arrangerName) {
+              <span class="arranger">Arranged by {{ leadsheet.arrangerName }}</span>
+            }
+          </div>
+        </div>
+
+        <!-- Metadata Cards -->
+        <div class="meta-grid">
+          @if (leadsheet.genre) {
+            <div class="meta-card">
+              <span class="meta-label">Genre</span>
+              <span class="meta-value">{{ leadsheet.genre }}</span>
+            </div>
+          }
+          @if (leadsheet.keySignature) {
+            <div class="meta-card">
+              <span class="meta-label">Key</span>
+              <span class="meta-value">{{ leadsheet.keySignature }}</span>
+            </div>
+          }
+          @if (leadsheet.tempo) {
+            <div class="meta-card">
+              <span class="meta-label">Tempo</span>
+              <span class="meta-value">{{ leadsheet.tempo }} BPM</span>
+            </div>
+          }
+          @if (leadsheet.timeSignature) {
+            <div class="meta-card">
+              <span class="meta-label">Time</span>
+              <span class="meta-value">{{ leadsheet.timeSignature }}</span>
+            </div>
+          }
+          @if (leadsheet.difficulty) {
+            <div class="meta-card">
+              <span class="meta-label">Difficulty</span>
+              <span class="meta-value difficulty-badge" [class]="'difficulty-' + leadsheet.difficulty.toLowerCase()">
+                {{ leadsheet.difficulty }}
+              </span>
+            </div>
+          }
+          @if (leadsheet.durationSeconds) {
+            <div class="meta-card">
+              <span class="meta-label">Duration</span>
+              <span class="meta-value">{{ (leadsheet.durationSeconds) }}</span>
+            </div>
+          }
+        </div>
+
+        <!-- Description -->
+        @if (leadsheet.description) {
+          <div class="about-section">
+            <h3 class="section-title">About</h3>
+            <p class="description">{{ leadsheet.description }}</p>
+          </div>
+        }
+
+        <!-- Audio Preview -->
+        @if (leadsheet.audioPreviewUrl) {
+          <div class="audio-section">
+            <h3 class="section-title">Audio Preview</h3>
+            <audio controls class="audio-player">
+              <source [src]="leadsheet.audioPreviewUrl" type="audio/mpeg">
+              Your browser does not support the audio element.
+            </audio>
+          </div>
+        }
+
+        <!-- Price & CTA -->
+        <div class="cta-section">
+          <div class="price-wrapper">
+            <div class="price-info">
+              <span class="price-label">Price</span>
+              <span class="price-value">{{ formatPrice(leadsheet.price, leadsheet.currency) }}</span>
+            </div>
+            <span class="price-badge">Best Value</span>
+          </div>
+          <button class="btn-cta" (click)="addToCart(leadsheet)">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
+            </svg>
+            <span>Add to Cart</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading lead sheet...</p>
+    </div>
+  }
+</div>
