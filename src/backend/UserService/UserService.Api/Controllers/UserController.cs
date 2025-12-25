@@ -9,6 +9,7 @@ using UserService.Api.Models.UserProfiles;
 using UserService.Application.Common.Models;
 using UserService.Application.Features.Users.Commands;
 using UserService.Application.Features.Users.DTOs;
+using UserService.Application.Features.Users.Exceptions;
 using UserService.Application.Features.Users.Queries;
 
 namespace UserService.Api.Controllers
@@ -86,12 +87,24 @@ namespace UserService.Api.Controllers
         [AllowAnonymous] // Allow anonymous calls from OrderService
         [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(CreateGuestUserResponse))]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
         public async Task<ActionResult<CreateGuestUserResponse>> CreateGuestUser([FromBody] CreateGuestUserCommand command)
         {
             try
             {
                 var result = await _mediator.Send(command);
                 return CreatedAtAction(nameof(GetUserProfile), new { id = result.GuestUserId }, result);
+            }
+            catch (UserAlreadyExistsException ex)
+            {
+                // Return 409 Conflict with clear message for frontend to redirect to login
+                return Conflict(new 
+                { 
+                    error = ex.Message,
+                    email = ex.Email,
+                    requiresLogin = true,
+                    message = "This email is already registered. Please sign in to continue."
+                });
             }
             catch (InvalidOperationException ex)
             {

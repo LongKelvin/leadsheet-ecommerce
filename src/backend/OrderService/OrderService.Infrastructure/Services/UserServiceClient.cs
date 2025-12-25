@@ -68,7 +68,28 @@ public sealed class UserServiceClient : IUserServiceClient
             };
 
             var response = await _httpClient.PostAsJsonAsync("/api/users/guest", request, cancellationToken);
-            response.EnsureSuccessStatusCode();
+
+            // Handle 409 Conflict - user account already exists
+            if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+            {
+                var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
+                _logger.LogWarning(
+                    "Full account already exists for email {Email}. Response: {ErrorContent}",
+                    email, errorContent);
+                
+                throw new InvalidOperationException(
+                    $"An account already exists with email '{email}'. Please sign in to continue with your purchase.");
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
+                _logger.LogError(
+                    "UserService returned {StatusCode} when creating guest user for {Email}: {ErrorContent}",
+                    response.StatusCode, email, errorContent);
+                throw new InvalidOperationException(
+                    $"Failed to create guest user. UserService returned {response.StatusCode}: {errorContent}");
+            }
 
             var guestUser = await response.Content.ReadFromJsonAsync<GuestUserDto>(cancellationToken)
                 ?? throw new InvalidOperationException("Failed to deserialize guest user response");

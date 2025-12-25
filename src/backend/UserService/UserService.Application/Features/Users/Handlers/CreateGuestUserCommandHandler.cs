@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 using UserService.Application.Features.Users.Commands;
 using UserService.Application.Features.Users.DTOs;
+using UserService.Application.Features.Users.Exceptions;
 using UserService.Domain.Entities;
 
 namespace UserService.Application.Features.Users.Handlers;
@@ -50,8 +51,9 @@ public sealed class CreateGuestUserCommandHandler : IRequestHandler<CreateGuestU
 
             // If full account exists, throw exception (user should login)
             _logger.LogWarning("Full account already exists for email {Email}", request.Email);
-            throw new InvalidOperationException(
-                $"An account already exists with email '{request.Email}'. Please login instead.");
+            throw new UserAlreadyExistsException(
+                request.Email,
+                $"An account already exists with email '{request.Email}'. Please sign in instead.");
         }
 
         // Create new guest user
