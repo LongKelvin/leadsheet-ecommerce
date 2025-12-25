@@ -1,9 +1,11 @@
 using FileDeliveryService.Infrastructure;
 using Serilog;
+using Shared.Infrastructure.Configurations;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Load environment variables
+// Load environment variables from .env file BEFORE building configuration
+EnvLoader.LoadEnvFromSolutionRoot();
 builder.Configuration.AddEnvironmentVariables();
 
 // Configure URLs based on environment variables
