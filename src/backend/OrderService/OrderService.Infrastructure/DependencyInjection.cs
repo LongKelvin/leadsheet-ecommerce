@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using OrderService.Application.Repositories;
 using OrderService.Application.Services;
@@ -77,11 +78,13 @@ public static class DependencyInjection
         });
 
         // Register event publisher
+        // Register event publisher with RabbitMQ options
         var exchangeName = GetConfigValue(configuration, configuration["RabbitMQ:Exchange"], "order.events");
         services.AddSingleton<IEventPublisher>(sp =>
         {
             var logger = sp.GetRequiredService<ILogger<RabbitMQEventPublisher>>();
-            return new RabbitMQEventPublisher(logger, exchangeName);
+            var options = sp.GetRequiredService<IOptions<RabbitMQOptions>>();
+            return new RabbitMQEventPublisher(options, logger, exchangeName);
         });
 
         // Register RabbitMQ messaging services (direct RabbitMQ.Client, same pattern as LeadService/FileStorageService)
@@ -120,6 +123,22 @@ public static class DependencyInjection
         // Configure RabbitMQ options
         var rabbitMqOptions = CreateRabbitMqOptions(configuration);
         services.AddSingleton(rabbitMqOptions);
+        
+        // Also register as IOptions<RabbitMQOptions> for the event publisher
+        services.Configure<RabbitMQOptions>(opts =>
+        {
+            opts.HostName = rabbitMqOptions.HostName;
+            opts.Port = rabbitMqOptions.Port;
+            opts.UserName = rabbitMqOptions.UserName;
+            opts.Password = rabbitMqOptions.Password;
+            opts.VirtualHost = rabbitMqOptions.VirtualHost;
+            opts.PaymentSucceededExchange = rabbitMqOptions.PaymentSucceededExchange;
+            opts.PaymentFailedExchange = rabbitMqOptions.PaymentFailedExchange;
+            opts.PaymentRefundedExchange = rabbitMqOptions.PaymentRefundedExchange;
+            opts.PaymentSucceededQueue = rabbitMqOptions.PaymentSucceededQueue;
+            opts.PaymentFailedQueue = rabbitMqOptions.PaymentFailedQueue;
+            opts.PaymentRefundedQueue = rabbitMqOptions.PaymentRefundedQueue;
+        });
 
         // Register event handlers
         services.AddScoped<PaymentSucceededEventHandler>();
