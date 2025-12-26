@@ -38,22 +38,17 @@ namespace UserService.Infrastructure.ExternalAuth
 
         private static void AddGoogleAuth(AuthenticationBuilder builder, IConfiguration configuration)
         {
-            var googleSection = configuration.GetSection("Authentication:Google") ?? throw new InvalidOperationException("Google authentication configuration section missing");
+            var googleSection = configuration.GetSection("Authentication:Google");
 
-            // Read env var keys from config
-            var clientIdEnvKey = googleSection["ClientId"] ?? throw new InvalidOperationException("Google ClientId config missing");
-            var clientSecretEnvKey = googleSection["ClientSecret"] ?? throw new InvalidOperationException("Google ClientSecret config missing");
-
-            // get user information endpoint from config or use default
+            // Read values directly from configuration (populated by environment variables or user-secrets)
+            var clientId = googleSection["ClientId"];
+            var clientSecret = googleSection["ClientSecret"];
             var userInformationEndpoint = googleSection["UserInformationEndpoint"] ?? "https://www.googleapis.com/oauth2/v3/userinfo";
-
-            // Read actual secret values from environment variables
-            var clientId = Environment.GetEnvironmentVariable(clientIdEnvKey);
-            var clientSecret = Environment.GetEnvironmentVariable(clientSecretEnvKey);
 
             if (string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret))
             {
-                throw new InvalidOperationException($"Google OAuth secrets not found in environment variables '{clientIdEnvKey}', '{clientSecretEnvKey}'");
+                throw new InvalidOperationException(
+                    "Google OAuth configuration missing. Ensure Authentication:Google:ClientId and Authentication:Google:ClientSecret are configured.");
             }
 
             builder.AddGoogle(options =>

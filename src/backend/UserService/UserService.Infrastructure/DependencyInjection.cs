@@ -12,6 +12,7 @@ using UserService.Domain.Entities;
 using UserService.Domain.Enums;
 using UserService.Domain.Interfaces;
 using UserService.Domain.Interfaces.Repositories;
+using UserService.Infrastructure.Configuration;
 using UserService.Infrastructure.Data;
 using UserService.Infrastructure.Email.Services;
 using UserService.Infrastructure.Messaging;
@@ -26,14 +27,15 @@ namespace UserService.Infrastructure
     {
         public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
         {
+            // Register and validate all Options with fail-fast startup validation
+            services.AddConfigurationOptions(configuration);
+
             // Core Infrastructure
             services.AddDatabase(configuration);
             services.AddIdentitySystem(configuration);
             services.AddCaching(configuration);
 
             // External Services
-            services.AddRabbitMQOptions(configuration);
-
             services.AddEmailServices(configuration);
             services.AddHttpClients(configuration);
 
@@ -45,13 +47,71 @@ namespace UserService.Infrastructure
             return services;
         }
 
+        #region Configuration Options
+
+        private static IServiceCollection AddConfigurationOptions(this IServiceCollection services, IConfiguration configuration)
+        {
+            // Database connection string
+            services.AddOptions<DatabaseOptions>()
+                .Bind(configuration.GetSection(DatabaseOptions.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+
+            // Seed data credentials
+            services.AddOptions<SeedOptions>()
+                .Bind(configuration.GetSection(SeedOptions.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+
+            // OpenIddict client secret
+            services.AddOptions<OpenIddictOptions>()
+                .Bind(configuration.GetSection(OpenIddictOptions.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+
+            // Redis connection
+            services.AddOptions<RedisOptions>()
+                .Bind(configuration.GetSection(RedisOptions.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+
+            // Email SMTP credentials
+            services.AddOptions<EmailSettings>()
+                .Bind(configuration.GetSection(EmailSettings.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+
+            // Email frontend URLs (non-secret)
+            services.AddOptions<EmailFrontendOptions>()
+                .Bind(configuration.GetSection("FrontendEndpoint"))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+
+            // RabbitMQ credentials
+            services.AddOptions<RabbitMQOptions>()
+                .Bind(configuration.GetSection(RabbitMQOptions.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+
+            // FileStorageService credentials
+            services.AddOptions<FileStorageServiceOptions>()
+                .Bind(configuration.GetSection(FileStorageServiceOptions.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+
+            return services;
+        }
+
+        #endregion Configuration Options
+
         #region Core Infrastructure
 
         private static IServiceCollection AddDatabase(this IServiceCollection services, IConfiguration configuration)
         {
-            services.AddDbContext<UserDbContext>(options =>
+            services.AddDbContext<UserDbContext>((serviceProvider, options) =>
             {
-                options.UseNpgsql(configuration.GetConnectionString("UserDbContext"))
+                var dbOptions = serviceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<DatabaseOptions>>();
+                options.UseNpgsql(dbOptions.Value.UserDbContext)
                     .EnableDetailedErrors()
                     .EnableSensitiveDataLogging();
 
@@ -95,19 +155,10 @@ namespace UserService.Infrastructure
 
         private static IServiceCollection AddCaching(this IServiceCollection services, IConfiguration configuration)
         {
-            // Get Redis connection string with fallback for development
-            var connectionStringKey = configuration["Redis:ConnectionString"];
-            var redisConnectionString = configuration[connectionStringKey!];
-            
-            // Fallback to localhost Redis for development if Docker Redis is not available
-            if (string.IsNullOrEmpty(redisConnectionString) || redisConnectionString.Contains("redis:6379"))
-            {
-                redisConnectionString = "localhost:6379";
-            }
-            
             services.AddStackExchangeRedisCache(options =>
             {
-                options.Configuration = redisConnectionString;
+                var redisOptions = configuration.GetSection(RedisOptions.SectionName).Get<RedisOptions>();
+                options.Configuration = redisOptions?.ConnectionString ?? throw new InvalidOperationException("Redis:ConnectionString not configured");
                 options.InstanceName = "LeadSheetECommerce_";
             });
 
@@ -120,10 +171,6 @@ namespace UserService.Infrastructure
 
         private static IServiceCollection AddEmailServices(this IServiceCollection services, IConfiguration configuration)
         {
-            // Configuration Options
-            services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
-            services.Configure<EmailFrontendOptions>(configuration.GetSection("FrontendEndpoint"));
-
             // Email Services
             services.AddSingleton<IEmailTemplateRenderer, EmailTemplateRenderer>();
             services.AddSingleton<IEmailService, EmailService>();
@@ -139,22 +186,11 @@ namespace UserService.Infrastructure
             // FileStorageService HttpClient
             services.AddHttpClient("FileStorageService", (serviceProvider, client) =>
             {
-                var config = serviceProvider.GetRequiredService<IConfiguration>();
+                var options = serviceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<FileStorageServiceOptions>>();
 
-                // Use double-indirection pattern
-                var baseUrlKey = config["FileStorageService:BaseUrl"];
-                var serviceTokenKey = config["FileStorageService:ServiceToken"];
-
-                var baseUrl = config[baseUrlKey!]!;
-                var serviceToken = config[serviceTokenKey!];
-
-                client.BaseAddress = new Uri(baseUrl);
+                client.BaseAddress = new Uri(options.Value.BaseUrl);
+                client.DefaultRequestHeaders.Add("X-Service-Token", options.Value.ServiceToken);
                 client.DefaultRequestHeaders.Add("User-Agent", "UserService/1.0");
-
-                if (!string.IsNullOrEmpty(serviceToken))
-                {
-                    client.DefaultRequestHeaders.Add("Authorization", $"Bearer {serviceToken}");
-                }
             });
 
             return services;
@@ -210,90 +246,5 @@ namespace UserService.Infrastructure
         }
 
         #endregion Domain Services
-
-        #region Messaging Configuration
-
-        public static IServiceCollection AddRabbitMQOptions(this IServiceCollection services, IConfiguration configuration)
-        {
-            // Register using IOptions pattern for consistency
-            services.Configure<RabbitMQOptions>(options =>
-            {
-                var rabbitMqOptions = CreateRabbitMqOptions(configuration);
-                options.HostName = rabbitMqOptions.HostName;
-                options.Port = rabbitMqOptions.Port;
-                options.UserName = rabbitMqOptions.UserName;
-                options.Password = rabbitMqOptions.Password;
-                options.ExchangeName = rabbitMqOptions.ExchangeName;
-                options.VirtualHost = rabbitMqOptions.VirtualHost;
-            });
-            
-            // Also register as singleton for direct injection (backwards compatibility)
-            var rabbitMqOptions = CreateRabbitMqOptions(configuration);
-            services.AddSingleton(rabbitMqOptions);
-            
-            return services;
-        }
-
-        private static RabbitMQOptions CreateRabbitMqOptions(IConfiguration config)
-        {
-            var rabbitSection = config.GetSection("RabbitMq");
-
-            // Follow double-indirection pattern
-            var envHostKey = rabbitSection["Host"];
-            var envPortKey = rabbitSection["Port"];
-            var envUserKey = rabbitSection["User"];
-            var envPassKey = rabbitSection["Pass"];
-            var exchangeName = rabbitSection["Exchange"];
-
-            // Debug: Log the keys and resolved values
-            Console.WriteLine($"RabbitMQ Config Debug:");
-            Console.WriteLine($"  Host Key: '{envHostKey}' -> Value: '{config[envHostKey!]}'");
-            Console.WriteLine($"  Port Key: '{envPortKey}' -> Value: '{config[envPortKey!]}'");
-            Console.WriteLine($"  User Key: '{envUserKey}' -> Value: '{config[envUserKey!]}'");
-            Console.WriteLine($"  Pass Key: '{envPassKey}' -> Value: '{(string.IsNullOrEmpty(config[envPassKey!]) ? "[EMPTY]" : "[SET]")}'");
-            Console.WriteLine($"  Exchange: '{exchangeName}'");
-
-            return new RabbitMQOptions
-            {
-                HostName = config[envHostKey!] ?? "localhost",
-                Port = int.TryParse(config[envPortKey!], out var port) ? port : 5672,
-                UserName = config[envUserKey!] ?? "guest",
-                Password = config[envPassKey!] ?? "guest",
-                ExchangeName = exchangeName ?? "default.exchange"
-            };
-        }
-
-        #endregion Messaging Configuration
-
-        #region Optional: Polly Decorator Pattern (commented out)
-
-        // Uncomment this class if you want to add retry policies to email service
-        /*
-        public class PollyEmailService : IEmailService
-        {
-            private readonly IEmailService _inner;
-            private readonly IAsyncPolicy _retryPolicy;
-
-            public PollyEmailService(IEmailService inner)
-            {
-                _inner = inner;
-                _retryPolicy = Policy
-                    .Handle<Exception>()
-                    .WaitAndRetryAsync(3, retryAttempt => TimeSpan.FromSeconds(Math.Pow(2, retryAttempt)));
-            }
-
-            public async Task SendEmailAsync(string to, string subject, string body)
-            {
-                await _retryPolicy.ExecuteAsync(() => _inner.SendEmailAsync(to, subject, body));
-            }
-
-            public async Task SendVerificationEmailAsync(string to, string displayName, string verificationLink)
-            {
-                await _retryPolicy.ExecuteAsync(() => _inner.SendVerificationEmailAsync(to, displayName, verificationLink));
-            }
-        }
-        */
-
-        #endregion Optional: Polly Decorator Pattern (commented out)
     }
 }
