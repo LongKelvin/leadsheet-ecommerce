@@ -2,15 +2,26 @@
 
 set -euo pipefail
 
-# Stripe Webhook Local Testing (Docker)
+# Stripe Webhook Local Testing (Docker/WSL)
 # This script runs Stripe CLI in Docker to forward webhook events
-# from Stripe Cloud to local PaymentService.
+# from Stripe Cloud to PaymentService running in Docker.
+# Designed to run from WSL or Docker environments.
 
 # Configuration
 CONTAINER_NAME="leadsheet-stripe-cli"
 VOLUME_NAME="stripe-cli-config"
 IMAGE_NAME="stripe/stripe-cli:latest"
-WEBHOOK_ENDPOINT="${WEBHOOK_ENDPOINT:-https://localhost:5141/api/webhooks/stripe}"
+NETWORK_NAME="${NETWORK_NAME:-leadsheetnetwork}"
+
+# Auto-detect endpoint based on environment
+# When running in Docker/WSL, use the service name instead of localhost
+if [ -n "${DOTNET_RUNNING_IN_CONTAINER:-}" ] || grep -q WSL /proc/version 2>/dev/null; then
+    DEFAULT_ENDPOINT="http://payment-service:8080/api/webhooks/stripe"
+else
+    DEFAULT_ENDPOINT="https://localhost:5141/api/webhooks/stripe"
+fi
+
+WEBHOOK_ENDPOINT="${WEBHOOK_ENDPOINT:-$DEFAULT_ENDPOINT}"
 DEVICE_NAME="${DEVICE_NAME:-leadsheet-dev}"
 
 # Colors
@@ -32,8 +43,22 @@ print_header() { echo -e "${MAGENTA}$1${NC}"; }
 # Banner
 echo ""
 print_header "═══════════════════════════════════════════════════════"
-print_header "  Stripe Webhook Local Testing (Docker)"
+print_header "  Stripe Webhook Local Testing (Docker/WSL)"
 print_header "═══════════════════════════════════════════════════════"
+echo ""
+
+# Detect environment
+print_info "Detecting environment..."
+if grep -q WSL /proc/version 2>/dev/null; then
+    print_success "Environment: WSL"
+    ENV_TYPE="WSL"
+elif [ -n "${DOTNET_RUNNING_IN_CONTAINER:-}" ]; then
+    print_success "Environment: Docker Container"
+    ENV_TYPE="CONTAINER"
+else
+    print_success "Environment: Native Linux/Unix"
+    ENV_TYPE="NATIVE"
+fi
 echo ""
 
 # Check Docker
@@ -105,6 +130,17 @@ print_info "Pulling Stripe CLI Docker image (first run only)..."
 docker pull "$IMAGE_NAME" > /dev/null 2>&1
 print_success "Stripe CLI image ready"
 
+# Check if Docker network exists
+print_info "Checking Docker network '$NETWORK_NAME'..."
+if ! docker network inspect "$NETWORK_NAME" &> /dev/null; then
+    print_warning "Network '$NETWORK_NAME' not found"
+    print_info "Creating network '$NETWORK_NAME'..."
+    docker network create "$NETWORK_NAME" > /dev/null 2>&1
+    print_success "Network created"
+else
+    print_success "Network exists"
+fi
+
 # Create persistent volume
 print_info "Creating persistent volume for authentication..."
 docker volume create "$VOLUME_NAME" > /dev/null 2>&1
@@ -113,7 +149,7 @@ print_success "Volume '$VOLUME_NAME' ready"
 # Check authentication
 print_info "Checking authentication status..."
 IS_AUTHENTICATED=false
-if docker run --rm -v "$VOLUME_NAME:/root/.config/stripe" "$IMAGE_NAME" config --list 2>&1 | grep -q "live_mode"; then
+if docker run --rm -v "$VOLUME_NAME:/root/.config/stripe" "$IMAGE_NAME" config --list 2>&1 | grep -q "account_id"; then
     IS_AUTHENTICATED=true
     print_success "Already authenticated with Stripe"
 fi
@@ -130,17 +166,26 @@ if [ "$IS_AUTHENTICATED" = false ]; then
     print_header "═══════════════════════════════════════════════════════"
     echo ""
     echo -e "${YELLOW}Stripe CLI will open your browser for authentication.${NC}"
+    echo ""
     echo -e "${YELLOW}Steps:${NC}"
-    echo -e "${YELLOW}  1. Browser opens to Stripe login${NC}"
+    echo -e "${YELLOW}  1. Browser opens to Stripe login page${NC}"
     echo -e "${YELLOW}  2. Login with your Stripe account${NC}"
     echo -e "${YELLOW}  3. Allow access when prompted${NC}"
     echo -e "${YELLOW}  4. Return here - webhook listener will start${NC}"
     echo ""
+    
+    if [ "$ENV_TYPE" = "WSL" ]; then
+        echo -e "${CYAN}WSL Note: Browser will open in Windows${NC}"
+        echo ""
+    fi
+    
     read -p "Press Enter to continue..."
     
     # Interactive login
     print_info "Authenticating with Stripe..."
-    docker run --rm -it -v "$VOLUME_NAME:/root/.config/stripe" "$IMAGE_NAME" login --device-name "$DEVICE_NAME"
+    docker run --rm -it \
+        -v "$VOLUME_NAME:/root/.config/stripe" \
+        "$IMAGE_NAME" login --device-name "$DEVICE_NAME"
     
     if [ $? -ne 0 ]; then
         print_error "Authentication failed. Check your internet connection and try again."
@@ -157,11 +202,21 @@ print_header "  Webhook Listener Starting"
 print_header "═══════════════════════════════════════════════════════"
 echo ""
 
-# Start container
-CONTAINER_ID=$(docker run -d --name "$CONTAINER_NAME" \
-    -v "$VOLUME_NAME:/root/.config/stripe" \
-    "$IMAGE_NAME" \
-    listen --forward-to "$WEBHOOK_ENDPOINT" --print-secret)
+# Determine if we need --skip-verify based on endpoint
+if [[ "$WEBHOOK_ENDPOINT" == http://* ]]; then
+    print_info "Using HTTP endpoint (--skip-verify enabled)"
+    CONTAINER_ID=$(docker run -d --name "$CONTAINER_NAME" \
+        --network "$NETWORK_NAME" \
+        -v "$VOLUME_NAME:/root/.config/stripe" \
+        "$IMAGE_NAME" \
+        listen --forward-to "$WEBHOOK_ENDPOINT" --skip-verify)
+else
+    CONTAINER_ID=$(docker run -d --name "$CONTAINER_NAME" \
+        --network "$NETWORK_NAME" \
+        -v "$VOLUME_NAME:/root/.config/stripe" \
+        "$IMAGE_NAME" \
+        listen --forward-to "$WEBHOOK_ENDPOINT")
+fi
 
 if [ $? -ne 0 ]; then
     print_error "Failed to start Stripe CLI container"
@@ -169,6 +224,23 @@ if [ $? -ne 0 ]; then
 fi
 
 print_success "Container started: $CONTAINER_NAME"
+print_success "Connected to network: $NETWORK_NAME"
+echo ""
+
+# Wait for container to initialize
+print_info "Waiting for container to initialize..."
+sleep 2
+
+# Verify container is still running
+if ! docker ps -q -f name="$CONTAINER_NAME" | grep -q .; then
+    print_error "Container exited unexpectedly!"
+    print_info "Checking logs for errors..."
+    docker logs "$CONTAINER_NAME"
+    print_error "Container failed to start. Check the logs above."
+    exit 1
+fi
+
+print_success "Container is running"
 echo ""
 
 # Wait for signing secret
@@ -185,9 +257,20 @@ if [ -n "$SIGNING_SECRET" ]; then
     print_header "  WEBHOOK SIGNING SECRET"
     print_header "═══════════════════════════════════════════════════════"
     echo ""
-    echo -e "${YELLOW}Add this to your .env.local file:${NC}"
+    echo -e "${YELLOW}Add this to your configuration:${NC}"
     echo ""
-    echo -e "${NC}${GRAY}STRIPE_WEBHOOK_SECRET=$SIGNING_SECRET${NC}"
+    
+    if [ "$ENV_TYPE" = "WSL" ] || [ "$ENV_TYPE" = "CONTAINER" ]; then
+        echo -e "${GRAY}For Docker Compose (.env file):${NC}"
+        echo -e "${GREEN}STRIPE_WEBHOOK_SECRET=$SIGNING_SECRET${NC}"
+        echo ""
+        echo -e "${GRAY}Or add to PaymentService environment in docker-compose.services.yml:${NC}"
+        echo -e "${GREEN}  - STRIPE_WEBHOOK_SECRET=$SIGNING_SECRET${NC}"
+    else
+        echo -e "${GRAY}For local development (.env.local file):${NC}"
+        echo -e "${GREEN}STRIPE_WEBHOOK_SECRET=$SIGNING_SECRET${NC}"
+    fi
+    
     echo ""
     echo -e "${YELLOW}Then restart PaymentService to load the new secret.${NC}"
     echo ""
@@ -200,10 +283,17 @@ fi
 
 # Show status
 print_success "Webhook listener active"
+print_info "Environment: $ENV_TYPE"
 print_info "Endpoint: $WEBHOOK_ENDPOINT"
 print_info "Container: $CONTAINER_NAME"
+print_info "Network: $NETWORK_NAME"
 echo ""
-echo -e "${YELLOW}Press Ctrl+C to stop the listener${NC}"
+echo -e "${CYAN}Quick Commands:${NC}"
+echo -e "  ${GRAY}View logs:${NC}   docker logs -f $CONTAINER_NAME"
+echo -e "  ${GRAY}Stop:${NC}        docker stop $CONTAINER_NAME"
+echo -e "  ${GRAY}Remove:${NC}      docker rm $CONTAINER_NAME"
+echo ""
+echo -e "${YELLOW}Press Ctrl+C to stop streaming logs (container keeps running)${NC}"
 echo ""
 echo -e "${GRAY}───────────────────────────────────────────────────────${NC}"
 echo -e "${GRAY}Container logs (live):${NC}"
