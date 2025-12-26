@@ -7,6 +7,7 @@ using LeadService.Application.Events.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
@@ -28,11 +29,11 @@ public class SheetPreviewGeneratedEventConsumer : BackgroundService
     public SheetPreviewGeneratedEventConsumer(
         IServiceProvider serviceProvider,
         ILogger<SheetPreviewGeneratedEventConsumer> logger,
-        SheetProcessingRabbitMQOptions options)
+        IOptions<SheetProcessingRabbitMQOptions> options)
     {
         _serviceProvider = serviceProvider;
         _logger = logger;
-        _options = options;
+        _options = options.Value;
         _connection = null!;
         _channel = null!;
     }

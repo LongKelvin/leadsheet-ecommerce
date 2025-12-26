@@ -74,11 +74,20 @@ $serviceConfig = @{
     LeadService = @{
         ProjectPath = "src/backend/LeadService/LeadService.Api"
         Secrets = @(
-            @{ Key = "ConnectionStrings:LeadDbContext"; EnvVar = "ConnectionStrings__LeadDbContext" }
+            @{ Key = "ConnectionStrings:UserDbContext"; EnvVar = "ConnectionStrings__LeadDbContext" }
+            @{ Key = "Redis:ConnectionString"; EnvVar = "Redis__ConnectionString" }
             @{ Key = "RabbitMq:HostName"; EnvVar = "RabbitMq__Host" }
             @{ Key = "RabbitMq:Port"; EnvVar = "RabbitMq__Port" }
             @{ Key = "RabbitMq:UserName"; EnvVar = "RabbitMq__User" }
             @{ Key = "RabbitMq:Password"; EnvVar = "RabbitMq__Pass" }
+            @{ Key = "SheetProcessing:HostName"; EnvVar = "RabbitMq__Host" }
+            @{ Key = "SheetProcessing:Port"; EnvVar = "RabbitMq__Port" }
+            @{ Key = "SheetProcessing:UserName"; EnvVar = "RabbitMq__User" }
+            @{ Key = "SheetProcessing:Password"; EnvVar = "RabbitMq__Pass" }
+            @{ Key = "Storage:BucketName"; EnvVar = "MINIO_BUCKET_NAME" }
+            @{ Key = "Storage:PublicEndpoint"; EnvVar = "MINIO_PUBLIC_ENDPOINT" }
+            @{ Key = "FileStorageService:BaseUrl"; EnvVar = "FileStorageService__BaseUrl" }
+            @{ Key = "FileStorageService:ServiceToken"; EnvVar = "FileStorageService__ServiceToken" }
         )
     }
     OrderService = @{

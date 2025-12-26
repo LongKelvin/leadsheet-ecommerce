@@ -5,15 +5,22 @@ using LeadService.Api.Configs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
-using Shared.Infrastructure.Configurations;
-using Shared.Infrastructure.Extensions;
-using System.Text;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configure services using the double-indirection pattern
-EnvLoader.LoadEnvFromSolutionRoot();
-builder.Configuration.AddEnvironmentVariables();
+// Configure Serilog FIRST
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext());
+
+// Configuration is automatically loaded in this order:
+// 1. appsettings.json
+// 2. appsettings.{Environment}.json
+// 3. User Secrets (Development only)
+// 4. Environment Variables
+// Later sources override earlier ones
 
 // Add services to the container
 builder.Services.AddControllers();
@@ -57,16 +64,8 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Add health checks
-var dbHost = Environment.GetEnvironmentVariable("POSTGRES_HOST");
-var dbPort = Environment.GetEnvironmentVariable("POSTGRES_PORT");
-var dbName = Environment.GetEnvironmentVariable("LEAD_DB_NAME");
-var dbUser = Environment.GetEnvironmentVariable("POSTGRES_USER");
-var dbPassword = Environment.GetEnvironmentVariable("POSTGRES_PASSWORD");
-var connectionString = $"Host={dbHost};Port={dbPort};Database={dbName};Username={dbUser};Password={dbPassword}";
-
-builder.Services.AddHealthChecks()
-    .AddNpgSql(connectionString);
+// Add health checks - connection string comes from Options via DI
+builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
@@ -105,14 +104,15 @@ if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
     var context = scope.ServiceProvider.GetRequiredService<LeadServiceDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
     try
     {
         await context.Database.MigrateAsync();
-        Console.WriteLine("Database migration completed successfully.");
+        logger.LogInformation("Database migration completed successfully");
     }
     catch (Exception ex)
     {
-        Console.WriteLine($"Database migration failed: {ex.Message}");
+        logger.LogError(ex, "Database migration failed");
     }
 }
 
@@ -121,14 +121,15 @@ if (app.Configuration.GetValue<bool>("AllowSeedDataAtStartUp"))
 {
     using var scope = app.Services.CreateScope();
     var seeder = scope.ServiceProvider.GetRequiredService<LeadService.Infrastructure.Data.DatabaseSeeder>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
     try
     {
         await seeder.SeedAsync();
-        Console.WriteLine("Database seeding completed successfully.");
+        logger.LogInformation("Database seeding completed successfully");
     }
     catch (Exception ex)
     {
-        Console.WriteLine($"Database seeding failed: {ex.Message}");
+        logger.LogError(ex, "Database seeding failed");
     }
 }
 
