@@ -60,11 +60,11 @@ $serviceConfig = @{
     FileStorageService = @{
         ProjectPath = "src/backend/FileStorageService/FileStorageService.Api"
         Secrets = @(
-            @{ Key = "ConnectionStrings:FileDbContext"; EnvVar = "ConnectionStrings__FileDbContext" }
-            @{ Key = "MinIO:Endpoint"; EnvVar = "MINIO_ENDPOINT" }
-            @{ Key = "MinIO:AccessKey"; EnvVar = "MINIO_ACCESS_KEY" }
-            @{ Key = "MinIO:SecretKey"; EnvVar = "MINIO_SECRET_KEY" }
-            @{ Key = "MinIO:BucketName"; EnvVar = "MINIO_BUCKET_NAME" }
+            @{ Key = "Database:ConnectionString"; EnvVar = "ConnectionStrings__FileDbContext" }
+            @{ Key = "Storage:Endpoint"; EnvVar = "MINIO_ENDPOINT" }
+            @{ Key = "Storage:AccessKey"; EnvVar = "MINIO_ACCESS_KEY" }
+            @{ Key = "Storage:SecretKey"; EnvVar = "MINIO_SECRET_KEY" }
+            @{ Key = "Storage:Bucket"; EnvVar = "MINIO_BUCKET_NAME" }
             @{ Key = "RabbitMq:HostName"; EnvVar = "RabbitMq__Host" }
             @{ Key = "RabbitMq:Port"; EnvVar = "RabbitMq__Port" }
             @{ Key = "RabbitMq:UserName"; EnvVar = "RabbitMq__User" }

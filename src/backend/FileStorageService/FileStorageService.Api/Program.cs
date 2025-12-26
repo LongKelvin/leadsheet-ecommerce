@@ -1,33 +1,41 @@
-using FileStorageService.Api.Configs;
 using FileStorageService.Api.Authentication;
+using FileStorageService.Api.Configs;
 using FileStorageService.Api.Services;
 using FileStorageService.Application;
 using FileStorageService.Infrastructure.Configuration;
 
 using FluentValidation;
+
 using Serilog;
 
-using Shared.Infrastructure.Configurations;
 using Shared.Infrastructure.Extensions;
-using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Load environment variables from the solution root directory
-EnvLoader.LoadEnvFromSolutionRoot();
-builder.Configuration.AddEnvironmentVariables();
+// Configure Serilog FIRST
+//builder.Host.UseSerilog((context, services, configuration) => configuration
+//    .ReadFrom.Configuration(context.Configuration)
+//    .ReadFrom.Services(services)
+//    .Enrich.FromLogContext());
 
-// Configure URLs based on environment variables
-var fileStoragePort = Environment.GetEnvironmentVariable("FILE_STORAGE_PORT") ?? "5240";
-builder.WebHost.UseUrls($"http://localhost:{fileStoragePort}");
 
-// Logging - Configure Serilog early
 Log.Logger = new LoggerConfiguration()
     .ReadFrom.Configuration(builder.Configuration)
+    .MinimumLevel.Override("Microsoft.Hosting.Lifetime", Serilog.Events.LogEventLevel.Information)
     .Enrich.FromLogContext()
     .CreateLogger();
 
 builder.Host.UseSerilog();
+
+// Configuration is automatically loaded in this order:
+// 1. appsettings.json
+// 2. appsettings.{Environment}.json
+// 3. User Secrets (Development only)
+// 4. Environment Variables
+
+// Configure URLs based on environment variables
+var fileStoragePort = Environment.GetEnvironmentVariable("FILE_STORAGE_PORT") ?? "5240";
+builder.WebHost.UseUrls($"http://localhost:{fileStoragePort}");
 
 Log.Information("Starting FileStorageService API");
 
