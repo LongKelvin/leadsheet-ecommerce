@@ -25,7 +25,7 @@ public class SheetProcessingRabbitMQOptions
     public string VirtualHost { get; set; } = "/";
 
     [Required(ErrorMessage = "SheetProcessing:ExchangeName is required")]
-    public string ExchangeName { get; set; } = "sheetprocessing.events";
+    public string ExchangeName { get; set; } = "filestorage.events";
 
     public string QueueName { get; set; } = "leadservice.sheet.preview.generated";
 }
