@@ -2,8 +2,9 @@ using System.Text;
 using MailKit.Net.Smtp;
 using MimeKit;
 using NotificationService.Application.Services;
-using Microsoft.Extensions.Configuration;
+using NotificationService.Infrastructure.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace NotificationService.Infrastructure.Email;
 
@@ -13,12 +14,17 @@ namespace NotificationService.Infrastructure.Email;
 /// </summary>
 public sealed class SmtpEmailService : IEmailService
 {
-    private readonly IConfiguration _configuration;
+    private readonly SmtpOptions _smtpOptions;
+    private readonly EmailOptions _emailOptions;
     private readonly ILogger<SmtpEmailService> _logger;
 
-    public SmtpEmailService(IConfiguration configuration, ILogger<SmtpEmailService> logger)
+    public SmtpEmailService(
+        IOptions<SmtpOptions> smtpOptions,
+        IOptions<EmailOptions> emailOptions,
+        ILogger<SmtpEmailService> logger)
     {
-        _configuration = configuration;
+        _smtpOptions = smtpOptions.Value;
+        _emailOptions = emailOptions.Value;
         _logger = logger;
     }
 
@@ -32,20 +38,12 @@ public sealed class SmtpEmailService : IEmailService
     {
         try
         {
-            // Get SMTP configuration
-            var smtpHost = GetConfigValue("Smtp:Host", "localhost");
-            var smtpPort = int.Parse(GetConfigValue("Smtp:Port", "587"));
-            var smtpUser = GetConfigValue("Smtp:Username", "");
-            var smtpPassword = GetConfigValue("Smtp:Password", "");
-            var fromEmail = GetConfigValue("Smtp:FromEmail", "no-reply@leadsheets.com");
-            var fromName = GetConfigValue("Smtp:FromName", "LeadSheets");
-
             // Build email content from template
             var htmlBody = RenderTemplate(templateId, templateData);
 
             // Create message
             var message = new MimeMessage();
-            message.From.Add(new MailboxAddress(fromName, fromEmail));
+            message.From.Add(new MailboxAddress(_smtpOptions.FromName, _smtpOptions.FromEmail));
             message.To.Add(new MailboxAddress(recipientName ?? recipientEmail, recipientEmail));
             message.Subject = subject;
 
@@ -60,16 +58,16 @@ public sealed class SmtpEmailService : IEmailService
             using var client = new SmtpClient();
 
             // For development, accept any certificate
-            if (GetConfigValue("Smtp:IgnoreCertificateErrors", "false") == "true")
+            if (_smtpOptions.IgnoreCertificateErrors)
             {
                 client.ServerCertificateValidationCallback = (s, c, h, e) => true;
             }
 
-            await client.ConnectAsync(smtpHost, smtpPort, MailKit.Security.SecureSocketOptions.StartTlsWhenAvailable, cancellationToken);
+            await client.ConnectAsync(_smtpOptions.Host, _smtpOptions.Port, MailKit.Security.SecureSocketOptions.StartTlsWhenAvailable, cancellationToken);
 
-            if (!string.IsNullOrEmpty(smtpUser) && !string.IsNullOrEmpty(smtpPassword))
+            if (!string.IsNullOrEmpty(_smtpOptions.Username) && !string.IsNullOrEmpty(_smtpOptions.Password))
             {
-                await client.AuthenticateAsync(smtpUser, smtpPassword, cancellationToken);
+                await client.AuthenticateAsync(_smtpOptions.Username, _smtpOptions.Password, cancellationToken);
             }
 
             var messageId = await client.SendAsync(message, cancellationToken);
@@ -157,7 +155,7 @@ public sealed class SmtpEmailService : IEmailService
         <hr style='border: none; border-top: 1px solid #eee; margin: 30px 0;'/>
         
         <p style='color: #666; font-size: 14px;'>
-            Need help? Contact us at <a href='mailto:{templateData.SupportEmail}'>{templateData.SupportEmail}</a>
+            Need help? Contact us at <a href='mailto:{_emailOptions.SupportEmail}'>{_emailOptions.SupportEmail}</a>
         </p>
         
         <p style='color: #666; font-size: 14px;'>
@@ -177,20 +175,5 @@ public sealed class SmtpEmailService : IEmailService
             .Replace("&amp;", "&")
             .Replace("  ", " ")
             .Trim();
-    }
-
-    private string GetConfigValue(string key, string defaultValue)
-    {
-        var configValue = _configuration[key];
-        if (string.IsNullOrEmpty(configValue))
-            return defaultValue;
-
-        // Check if it's a key reference
-        if (configValue.All(char.IsUpper) || configValue.Contains('_'))
-        {
-            return _configuration[configValue] ?? defaultValue;
-        }
-
-        return configValue;
     }
 }
