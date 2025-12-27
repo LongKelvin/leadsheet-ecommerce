@@ -94,10 +94,14 @@ $serviceConfig = @{
         ProjectPath = "src/backend/OrderService/OrderService.Api"
         Secrets = @(
             @{ Key = "ConnectionStrings:OrderDbContext"; EnvVar = "ConnectionStrings__OrderDbContext" }
-            @{ Key = "RabbitMq:HostName"; EnvVar = "RabbitMq__Host" }
-            @{ Key = "RabbitMq:Port"; EnvVar = "RabbitMq__Port" }
-            @{ Key = "RabbitMq:UserName"; EnvVar = "RabbitMq__User" }
-            @{ Key = "RabbitMq:Password"; EnvVar = "RabbitMq__Pass" }
+            @{ Key = "RabbitMQ:HostName"; EnvVar = "RabbitMq__Host" }
+            @{ Key = "RabbitMQ:Port"; EnvVar = "RabbitMq__Port" }
+            @{ Key = "RabbitMQ:UserName"; EnvVar = "RabbitMq__User" }
+            @{ Key = "RabbitMQ:Password"; EnvVar = "RabbitMq__Pass" }
+            @{ Key = "Services:LeadService:BaseUrl"; EnvVar = "LeadService__BaseUrl" }
+            @{ Key = "Services:UserService:BaseUrl"; EnvVar = "UserService__BaseUrl" }
+            @{ Key = "Services:PaymentService:BaseUrl"; EnvVar = "PaymentService__BaseUrl" }
+            @{ Key = "Authentication:Authority"; EnvVar = "OIDC_AUTHORITY" }
         )
     }
     PaymentService = @{

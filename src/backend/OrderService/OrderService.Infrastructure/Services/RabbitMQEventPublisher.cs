@@ -3,7 +3,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrderService.Application.Services;
-using OrderService.Infrastructure.Messaging;
+using OrderService.Infrastructure.Configuration;
 using RabbitMQ.Client;
 
 namespace OrderService.Infrastructure.Services;

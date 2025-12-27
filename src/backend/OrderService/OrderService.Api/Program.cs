@@ -1,29 +1,21 @@
 using OrderService.Application;
 using OrderService.Infrastructure;
+using OrderService.Infrastructure.Configuration;
 using OrderService.Api.Configs;
 
 using Serilog;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
-using Shared.Infrastructure.Configurations;
-
-// Load environment variables FIRST (before WebApplicationBuilder creation)
-EnvLoader.LoadEnvFromSolutionRoot();
-
 var builder = WebApplication.CreateBuilder(args);
 
-// Configuration loading order:
-builder.Configuration
-    .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
-    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true);
-
-if (builder.Environment.IsDevelopment())
-{
-    builder.Configuration.AddUserSecrets<Program>();
-}
-
-builder.Configuration.AddEnvironmentVariables();
+// MANDATORY: Single-source configuration order
+// Configuration providers are applied in order, with later sources overriding earlier ones
+// WebApplication.CreateBuilder automatically loads:
+// 1. appsettings.json
+// 2. appsettings.{Environment}.json
+// 3. User Secrets (Development only) - AUTOMATIC
+// 4. Environment Variables
 
 // Configure Serilog
 Log.Logger = new LoggerConfiguration()
@@ -47,11 +39,13 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApiConfigure();
 
-// Add JWT Authentication
+// Add JWT Authentication using Options pattern
+var authOptions = builder.Configuration.GetSection(AuthenticationOptions.SectionName).Get<AuthenticationOptions>();
+var authority = authOptions?.Authority ?? "https://localhost:5001";
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        var authority = Environment.GetEnvironmentVariable("OIDC_AUTHORITY") ?? "https://localhost:5001";
         options.Authority = authority;
         options.RequireHttpsMetadata = false; // Only for development
         options.TokenValidationParameters = new TokenValidationParameters
