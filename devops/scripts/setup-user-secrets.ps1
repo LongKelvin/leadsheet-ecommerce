@@ -62,8 +62,8 @@ $serviceConfig = @{
         Secrets = @(
             @{ Key = "Database:ConnectionString"; EnvVar = "ConnectionStrings__FileDbContext" }
             @{ Key = "Storage:Endpoint"; EnvVar = "MINIO_ENDPOINT" }
-            @{ Key = "Storage:AccessKey"; EnvVar = "MINIO_ACCESS_KEY" }
-            @{ Key = "Storage:SecretKey"; EnvVar = "MINIO_SECRET_KEY" }
+            @{ Key = "Storage:AccessKey"; EnvVar = "MINIO_ROOT_USER" }
+            @{ Key = "Storage:SecretKey"; EnvVar = "MINIO_ROOT_PASSWORD" }
             @{ Key = "Storage:Bucket"; EnvVar = "MINIO_BUCKET_NAME" }
             @{ Key = "RabbitMq:HostName"; EnvVar = "RabbitMq__Host" }
             @{ Key = "RabbitMq:Port"; EnvVar = "RabbitMq__Port" }
@@ -124,8 +124,8 @@ $serviceConfig = @{
         Secrets = @(
             @{ Key = "Storage:Provider"; EnvVar = "SheetImageProcessing__Storage__Provider" }
             @{ Key = "Storage:Minio:Endpoint"; EnvVar = "MINIO_ENDPOINT" }
-            @{ Key = "Storage:Minio:AccessKey"; EnvVar = "MINIO_ACCESS_KEY" }
-            @{ Key = "Storage:Minio:SecretKey"; EnvVar = "MINIO_SECRET_KEY" }
+            @{ Key = "Storage:Minio:AccessKey"; EnvVar = "MINIO_ROOT_USER" }
+            @{ Key = "Storage:Minio:SecretKey"; EnvVar = "MINIO_ROOT_PASSWORD" }
             @{ Key = "RabbitMQ:HostName"; EnvVar = "RabbitMq__Host" }
             @{ Key = "RabbitMQ:Port"; EnvVar = "RabbitMq__Port" }
             @{ Key = "RabbitMQ:UserName"; EnvVar = "RabbitMq__User" }
@@ -142,8 +142,8 @@ $serviceConfig = @{
             @{ Key = "RabbitMQ:UserName"; EnvVar = "RabbitMq__User" }
             @{ Key = "RabbitMQ:Password"; EnvVar = "RabbitMq__Pass" }
             @{ Key = "Storage:Endpoint"; EnvVar = "MINIO_ENDPOINT" }
-            @{ Key = "Storage:AccessKey"; EnvVar = "MINIO_ACCESS_KEY" }
-            @{ Key = "Storage:SecretKey"; EnvVar = "MINIO_SECRET_KEY" }
+            @{ Key = "Storage:AccessKey"; EnvVar = "MINIO_ROOT_USER" }
+            @{ Key = "Storage:SecretKey"; EnvVar = "MINIO_ROOT_PASSWORD" }
             @{ Key = "Storage:Bucket"; EnvVar = "MINIO_BUCKET_NAME" }
             @{ Key = "Services:LeadService:BaseUrl"; EnvVar = "LeadService__BaseUrl" }
             @{ Key = "Delivery:BaseDownloadUrl"; EnvVar = "DOWNLOAD_BASE_URL" }
