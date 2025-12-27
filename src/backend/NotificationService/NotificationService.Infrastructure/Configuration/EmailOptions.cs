@@ -1,12 +1,14 @@
 using System.ComponentModel.DataAnnotations;
+using NotificationService.Application.Services;
 
 namespace NotificationService.Infrastructure.Configuration;
 
 /// <summary>
 /// Email service configuration options.
 /// Binds to "Email" section in configuration.
+/// Implements IEmailDeliverySettings for Application layer access.
 /// </summary>
-public sealed class EmailOptions
+public sealed class EmailOptions : IEmailDeliverySettings
 {
     public const string SectionName = "Email";
 

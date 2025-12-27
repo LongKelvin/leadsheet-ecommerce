@@ -68,6 +68,10 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        // Register IEmailDeliverySettings for Application layer access
+        services.AddSingleton<IEmailDeliverySettings>(sp =>
+            sp.GetRequiredService<IOptions<EmailOptions>>().Value);
+
         // SmtpOptions only validated if email mode is smtp
         services.AddOptions<SmtpOptions>()
             .Bind(configuration.GetSection(SmtpOptions.SectionName));
