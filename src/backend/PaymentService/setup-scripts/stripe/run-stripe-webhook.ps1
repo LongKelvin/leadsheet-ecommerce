@@ -219,36 +219,69 @@ Write-Host "  Webhook Listener Starting" -ForegroundColor Green
 Write-Host "===================================================" -ForegroundColor Green
 Write-Host ""
 
-# Start container in background first to capture signing secret
+# Start container in background with proper configuration
+Write-Info "Starting Stripe webhook listener..."
 $containerId = docker run -d --name $CONTAINER_NAME `
     --add-host host.docker.internal:host-gateway `
+    --restart unless-stopped `
     -v "${VOLUME_NAME}:/root/.config/stripe" `
     $IMAGE_NAME `
-    listen --forward-to $WebhookEndpoint --print-secret
+    listen --forward-to $WebhookEndpoint --print-secret --skip-verify 2>&1
 
 if ($LASTEXITCODE -ne 0) {
     Write-Error "Failed to start Stripe CLI container"
+    Write-Info "Check if container already exists: docker ps -a | Select-String leadsheet-stripe"
     exit 1
 }
 
 Write-Success "Container started: $CONTAINER_NAME"
 Write-Host ""
 
-# Wait for signing secret
+# Wait for container to initialize and signing secret to be generated
 Write-Info "Waiting for webhook signing secret..."
-Start-Sleep -Seconds 3
-
-# Extract signing secret from logs
-$logs = docker logs $CONTAINER_NAME 2>&1
+$maxWait = 30
+$elapsed = 0
 $signingSecret = ""
-foreach ($line in $logs) {
-    if ($line -match "(whsec_[a-zA-Z0-9]+)") {
-        $signingSecret = $matches[1]
+
+while ($elapsed -lt $maxWait -and [string]::IsNullOrEmpty($signingSecret)) {
+    Start-Sleep -Seconds 2
+    $elapsed += 2
+    
+    # Check if container is still running
+    $containerStatus = docker inspect --format='{{.State.Running}}' $CONTAINER_NAME 2>&1
+    if ($containerStatus -ne "true") {
+        Write-Error "Container stopped unexpectedly"
+        Write-Info "Container logs:"
+        docker logs $CONTAINER_NAME
+        Write-Info "Cleaning up..."
+        docker rm $CONTAINER_NAME 2>&1 | Out-Null
+        exit 1
+    }
+    
+    # Try to extract signing secret from logs
+    $logs = docker logs $CONTAINER_NAME 2>&1
+    foreach ($line in $logs) {
+        if ($line -match "(whsec_[a-zA-Z0-9]+)") {
+            $signingSecret = $matches[1]
+            break
+        }
+    }
+    
+    if (-not [string]::IsNullOrEmpty($signingSecret)) {
         break
     }
+    
+    Write-Host -NoNewline "`rWaiting for signing secret... $elapsed seconds"
 }
 
-if ($signingSecret) {
+Write-Host ""  # New line after waiting
+
+if ([string]::IsNullOrEmpty($signingSecret)) {
+    Write-Warning "Could not extract signing secret within $maxWait seconds"
+    Write-Info "Container logs:"
+    docker logs $CONTAINER_NAME
+    Write-Info "Container may still be initializing. Check logs with: docker logs -f $CONTAINER_NAME"
+} else {
     Write-Host ""
     Write-Host "===================================================" -ForegroundColor Cyan
     Write-Host "  WEBHOOK SIGNING SECRET" -ForegroundColor Cyan
@@ -262,9 +295,17 @@ if ($signingSecret) {
     Write-Host ""
     Write-Host "===================================================" -ForegroundColor Cyan
     Write-Host ""
-} else {
-    Write-Warning "Could not extract signing secret from logs"
-    Write-Info "Check container logs: docker logs $CONTAINER_NAME"
+}
+
+# Verify container is running
+$containerRunning = docker inspect --format='{{.State.Running}}' $CONTAINER_NAME 2>&1
+if ($containerRunning -ne "true") {
+    Write-Error "Container is not running. Cannot attach to logs."
+    Write-Info "Container logs:"
+    docker logs $CONTAINER_NAME
+    Write-Info "Cleaning up..."
+    docker rm $CONTAINER_NAME 2>&1 | Out-Null
+    exit 1
 }
 
 # Show status
@@ -275,17 +316,27 @@ Write-Host ""
 Write-Host "Press Ctrl+C to stop the listener" -ForegroundColor Yellow
 Write-Host ""
 Write-Host "---------------------------------------------------" -ForegroundColor DarkGray
-Write-Host "Container logs (live):" -ForegroundColor DarkGray
+Write-Host "Streaming container logs (Ctrl+C to exit):" -ForegroundColor DarkGray
 Write-Host "---------------------------------------------------" -ForegroundColor DarkGray
 Write-Host ""
 
-# Stream logs
+# Stream logs - this will block until Ctrl+C
 try {
+    # Attach to container output
     docker logs -f $CONTAINER_NAME
 } catch {
+    # Handle Ctrl+C gracefully
+    Write-Host ""
     Write-Info "Log streaming stopped"
 }
 
 Write-Host ""
-Write-Info "To restart: .\run-stripe-webhook.ps1"
-Write-Info "To cleanup: docker stop $CONTAINER_NAME; docker rm $CONTAINER_NAME"
+Write-Host "===================================================" -ForegroundColor Yellow
+Write-Host "  Container is still running in background" -ForegroundColor Yellow
+Write-Host "===================================================" -ForegroundColor Yellow
+Write-Host ""
+Write-Info "To view logs again: docker logs -f $CONTAINER_NAME"
+Write-Info "To stop listener: docker stop $CONTAINER_NAME"
+Write-Info "To remove container: docker rm $CONTAINER_NAME"
+Write-Info "To restart this script: .\run-stripe-webhook.ps1 -StopExisting"
+Write-Host ""
