@@ -18,16 +18,8 @@ public static class DependencyInjection
     /// </summary>
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        // Register configuration options with validation
-        services.AddOptions<ProcessingOptions>()
-            .Bind(configuration.GetSection(ProcessingOptions.SectionName))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
-
-        services.AddOptions<RabbitMQOptions>()
-            .Bind(configuration.GetSection(RabbitMQOptions.SectionName))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
+        // Register and validate all Options with fail-fast startup validation
+        services.AddConfigurationOptions(configuration);
 
         // Register object storage (MinIO) from Shared.Storage SDK
         services.AddObjectStorage(configuration);
@@ -43,4 +35,31 @@ public static class DependencyInjection
 
         return services;
     }
+
+    #region Configuration Options
+
+    private static IServiceCollection AddConfigurationOptions(this IServiceCollection services, IConfiguration configuration)
+    {
+        // Storage configuration (MinIO credentials)
+        services.AddOptions<StorageOptions>()
+            .Bind(configuration.GetSection(StorageOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        // Processing configuration
+        services.AddOptions<ProcessingOptions>()
+            .Bind(configuration.GetSection(ProcessingOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        // RabbitMQ credentials
+        services.AddOptions<RabbitMQOptions>()
+            .Bind(configuration.GetSection(RabbitMQOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        return services;
+    }
+
+    #endregion Configuration Options
 }

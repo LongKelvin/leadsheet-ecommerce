@@ -113,6 +113,20 @@ $serviceConfig = @{
             @{ Key = "RabbitMq:Password"; EnvVar = "RabbitMq__Pass" }
         )
     }
+    SheetImageProcessingService = @{
+        ProjectPath = "src/backend/SheetImageProcessingService/SheetImageProcessingService.Host"
+        Secrets = @(
+            @{ Key = "Storage:Provider"; EnvVar = "SheetImageProcessing__Storage__Provider" }
+            @{ Key = "Storage:Minio:Endpoint"; EnvVar = "MINIO_ENDPOINT" }
+            @{ Key = "Storage:Minio:AccessKey"; EnvVar = "MINIO_ACCESS_KEY" }
+            @{ Key = "Storage:Minio:SecretKey"; EnvVar = "MINIO_SECRET_KEY" }
+            @{ Key = "RabbitMQ:HostName"; EnvVar = "RabbitMq__Host" }
+            @{ Key = "RabbitMQ:Port"; EnvVar = "RabbitMq__Port" }
+            @{ Key = "RabbitMQ:UserName"; EnvVar = "RabbitMq__User" }
+            @{ Key = "RabbitMQ:Password"; EnvVar = "RabbitMq__Pass" }
+            @{ Key = "Processing:BucketName"; EnvVar = "MINIO_BUCKET_NAME" }
+        )
+    }
 }
 
 # Resolve repository root (script is in devops/scripts/)

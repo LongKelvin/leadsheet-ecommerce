@@ -1,42 +1,10 @@
 using Serilog;
 using Serilog.Events;
 
-using Shared.Infrastructure.Configurations;
-
 using SheetImageProcessingService.Application;
 using SheetImageProcessingService.Infrastructure;
 
-//// Debug arguments override
-//args = new[]
-//{
-//    "--process",
-//    @"C:\Users\KLO1HC\Downloads\spring-let-pdfs\spring-violin2-let.pdf",
-//    "--output",
-//    @"C:\Users\KLO1HC\Downloads\tests"
-//};
-
-//// Check for debug mode arguments
-//if (args.Length > 0 && args[0] == "--process")
-//{
-//    // Debug mode: process PDF locally without RabbitMQ/MinIO
-//    if (args.Length < 3)
-//    {
-//        Console.WriteLine("Usage: dotnet run -- --process <input-pdf-path> --output <output-folder> [--watermark <text>]");
-//        Console.WriteLine();
-//        Console.WriteLine("Example:");
-//        Console.WriteLine("  dotnet run -- --process ./sample.pdf --output ./debug-output");
-//        Console.WriteLine("  dotnet run -- --process ./sample.pdf --output ./debug-output --watermark \"DRAFT\"");
-//        return 1;
-//    }
-
-//    var inputPdf = args[1];
-//    var outputFolder = args.Length > 3 && args[2] == "--output" ? args[3] : "./debug-output";
-//    var watermark = args.Length > 5 && args[4] == "--watermark" ? args[5] : null;
-
-//    return await DebugModeProcessor.ProcessPdfAsync(inputPdf, outputFolder, watermark);
-//}
-
-// Configure Serilog early
+// Configure Serilog early (bootstrap logger)
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Information()
     .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
@@ -54,26 +22,18 @@ try
 
     var builder = Host.CreateApplicationBuilder(args);
 
-    // Load .env file if exists (development)
-    // Load environment variables from the solution root directory
-    EnvLoader.LoadEnvFromSolutionRoot();
+    // MANDATORY: Single-source configuration order
+    // Configuration providers are applied in order, with later sources overriding earlier ones
+    // 1. appsettings.json (already loaded by CreateApplicationBuilder)
+    // 2. appsettings.{Environment}.json (already loaded by CreateApplicationBuilder)
+    // 3. User Secrets (Development only) - loaded here
+    // 4. Environment Variables - loaded here
+    // Later sources override earlier ones - this is .NET's native configuration system
+    if (builder.Environment.IsDevelopment())
+    {
+        builder.Configuration.AddUserSecrets<Program>(optional: true);
+    }
     builder.Configuration.AddEnvironmentVariables();
-
-    //if (File.Exists(envFile))
-    //{
-    //    Log.Information("Loading environment variables from .env file");
-    //    foreach (var line in File.ReadAllLines(envFile))
-    //    {
-    //        if (string.IsNullOrWhiteSpace(line) || line.StartsWith('#'))
-    //            continue;
-
-    //        var parts = line.Split('=', 2);
-    //        if (parts.Length == 2)
-    //        {
-    //            Environment.SetEnvironmentVariable(parts[0].Trim(), parts[1].Trim());
-    //        }
-    //    }
-    //}
 
     // Replace bootstrap logger with configured logger
     builder.Services.AddSerilog((services, loggerConfiguration) =>
