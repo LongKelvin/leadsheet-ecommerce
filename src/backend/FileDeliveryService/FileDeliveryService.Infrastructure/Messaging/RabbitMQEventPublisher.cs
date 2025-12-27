@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using FileDeliveryService.Application.Services;
+using FileDeliveryService.Infrastructure.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;

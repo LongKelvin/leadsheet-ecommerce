@@ -133,6 +133,44 @@ $serviceConfig = @{
             @{ Key = "Processing:BucketName"; EnvVar = "MINIO_BUCKET_NAME" }
         )
     }
+    FileDeliveryService = @{
+        ProjectPath = "src/backend/FileDeliveryService/FileDeliveryService.Api"
+        Secrets = @(
+            @{ Key = "ConnectionStrings:DeliveryDbContext"; EnvVar = "ConnectionStrings__DeliveryDbContext" }
+            @{ Key = "RabbitMQ:HostName"; EnvVar = "RabbitMq__Host" }
+            @{ Key = "RabbitMQ:Port"; EnvVar = "RabbitMq__Port" }
+            @{ Key = "RabbitMQ:UserName"; EnvVar = "RabbitMq__User" }
+            @{ Key = "RabbitMQ:Password"; EnvVar = "RabbitMq__Pass" }
+            @{ Key = "Storage:Endpoint"; EnvVar = "MINIO_ENDPOINT" }
+            @{ Key = "Storage:AccessKey"; EnvVar = "MINIO_ACCESS_KEY" }
+            @{ Key = "Storage:SecretKey"; EnvVar = "MINIO_SECRET_KEY" }
+            @{ Key = "Storage:Bucket"; EnvVar = "MINIO_BUCKET_NAME" }
+            @{ Key = "Services:LeadService:BaseUrl"; EnvVar = "LeadService__BaseUrl" }
+            @{ Key = "Delivery:BaseDownloadUrl"; EnvVar = "DOWNLOAD_BASE_URL" }
+            @{ Key = "Delivery:TokenValidityHours"; EnvVar = "PRESIGNED_URL_EXPIRATION_HOURS" }
+            @{ Key = "Delivery:RedirectTtlMinutes"; EnvVar = "DOWNLOAD_REDIRECT_URL_TTL_MINUTES" }
+            @{ Key = "Authentication:Authority"; EnvVar = "OIDC_AUTHORITY" }
+        )
+    }
+    NotificationService = @{
+        ProjectPath = "src/backend/NotificationService/NotificationService.Api"
+        Secrets = @(
+            @{ Key = "ConnectionStrings:NotificationDbContext"; EnvVar = "ConnectionStrings__NotificationDbContext" }
+            @{ Key = "RabbitMQ:HostName"; EnvVar = "RabbitMq__Host" }
+            @{ Key = "RabbitMQ:Port"; EnvVar = "RabbitMq__Port" }
+            @{ Key = "RabbitMQ:UserName"; EnvVar = "RabbitMq__User" }
+            @{ Key = "RabbitMQ:Password"; EnvVar = "RabbitMq__Pass" }
+            @{ Key = "Email:Mode"; EnvVar = "SMTP_MODE" }
+            @{ Key = "Email:BaseDownloadUrl"; EnvVar = "DOWNLOAD_BASE_URL" }
+            @{ Key = "Email:SupportEmail"; EnvVar = "EMAIL_SUPPORT" }
+            @{ Key = "Smtp:Host"; EnvVar = "SMTP_HOST" }
+            @{ Key = "Smtp:Port"; EnvVar = "SMTP_PORT" }
+            @{ Key = "Smtp:Username"; EnvVar = "SMTP_USER" }
+            @{ Key = "Smtp:Password"; EnvVar = "SMTP_PASSWORD" }
+            @{ Key = "Smtp:FromEmail"; EnvVar = "SMTP_FROM_EMAIL" }
+            @{ Key = "Smtp:FromName"; EnvVar = "SMTP_FROM_NAME" }
+        )
+    }
 }
 
 # Resolve repository root (script is in devops/scripts/)
