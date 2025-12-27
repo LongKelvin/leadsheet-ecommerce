@@ -1,15 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using MassTransit;
+using Microsoft.Extensions.Options;
 using PaymentService.Api.Middleware;
 using PaymentService.Api.Configs;
 using PaymentService.Application.Commands.CreatePayment;
 using PaymentService.Infrastructure;
+using PaymentService.Infrastructure.Configuration;
 using PaymentService.Infrastructure.Data;
 using Serilog;
-using Shared.Infrastructure.Configurations;
-
-// Load environment variables from .env.local (or .env.docker/.env)
-EnvLoader.LoadEnvFromSolutionRoot();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -71,21 +69,27 @@ try
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddOpenApiConfigure();
 
-    // Add Authentication (JWT Bearer)
+    // Add Authentication (JWT Bearer) using AuthenticationOptions
     builder.Services.AddAuthentication("Bearer")
         .AddJwtBearer("Bearer", options =>
         {
-            options.Authority = builder.Configuration["Authentication:Authority"];
+            // Use service provider to get options
+            var sp = builder.Services.BuildServiceProvider();
+            var authOptions = sp.GetRequiredService<IOptions<AuthenticationOptions>>().Value;
+            options.Authority = authOptions.Authority;
             options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
             options.Audience = "payment-api";
         });
 
     builder.Services.AddAuthorization();
 
-    // Add Health Checks
-    var connectionString = $"Host={builder.Configuration["Database:Host"]};Port={builder.Configuration["Database:Port"]};Database={builder.Configuration["Database:Database"]};Username={builder.Configuration["Database:Username"]};Password={builder.Configuration["Database:Password"]};";
+    // Add Health Checks using DatabaseOptions
     builder.Services.AddHealthChecks()
-        .AddNpgSql(connectionString, name: "database");
+        .AddNpgSql(sp =>
+        {
+            var dbOptions = sp.GetRequiredService<IOptions<DatabaseOptions>>().Value;
+            return dbOptions.PaymentDbContext;
+        }, name: "database");
 
     var app = builder.Build();
 

@@ -111,10 +111,12 @@ $serviceConfig = @{
             @{ Key = "Stripe:SecretKey"; EnvVar = "STRIPE_SECRET_KEY" }
             @{ Key = "Stripe:PublishableKey"; EnvVar = "STRIPE_PUBLISHABLE_KEY" }
             @{ Key = "Stripe:WebhookSecret"; EnvVar = "STRIPE_WEBHOOK_SECRET" }
-            @{ Key = "RabbitMq:HostName"; EnvVar = "RabbitMq__Host" }
-            @{ Key = "RabbitMq:Port"; EnvVar = "RabbitMq__Port" }
-            @{ Key = "RabbitMq:UserName"; EnvVar = "RabbitMq__User" }
-            @{ Key = "RabbitMq:Password"; EnvVar = "RabbitMq__Pass" }
+            @{ Key = "RabbitMQ:HostName"; EnvVar = "RabbitMq__Host" }
+            @{ Key = "RabbitMQ:Port"; EnvVar = "RabbitMq__Port" }
+            @{ Key = "RabbitMQ:UserName"; EnvVar = "RabbitMq__User" }
+            @{ Key = "RabbitMQ:Password"; EnvVar = "RabbitMq__Pass" }
+            @{ Key = "Redis:ConnectionString"; EnvVar = "Redis__ConnectionString" }
+            @{ Key = "Authentication:Authority"; EnvVar = "OIDC_AUTHORITY" }
         )
     }
     SheetImageProcessingService = @{
