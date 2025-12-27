@@ -1,10 +1,11 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>FileDeliveryService.Api</RootNamespace>
+    <UserSecretsId>89940d36-b2d6-448e-8ae6-83c0b8d49eda</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
