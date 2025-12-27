@@ -1,7 +1,9 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using PaymentService.Application.Interfaces;
 using PaymentService.Domain.Enums;
+using PaymentService.Infrastructure.Configuration;
 using static PaymentService.Application.Interfaces.IPaymentProvider;
 
 namespace PaymentService.Api.Controllers;
@@ -13,20 +15,20 @@ public class WebhooksController : ControllerBase
     private readonly IPaymentProviderFactory _providerFactory;
     private readonly IPaymentRepository _repository;
     private readonly IMediator _mediator;
-    private readonly IConfiguration _configuration;
+    private readonly StripeOptions _stripeOptions;
     private readonly ILogger<WebhooksController> _logger;
 
     public WebhooksController(
         IPaymentProviderFactory providerFactory,
         IPaymentRepository repository,
         IMediator mediator,
-        IConfiguration configuration,
+        IOptions<StripeOptions> stripeOptions,
         ILogger<WebhooksController> logger)
     {
         _providerFactory = providerFactory;
         _repository = repository;
         _mediator = mediator;
-        _configuration = configuration;
+        _stripeOptions = stripeOptions.Value;
         _logger = logger;
     }
 
@@ -71,12 +73,12 @@ public class WebhooksController : ControllerBase
             // Get the appropriate provider
             var paymentProvider = _providerFactory.GetProvider(provider);
 
-            // Get webhook secret from environment variable directly
-            var webhookSecret = _configuration["STRIPE_WEBHOOK_SECRET"];
+            // Get webhook secret from validated StripeOptions (no double-indirection)
+            var webhookSecret = _stripeOptions.WebhookSecret;
             
             if (string.IsNullOrEmpty(webhookSecret))
             {
-                _logger.LogError("Webhook secret not configured for provider {Provider}", provider);
+                _logger.LogError("Webhook secret not configured for provider {Provider}. Check Stripe:WebhookSecret in user-secrets or environment variables.", provider);
                 return StatusCode(500, new { error = "Webhook secret not configured." });
             }
 
