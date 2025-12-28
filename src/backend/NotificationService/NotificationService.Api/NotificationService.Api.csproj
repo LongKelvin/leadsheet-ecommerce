@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>NotificationService.Api</RootNamespace>
     <UserSecretsId>4d78a8a8-6d6b-463b-9f35-c87707ef999b</UserSecretsId>
+    <PreserveCompilationContext>true</PreserveCompilationContext>
   </PropertyGroup>
 
   <ItemGroup>

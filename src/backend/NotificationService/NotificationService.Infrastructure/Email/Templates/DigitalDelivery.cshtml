@@ -1,0 +1,62 @@
+@using NotificationService.Application.Models.Email
+@model DigitalDeliveryEmailModel
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Your Purchase is Ready</title>
+</head>
+<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; border-radius: 8px 8px 0 0;">
+        <h1 style="color: white; margin: 0;">Your LeadSheet Purchase is Ready!</h1>
+    </div>
+    
+    <div style="background: #fff; padding: 30px; border: 1px solid #ddd; border-top: none; border-radius: 0 0 8px 8px;">
+        <p>Hi @Model.BuyerName,</p>
+        
+        <p>Thank you for your purchase! Your lead sheet(s) are ready to download.</p>
+        
+        <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
+            <h3 style="margin-top: 0;">Order #@Model.OrderId</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td style="padding: 12px; border-bottom: 1px solid #eee;">
+                            <strong>@item.Title</strong><br/>
+                            <small style="color: #666;">Expires: @item.ExpiresAt.ToString("MMMM dd, yyyy h:mm tt")</small>
+                        </td>
+                        <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right;">
+                            <a href="@item.DownloadUrl" 
+                               style="background-color: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block;">
+                                Download
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </table>
+        </div>
+        
+        <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 8px; margin: 20px 0;">
+            <strong>Important:</strong> Download links expire in @Model.ExpirationHours hours.
+            <br/>
+            These links are tied to your email address. Please do not share them.
+        </div>
+        
+        <p>If your links expire, you can request new ones from your order confirmation page.</p>
+        
+        <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;"/>
+        
+        <p style="color: #666; font-size: 14px;">
+            Need help? Contact us at <a href="mailto:@Model.SupportEmail">@Model.SupportEmail</a>
+        </p>
+        
+        <p style="color: #666; font-size: 14px;">
+            Happy playing!<br/>
+            The LeadSheets Team
+        </p>
+    </div>
+</body>
+</html>

@@ -101,6 +101,9 @@ public static class DependencyInjection
 
     private static void AddEmailService(this IServiceCollection services, IConfiguration configuration)
     {
+        // Register RazorLight template renderer (works without MVC infrastructure)
+        services.AddSingleton<IEmailTemplateRenderer, RazorEmailTemplateRenderer>();
+
         var emailOptions = configuration.GetSection(EmailOptions.SectionName).Get<EmailOptions>();
         var emailMode = emailOptions?.Mode ?? "console";
 
