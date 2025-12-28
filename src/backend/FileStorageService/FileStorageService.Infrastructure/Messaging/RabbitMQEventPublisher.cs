@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using FileStorageService.Domain.Interfaces;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 
 namespace FileStorageService.Infrastructure.Messaging;
@@ -17,20 +18,16 @@ public class RabbitMQEventPublisher : IEventPublisher, IDisposable
     // FIXED: Use IConnection from DI instead of creating new one
     public RabbitMQEventPublisher(
         IConnection connection,
-        RabbitMQOptions options,
+        IOptions<RabbitMQOptions> options,
         ILogger<RabbitMQEventPublisher> logger)
     {
         _logger = logger;
-
-        // Log the options to verify they're correct
-        _logger.LogInformation(
-            "[PUBLISHER INIT] RabbitMQ Options - Host: {Host}, Port: {Port}, User: {User}, Exchange: {Exchange}",
-            options.HostName, options.Port, options.UserName, options.ExchangeName);
+        var rabbitMqOptions = options.Value;
 
         // Use the injected connection instead of creating new one
         _connection = connection;
         _channel = connection.CreateChannelAsync().GetAwaiter().GetResult();
-        _exchangeName = options.ExchangeName;
+        _exchangeName = rabbitMqOptions.ExchangeName;
 
         // Declare exchange
         _channel.ExchangeDeclareAsync(_exchangeName, ExchangeType.Fanout, durable: true)

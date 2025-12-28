@@ -1,20 +1,24 @@
 using NotificationService.Infrastructure;
 using Serilog;
-using Shared.Infrastructure.Configurations;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Load environment variables from .env file BEFORE building configuration
-EnvLoader.LoadEnvFromSolutionRoot();
-builder.Configuration.AddEnvironmentVariables();
+// Configuration is automatically loaded:
+// 1. appsettings.json
+// 2. appsettings.{Environment}.json
+// 3. User Secrets (Development only) - AUTOMATIC for WebApplication
+// 4. Environment Variables
 
-// Configure URLs based on environment variables
-var notificationPort = Environment.GetEnvironmentVariable("NOTIFICATION_SERVICE_PORT") ?? "5143";
-builder.WebHost.UseUrls($"http://localhost:{notificationPort}");
+// Add User Secrets in Development
+if (builder.Environment.IsDevelopment())
+{
+    builder.Configuration.AddUserSecrets<Program>(optional: true, reloadOnChange: true);
+}
 
-// Configure Serilog
+// Configure Serilog with Microsoft.Hosting.Lifetime override
 Log.Logger = new LoggerConfiguration()
     .ReadFrom.Configuration(builder.Configuration)
+    .MinimumLevel.Override("Microsoft.Hosting.Lifetime", Serilog.Events.LogEventLevel.Information)
     .Enrich.FromLogContext()
     .CreateLogger();
 
@@ -22,51 +26,51 @@ builder.Host.UseSerilog();
 
 Log.Information("Starting NotificationService API");
 
-// Add services
-builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddOpenApiDocument(config =>
-{
-    config.Title = "NotificationService API";
-    config.Description = "Email notification service for transactional emails";
-    config.Version = "v1";
-});
-
-// Register infrastructure services
-builder.Services.AddInfrastructure(builder.Configuration);
-
-var app = builder.Build();
-
-// Configure HTTP pipeline
-if (app.Environment.IsDevelopment())
-{
-    app.UseOpenApi();
-    app.UseSwaggerUi();
-    app.MapGet("/", ctx =>
-    {
-        ctx.Response.Redirect("/swagger");
-        return Task.CompletedTask;
-    });
-}
-
-app.UseSerilogRequestLogging();
-app.MapControllers();
-
-// Health check
-app.MapGet("/api/health", () =>
-{
-    Log.Information("Health check endpoint called");
-    return Results.Ok(new { Status = "Healthy", Timestamp = DateTime.UtcNow });
-});
-
 try
 {
-    Log.Information("NotificationService API started successfully on port {Port}", notificationPort);
+    // Add services
+    builder.Services.AddControllers();
+    builder.Services.AddEndpointsApiExplorer();
+    builder.Services.AddOpenApiDocument(config =>
+    {
+        config.Title = "NotificationService API";
+        config.Description = "Email notification service for transactional emails";
+        config.Version = "v1";
+    });
+
+    // Register infrastructure services (includes Options registration)
+    builder.Services.AddInfrastructure(builder.Configuration);
+
+    var app = builder.Build();
+
+    // Configure HTTP pipeline
+    if (app.Environment.IsDevelopment())
+    {
+        app.UseOpenApi();
+        app.UseSwaggerUi();
+        app.MapGet("/", ctx =>
+        {
+            ctx.Response.Redirect("/swagger");
+            return Task.CompletedTask;
+        });
+    }
+
+    app.UseSerilogRequestLogging();
+    app.MapControllers();
+
+    // Health check
+    app.MapGet("/api/health", () =>
+    {
+        Log.Information("Health check endpoint called");
+        return Results.Ok(new { Status = "Healthy", Timestamp = DateTime.UtcNow });
+    });
+
+    Log.Information("NotificationService API configured successfully, starting...");
     await app.RunAsync();
 }
 catch (Exception ex)
 {
-    Log.Fatal(ex, "Application terminated unexpectedly");
+    Log.Fatal(ex, "NotificationService API terminated unexpectedly");
 }
 finally
 {

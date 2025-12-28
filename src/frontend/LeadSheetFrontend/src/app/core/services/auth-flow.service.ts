@@ -71,15 +71,27 @@ export class AuthFlowService {
     const returnUrl = localStorage.getItem(this.AUTH_RETURN_URL) || '/home';
     const reason = localStorage.getItem(this.AUTH_REASON);
     const checkoutIntent = this.getCheckoutIntent();
+
+    console.log('[AuthFlow] Post-login:', {
+      returnUrl,
+      reason,
+      checkoutIntent,
+      hasPendingCheckout: !!localStorage.getItem(this.PENDING_CHECKOUT)
+    });
+
     // Clear auth context
     localStorage.removeItem(this.AUTH_RETURN_URL);
     localStorage.removeItem(this.AUTH_REASON);
+
     // If there's a checkout intent, we'll navigate to the returnUrl
     // Cart restoration happens automatically in the cart component's ngOnInit
     if (checkoutIntent === 'create_order' && returnUrl.includes('cart')) {
+      console.log('[AuthFlow] Redirecting to cart for checkout continuation');
       return returnUrl;
     }
+
     // For other cases, just go to the returnUrl
+    console.log('[AuthFlow] Redirecting to:', returnUrl);
     return returnUrl;
   }
   /**
@@ -145,4 +157,4 @@ export class AuthFlowService {
     localStorage.removeItem(this.PENDING_CHECKOUT);
     this.clearCheckoutIntent();
   }
-}
+}

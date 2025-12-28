@@ -1,6 +1,7 @@
 using FileDeliveryService.Application.Services;
-using Microsoft.Extensions.Configuration;
+using FileDeliveryService.Infrastructure.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Minio;
 using Minio.DataModel.Args;
 
@@ -17,26 +18,21 @@ public sealed class MinioStorageUrlService : IStorageUrlService
 
     public MinioStorageUrlService(
         IMinioClient minioClient,
-        IConfiguration configuration,
+        IOptions<StorageOptions> storageOptions,
         ILogger<MinioStorageUrlService> logger)
     {
         _minioClient = minioClient;
         _logger = logger;
 
-        // Use double-indirection pattern: get env key from config, then get value from environment
-        var bucketEnvKey = configuration["Storage:Bucket"];
-        if (string.IsNullOrEmpty(bucketEnvKey))
-        {
-            throw new InvalidOperationException("Storage:Bucket configuration key is missing in appsettings.json");
-        }
-
-        _bucketName = Environment.GetEnvironmentVariable(bucketEnvKey)!;
+        // Use Options pattern - value already loaded from user-secrets/env vars (no double-indirection)
+        _bucketName = storageOptions.Value.Bucket;
+        
         if (string.IsNullOrEmpty(_bucketName))
         {
-            throw new InvalidOperationException($"Environment variable '{bucketEnvKey}' is not set or is empty.");
+            throw new InvalidOperationException("Storage:Bucket is not configured. Check user-secrets or environment variables.");
         }
 
-        _logger.LogInformation("MinIO bucket configured: {BucketName} from env key {EnvKey}", _bucketName, bucketEnvKey);
+        _logger.LogInformation("MinIO bucket configured: {BucketName}", _bucketName);
     }
 
     public async Task<string> GeneratePresignedDownloadUrlAsync(string objectKey, TimeSpan validFor, CancellationToken cancellationToken = default)

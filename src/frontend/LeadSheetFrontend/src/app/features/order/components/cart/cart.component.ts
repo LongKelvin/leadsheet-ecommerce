@@ -242,8 +242,11 @@ export class CartComponent implements OnInit, OnDestroy {
     const pendingCheckout = this.authFlowService.getPendingCheckout();
     
     if (!pendingCheckout) {
+      console.log('[Cart] No pending checkout to restore');
       return;
     }
+
+    console.log('[Cart] Restoring pending checkout:', pendingCheckout);
 
     // Restore cart with pending order
     const cartItem: CartItem = {
@@ -257,8 +260,10 @@ export class CartComponent implements OnInit, OnDestroy {
 
     // Only restore if cart is empty
     if (!this.cartItem) {
+      console.log('[Cart] Adding pending item to cart');
       this.orderService.addToCart(cartItem);
     } else {
+      console.log('[Cart] Cart already has items, not overwriting');
     }
 
     // Pre-fill form with pending checkout data
@@ -272,6 +277,8 @@ export class CartComponent implements OnInit, OnDestroy {
     this.showCheckoutForm = true;
     this.showSignInPrompt = false;
 
+    console.log('[Cart] Checkout form displayed, clearing pending checkout');
+    
     // Clear pending checkout
     this.authFlowService.clearPendingCheckout();
   }

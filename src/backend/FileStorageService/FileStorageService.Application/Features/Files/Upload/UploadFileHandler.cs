@@ -1,5 +1,6 @@
 // Ignore Spelling: metadata
 
+using FileStorageService.Application.Common.Models;
 using FileStorageService.Application.DTOs;
 using FileStorageService.Application.Interfaces;
 using FileStorageService.Domain.Events;
@@ -8,6 +9,8 @@ using FileStorageService.Domain.Interfaces;
 using FileStorageService.Domain.ValueObjects;
 
 using MediatR;
+
+using Microsoft.Extensions.Options;
 
 namespace FileStorageService.Application.Features.Files.Upload;
 
@@ -18,12 +21,14 @@ public class UploadFileHandler(
     IFileStorageService fileStorageService,
     IMetadataRepository metadataRepository,
     IEventPublisher eventPublisher,
-    IUserServiceClient userServiceClient) : IRequestHandler<UploadFileCommand, FileResponseDto>
+    IUserServiceClient userServiceClient,
+    IOptions<ServiceUrlsOptions> serviceUrlsOptions) : IRequestHandler<UploadFileCommand, FileResponseDto>
 {
     private readonly IFileStorageService _fileStorageService = fileStorageService;
     private readonly IMetadataRepository _metadataRepository = metadataRepository;
     private readonly IEventPublisher _eventPublisher = eventPublisher;
     private readonly IUserServiceClient _userServiceClient = userServiceClient;
+    private readonly ServiceUrlsOptions _serviceUrls = serviceUrlsOptions.Value;
 
     public async Task<FileResponseDto> Handle(UploadFileCommand request, CancellationToken cancellationToken)
     {
@@ -81,7 +86,7 @@ public class UploadFileHandler(
             CreatedAt = DateTime.UtcNow,
             Purpose = request.Purpose ?? "general",
             IsPublic = DetermineIfPublic(request.Purpose),
-            Url = GenerateAccessUrl(fileId, request.Purpose),
+            Url = GenerateAccessUrl(fileId, request.Purpose, _serviceUrls.ApiGateway),
             PublicUrl = publicUrl  // Add publicUrl to response
         };
     }
@@ -175,14 +180,12 @@ public class UploadFileHandler(
         };
     }
 
-    private static string? GenerateAccessUrl(Guid fileId, string? purpose)
+    private static string? GenerateAccessUrl(Guid fileId, string? purpose, string apiGatewayBaseUrl)
     {
         // For avatar files, generate public URL. For other files, return null (secure URL should be requested separately)
         if (purpose?.ToLowerInvariant() == "avatar")
         {
-            // Use environment variable for API Gateway URL, fallback to localhost for development
-            var baseUrl = Environment.GetEnvironmentVariable("APIGATEWAY_SERVICE_URL") ?? "http://localhost:5041";
-            return $"{baseUrl}/api/files/public/{fileId}";
+            return $"{apiGatewayBaseUrl}/api/files/public/{fileId}";
         }
 
         return null;

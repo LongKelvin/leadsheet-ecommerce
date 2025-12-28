@@ -3,8 +3,10 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
+using OrderService.Infrastructure.Configuration;
 using OrderService.Infrastructure.Messaging.Events;
 using OrderService.Infrastructure.Messaging.Handlers;
 
@@ -25,11 +27,11 @@ public sealed class PaymentRefundedEventConsumer : BackgroundService
     public PaymentRefundedEventConsumer(
         IServiceProvider serviceProvider,
         ILogger<PaymentRefundedEventConsumer> logger,
-        RabbitMQOptions options)
+        IOptions<RabbitMQOptions> options)
     {
         _serviceProvider = serviceProvider;
         _logger = logger;
-        _options = options;
+        _options = options.Value;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

@@ -1,3 +1,4 @@
+using FileStorageService.Application.Common.Models;
 using FileStorageService.Application.Interfaces;
 
 using MediatR;
@@ -9,8 +10,14 @@ namespace FileStorageService.Application
 {
     public static class DependencyInjection
     {
-        public static IServiceCollection AddApplication(this IServiceCollection services, IConfiguration? configuration = null)
+        public static IServiceCollection AddApplication(this IServiceCollection services, IConfiguration configuration)
         {
+            // Register ServiceUrlsOptions for Application layer handlers
+            services.AddOptions<ServiceUrlsOptions>()
+                .Bind(configuration.GetSection(ServiceUrlsOptions.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+
             // Register MediatR for CQRS pattern
             services.AddMediatR(cfg => { cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly); });
 

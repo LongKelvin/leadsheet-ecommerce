@@ -1,10 +1,9 @@
 ﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
 
 using RabbitMQ.Client;
-
-using Shared.Infrastructure.Extensions;
 
 namespace FileStorageService.Infrastructure.Configuration.Extensions;
 
@@ -12,9 +11,14 @@ public static class HealthCheckServiceExtensions
 {
     public static IServiceCollection AddHealthCheckServices(this IServiceCollection services, IConfiguration config)
     {
-        var dbConnection = BuildPostgresConnectionString();
-        var redisConnection = config["Redis:ConnectionString"] ?? "localhost:6379";
-        var storageEndpoint = config["Storage:Endpoint"];
+        // Get options from configuration - these are validated at startup via ValidateOnStart()
+        var databaseOptions = config.GetSection(DatabaseOptions.SectionName).Get<DatabaseOptions>();
+        var redisOptions = config.GetSection(RedisOptions.SectionName).Get<RedisOptions>();
+        var storageOptions = config.GetSection(MinIOOptions.SectionName).Get<MinIOOptions>();
+
+        var dbConnection = databaseOptions?.ConnectionString ?? throw new InvalidOperationException("Database connection string not configured");
+        var redisConnection = redisOptions?.ConnectionString ?? "localhost:6379";
+        var storageEndpoint = storageOptions?.Endpoint;
 
         services.AddHealthChecks()
             .AddNpgSql(dbConnection, name: "PostgreSQL")
@@ -53,16 +57,5 @@ public static class HealthCheckServiceExtensions
         {
             return HealthCheckResult.Unhealthy($"MinIO health check failed: {ex.Message}");
         }
-    }
-
-    private static string BuildPostgresConnectionString()
-    {
-        return PostgresConnectionStringBuilder.BuildPostgresConnection(
-            Environment.GetEnvironmentVariable("POSTGRES_HOST") ?? "localhost",
-            Environment.GetEnvironmentVariable("POSTGRES_PORT")!,
-            Environment.GetEnvironmentVariable("FILE_DB_NAME")!,
-            Environment.GetEnvironmentVariable("POSTGRES_USER")!,
-            Environment.GetEnvironmentVariable("POSTGRES_PASSWORD")!
-        );
     }
 }

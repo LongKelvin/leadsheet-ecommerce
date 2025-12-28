@@ -2,9 +2,11 @@ using System.Text;
 using System.Text.Json;
 using NotificationService.Application.Handlers;
 using NotificationService.Application.IntegrationEvents;
+using NotificationService.Infrastructure.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 
@@ -24,11 +26,11 @@ public sealed class FileDeliveryPreparedEventConsumer : BackgroundService
     public FileDeliveryPreparedEventConsumer(
         IServiceProvider serviceProvider,
         ILogger<FileDeliveryPreparedEventConsumer> logger,
-        RabbitMQOptions options)
+        IOptions<RabbitMQOptions> options)
     {
         _serviceProvider = serviceProvider;
         _logger = logger;
-        _options = options;
+        _options = options.Value;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

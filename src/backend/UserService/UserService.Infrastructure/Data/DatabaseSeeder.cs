@@ -1,9 +1,11 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using UserService.Domain.Entities;
 using UserService.Domain.Enums;
+using UserService.Infrastructure.Configuration;
 using UserService.Infrastructure.Persistence;
 
 namespace UserService.Infrastructure.Data
@@ -11,12 +13,14 @@ namespace UserService.Infrastructure.Data
     public class DatabaseSeeder(
         UserManager<ApplicationUser> userManager,
         RoleManager<ApplicationRole> roleManager,
+        IOptions<SeedOptions> seedOptions,
         IConfiguration configuration,
         UserDbContext context,
         ILogger<DatabaseSeeder> logger)
     {
         private readonly UserManager<ApplicationUser> _userManager = userManager;
         private readonly RoleManager<ApplicationRole> _roleManager = roleManager;
+        private readonly SeedOptions _seedOptions = seedOptions.Value;
         private readonly IConfiguration _configuration = configuration;
         private readonly UserDbContext _context = context;
         private readonly ILogger<DatabaseSeeder> _logger = logger;
@@ -84,10 +88,10 @@ namespace UserService.Infrastructure.Data
         private async Task SeedAdminUserAsync()
         {
             _logger.LogInformation("Seeding admin user...");
-            var adminEmail = _configuration["SeedData:AdminUser:Email"] ?? "admin@leadsheet.com";
-            var adminPassword = _configuration["SeedData:AdminUser:Password"] ?? "AdminP@ssw0rd!";
-            var adminFirstName = _configuration["SeedData:AdminUser:FirstName"] ?? "Admin";
-            var adminLastName = _configuration["SeedData:AdminUser:LastName"] ?? "User";
+            var adminEmail = _seedOptions.AdminEmail;
+            var adminPassword = _seedOptions.AdminPassword;
+            var adminFirstName = "Admin";
+            var adminLastName = "User";
 
             var adminUser = await _userManager.FindByEmailAsync(adminEmail);
             if (adminUser == null)
@@ -158,10 +162,10 @@ namespace UserService.Infrastructure.Data
         private async Task SeedTestUserAsync()
         {
             _logger.LogInformation("Seeding test user (Customer)...");
-            var testEmail = _configuration["SeedData:TestUser:Email"] ?? "customer@leadsheet.com";
-            var testPassword = _configuration["SeedData:TestUser:Password"] ?? "CustP@ssw0rd!";
-            var testFirstName = _configuration["SeedData:TestUser:FirstName"] ?? "Test";
-            var testLastName = _configuration["SeedData:TestUser:LastName"] ?? "Customer";
+            var testEmail = _seedOptions.TestEmail;
+            var testPassword = _seedOptions.TestPassword;
+            var testFirstName = "Test";
+            var testLastName = "Customer";
 
             var testUser = await _userManager.FindByEmailAsync(testEmail);
             if (testUser == null)

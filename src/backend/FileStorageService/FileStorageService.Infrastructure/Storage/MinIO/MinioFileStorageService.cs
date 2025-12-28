@@ -2,9 +2,10 @@
 
 using FileStorageService.Domain.Interfaces;
 using FileStorageService.Domain.ValueObjects;
+using FileStorageService.Infrastructure.Configuration;
 
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using Minio;
 using Minio.DataModel.Args;
@@ -18,41 +19,22 @@ public class MinioFileStorageService : IFileStorageService
     private readonly string _minioEndpoint;
     private readonly ILogger<MinioFileStorageService> _logger;
 
-    public MinioFileStorageService(IMinioClient minioClient, ILogger<MinioFileStorageService> logger, IConfiguration config)
+    public MinioFileStorageService(
+        IMinioClient minioClient, 
+        ILogger<MinioFileStorageService> logger, 
+        IOptions<MinIOOptions> minioOptions)
     {
         _minioClient = minioClient;
         _logger = logger;
 
-        // Use the double-indirection pattern: get env key from config, then get actual value from environment
-        var bucketEnvKey = config["Storage:Bucket"];
-        if (string.IsNullOrEmpty(bucketEnvKey))
-        {
-            throw new InvalidOperationException("Storage:Bucket configuration key is missing in appsettings.json");
-        }
+        var options = minioOptions.Value;
+        _bucketName = options.Bucket;
+        _minioEndpoint = options.Endpoint;
 
-        _bucketName = Environment.GetEnvironmentVariable(bucketEnvKey)!;
-        if (string.IsNullOrEmpty(_bucketName))
-        {
-            throw new InvalidOperationException($"Environment variable '{bucketEnvKey}' is not set or is empty. Please ensure the {bucketEnvKey} environment variable contains the bucket name.");
-        }
+        _logger.LogInformation("MinIO bucket name: {BucketName}", _bucketName);
+        _logger.LogInformation("MinIO endpoint: {Endpoint}", _minioEndpoint);
 
-        // Get MinIO endpoint for direct URL generation
-        var endpointEnvKey = config["Storage:Endpoint"];
-        if (string.IsNullOrEmpty(endpointEnvKey))
-        {
-            throw new InvalidOperationException("Storage:Endpoint configuration key is missing in appsettings.json");
-        }
-
-        _minioEndpoint = Environment.GetEnvironmentVariable(endpointEnvKey)!;
-        if (string.IsNullOrEmpty(_minioEndpoint))
-        {
-            throw new InvalidOperationException($"Environment variable '{endpointEnvKey}' is not set or is empty. Please ensure the {endpointEnvKey} environment variable contains the MinIO endpoint.");
-        }
-
-        _logger.LogInformation("MinIO bucket name resolved: {BucketName} from environment variable {EnvKey}", _bucketName, bucketEnvKey);
-        _logger.LogInformation("MinIO endpoint resolved: {Endpoint} from environment variable {EnvKey}", _minioEndpoint, endpointEnvKey);
-
-        EnsureBucketExistsAsync().GetAwaiter().GetResult(); // or move to startup
+        EnsureBucketExistsAsync().GetAwaiter().GetResult();
     }
 
     public async Task<string> UploadFileAsync(

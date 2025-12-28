@@ -1,24 +1,33 @@
-using System.Text;
 using MailKit.Net.Smtp;
 using MimeKit;
 using NotificationService.Application.Services;
-using Microsoft.Extensions.Configuration;
+using NotificationService.Application.Models.Email;
+using NotificationService.Infrastructure.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace NotificationService.Infrastructure.Email;
 
 /// <summary>
 /// SMTP-based email service implementation.
-/// Uses MailKit for reliable email delivery.
+/// Uses MailKit for reliable email delivery with Razor template rendering.
 /// </summary>
 public sealed class SmtpEmailService : IEmailService
 {
-    private readonly IConfiguration _configuration;
+    private readonly SmtpOptions _smtpOptions;
+    private readonly EmailOptions _emailOptions;
+    private readonly IEmailTemplateRenderer _templateRenderer;
     private readonly ILogger<SmtpEmailService> _logger;
 
-    public SmtpEmailService(IConfiguration configuration, ILogger<SmtpEmailService> logger)
+    public SmtpEmailService(
+        IOptions<SmtpOptions> smtpOptions,
+        IOptions<EmailOptions> emailOptions,
+        IEmailTemplateRenderer templateRenderer,
+        ILogger<SmtpEmailService> logger)
     {
-        _configuration = configuration;
+        _smtpOptions = smtpOptions.Value;
+        _emailOptions = emailOptions.Value;
+        _templateRenderer = templateRenderer;
         _logger = logger;
     }
 
@@ -32,20 +41,12 @@ public sealed class SmtpEmailService : IEmailService
     {
         try
         {
-            // Get SMTP configuration
-            var smtpHost = GetConfigValue("Smtp:Host", "localhost");
-            var smtpPort = int.Parse(GetConfigValue("Smtp:Port", "587"));
-            var smtpUser = GetConfigValue("Smtp:Username", "");
-            var smtpPassword = GetConfigValue("Smtp:Password", "");
-            var fromEmail = GetConfigValue("Smtp:FromEmail", "no-reply@leadsheets.com");
-            var fromName = GetConfigValue("Smtp:FromName", "LeadSheets");
-
-            // Build email content from template
-            var htmlBody = RenderTemplate(templateId, templateData);
+            // Render email content from Razor template
+            var htmlBody = await RenderTemplateAsync(templateId, templateData);
 
             // Create message
             var message = new MimeMessage();
-            message.From.Add(new MailboxAddress(fromName, fromEmail));
+            message.From.Add(new MailboxAddress(_smtpOptions.FromName, _smtpOptions.FromEmail));
             message.To.Add(new MailboxAddress(recipientName ?? recipientEmail, recipientEmail));
             message.Subject = subject;
 
@@ -60,113 +61,94 @@ public sealed class SmtpEmailService : IEmailService
             using var client = new SmtpClient();
 
             // For development, accept any certificate
-            if (GetConfigValue("Smtp:IgnoreCertificateErrors", "false") == "true")
+            if (_smtpOptions.IgnoreCertificateErrors)
             {
                 client.ServerCertificateValidationCallback = (s, c, h, e) => true;
             }
 
-            await client.ConnectAsync(smtpHost, smtpPort, MailKit.Security.SecureSocketOptions.StartTlsWhenAvailable, cancellationToken);
+            await client.ConnectAsync(_smtpOptions.Host, _smtpOptions.Port, MailKit.Security.SecureSocketOptions.StartTlsWhenAvailable, cancellationToken);
 
-            if (!string.IsNullOrEmpty(smtpUser) && !string.IsNullOrEmpty(smtpPassword))
+            if (!string.IsNullOrEmpty(_smtpOptions.Username) && !string.IsNullOrEmpty(_smtpOptions.Password))
             {
-                await client.AuthenticateAsync(smtpUser, smtpPassword, cancellationToken);
+                await client.AuthenticateAsync(_smtpOptions.Username, _smtpOptions.Password, cancellationToken);
             }
 
             var messageId = await client.SendAsync(message, cancellationToken);
             await client.DisconnectAsync(true, cancellationToken);
 
             _logger.LogInformation(
-                "Email sent successfully to {RecipientEmail}, MessageId: {MessageId}",
-                recipientEmail, messageId);
+                "Email sent successfully to {RecipientEmail}, MessageId: {MessageId}, Template: {TemplateId}",
+                recipientEmail, messageId, templateId);
 
             return EmailSendResult.Succeeded(messageId);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to send email to {RecipientEmail}", recipientEmail);
+            _logger.LogError(ex, "Failed to send email to {RecipientEmail}, Template: {TemplateId}", 
+                recipientEmail, templateId);
             return EmailSendResult.Failed(ex.Message);
         }
     }
 
-    private string RenderTemplate(string templateId, object templateData)
+    private async Task<string> RenderTemplateAsync(string templateId, object templateData)
     {
-        // For now, use simple string replacement
-        // In production, use a proper templating engine like Razor, Scriban, or Handlebars
+        // Map template IDs to template names and convert to strongly-typed models
         return templateId switch
         {
-            "order-digital-delivery" => RenderDigitalDeliveryTemplate(templateData),
+            "order-digital-delivery" => await RenderDigitalDeliveryAsync(templateData),
             _ => throw new InvalidOperationException($"Unknown template: {templateId}")
         };
     }
 
-    private string RenderDigitalDeliveryTemplate(object data)
+    private async Task<string> RenderDigitalDeliveryAsync(object data)
     {
-        var templateData = data as dynamic ?? throw new ArgumentException("Invalid template data");
+        // Convert dynamic data to strongly-typed model
+        var dynamicData = data as dynamic ?? throw new ArgumentException("Invalid template data for digital delivery");
 
-        var itemsHtml = new StringBuilder();
-        foreach (var item in templateData.Items)
+        var model = new DigitalDeliveryEmailModel
         {
-            itemsHtml.AppendLine($@"
-                <tr>
-                    <td style='padding: 12px; border-bottom: 1px solid #eee;'>
-                        <strong>{item.Title}</strong><br/>
-                        <small style='color: #666;'>Expires: {item.ExpiresAt}</small>
-                    </td>
-                    <td style='padding: 12px; border-bottom: 1px solid #eee; text-align: right;'>
-                        <a href='{item.DownloadUrl}' 
-                           style='background-color: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block;'>
-                            Download
-                        </a>
-                    </td>
-                </tr>");
+            RecipientName = dynamicData.BuyerName ?? "Customer",
+            SupportEmail = _emailOptions.SupportEmail,
+            OrderId = dynamicData.OrderId ?? "N/A",
+            BuyerName = dynamicData.BuyerName ?? "Customer",
+            ExpirationHours = dynamicData.ExpirationHours ?? 48,
+            Items = ConvertToDeliveryItems(dynamicData.Items)
+        };
+
+        return await _templateRenderer.RenderAsync("DigitalDelivery", model);
+    }
+
+    private static List<DeliveryItem> ConvertToDeliveryItems(dynamic items)
+    {
+        var result = new List<DeliveryItem>();
+        
+        if (items == null) return result;
+
+        foreach (var item in items)
+        {
+            DateTime expiresAt = DateTime.UtcNow.AddDays(2);
+            
+            if (item.ExpiresAt != null)
+            {
+                if (item.ExpiresAt is DateTime dt)
+                {
+                    expiresAt = dt;
+                }
+                else if (item.ExpiresAt is string expiresStr && DateTime.TryParse(expiresStr, out var parsedDate))
+                {
+                    expiresAt = parsedDate;
+                }
+            }
+
+            result.Add(new DeliveryItem
+            {
+                Title = item.Title ?? "Untitled",
+                DownloadUrl = item.DownloadUrl ?? "#",
+                ExpiresAt = expiresAt
+            });
         }
 
-        return $@"
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset='utf-8'>
-    <meta name='viewport' content='width=device-width, initial-scale=1'>
-    <title>Your Purchase is Ready</title>
-</head>
-<body style='font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;'>
-    <div style='background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; border-radius: 8px 8px 0 0;'>
-        <h1 style='color: white; margin: 0;'>Your LeadSheet Purchase is Ready!</h1>
-    </div>
-    
-    <div style='background: #fff; padding: 30px; border: 1px solid #ddd; border-top: none; border-radius: 0 0 8px 8px;'>
-        <p>Hi {templateData.BuyerName},</p>
-        
-        <p>Thank you for your purchase! Your lead sheet(s) are ready to download.</p>
-        
-        <div style='background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;'>
-            <h3 style='margin-top: 0;'>Order #{templateData.OrderId}</h3>
-            <table style='width: 100%; border-collapse: collapse;'>
-                {itemsHtml}
-            </table>
-        </div>
-        
-        <div style='background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 8px; margin: 20px 0;'>
-            <strong>Important:</strong> Download links expire in {templateData.ExpirationHours} hours.
-            <br/>
-            These links are tied to your email address. Please do not share them.
-        </div>
-        
-        <p>If your links expire, you can request new ones from your order confirmation page.</p>
-        
-        <hr style='border: none; border-top: 1px solid #eee; margin: 30px 0;'/>
-        
-        <p style='color: #666; font-size: 14px;'>
-            Need help? Contact us at <a href='mailto:{templateData.SupportEmail}'>{templateData.SupportEmail}</a>
-        </p>
-        
-        <p style='color: #666; font-size: 14px;'>
-            Happy playing!<br/>
-            The LeadSheets Team
-        </p>
-    </div>
-</body>
-</html>";
+        return result;
     }
 
     private string StripHtml(string html)
@@ -177,20 +159,5 @@ public sealed class SmtpEmailService : IEmailService
             .Replace("&amp;", "&")
             .Replace("  ", " ")
             .Trim();
-    }
-
-    private string GetConfigValue(string key, string defaultValue)
-    {
-        var configValue = _configuration[key];
-        if (string.IsNullOrEmpty(configValue))
-            return defaultValue;
-
-        // Check if it's a key reference
-        if (configValue.All(char.IsUpper) || configValue.Contains('_'))
-        {
-            return _configuration[configValue] ?? defaultValue;
-        }
-
-        return configValue;
     }
 }

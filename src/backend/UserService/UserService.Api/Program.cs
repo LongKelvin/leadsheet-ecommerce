@@ -2,8 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 using OpenIddict.Validation.AspNetCore;
 
-using Shared.Infrastructure.Configurations;
-using Shared.Infrastructure.Extensions;
+using Serilog;
 
 using UserService.Api.Configs;
 using UserService.Api.Middleware;
@@ -20,29 +19,23 @@ using UserService.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Load .env file early to ensure configurations are available for service registration.
-//var rootPath = Directory.GetParent(Directory.GetCurrentDirectory())!.FullName;
-//var envPath = Path.Combine(rootPath, ".env");
-//Env.Load(envPath);
+// Configure Serilog
 
-EnvLoader.LoadEnvFromSolutionRoot();
+Log.Logger = new LoggerConfiguration()
+    .ReadFrom.Configuration(builder.Configuration)
+    .MinimumLevel.Override("Microsoft.Hosting.Lifetime", Serilog.Events.LogEventLevel.Information)
+    .Enrich.FromLogContext()
+    .CreateLogger();
 
-builder.Configuration.AddEnvironmentVariables();
+builder.Host.UseSerilog();
 
-// Manually bind the connection string to fail fast if it's missing.
-var connectionString = PostgresConnectionStringBuilder.BuildPostgresConnection(
-              Environment.GetEnvironmentVariable("POSTGRES_HOST") ?? "localhost",
-              Environment.GetEnvironmentVariable("POSTGRES_PORT")!,
-              Environment.GetEnvironmentVariable("USER_DB_NAME")!,
-              Environment.GetEnvironmentVariable("POSTGRES_USER")!,
-              Environment.GetEnvironmentVariable("POSTGRES_PASSWORD")!
-          );
-
-if (string.IsNullOrWhiteSpace(connectionString))
-{
-    throw new InvalidOperationException("DATABASE_CONNECTION_STRING is not set.");
-}
-builder.Configuration["ConnectionStrings:UserDbContext"] = connectionString;
+// MANDATORY: Single-source configuration order
+// Configuration providers are applied in order, with later sources overriding earlier ones
+builder.Configuration
+    .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
+    .AddUserSecrets<Program>(optional: builder.Environment.IsDevelopment())
+    .AddEnvironmentVariables();
 
 // ====================================================================================
 // SERVICE REGISTRATION (Dependency Injection)

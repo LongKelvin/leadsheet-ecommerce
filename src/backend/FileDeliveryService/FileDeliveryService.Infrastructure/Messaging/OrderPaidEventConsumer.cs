@@ -2,9 +2,11 @@ using System.Text;
 using System.Text.Json;
 using FileDeliveryService.Application.Handlers;
 using FileDeliveryService.Application.IntegrationEvents;
+using FileDeliveryService.Infrastructure.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 
@@ -24,11 +26,11 @@ public sealed class OrderPaidEventConsumer : BackgroundService
     public OrderPaidEventConsumer(
         IServiceProvider serviceProvider,
         ILogger<OrderPaidEventConsumer> logger,
-        RabbitMQOptions options)
+        IOptions<RabbitMQOptions> options)
     {
         _serviceProvider = serviceProvider;
         _logger = logger;
-        _options = options;
+        _options = options.Value;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

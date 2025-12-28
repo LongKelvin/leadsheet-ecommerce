@@ -2,7 +2,9 @@ using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using PaymentService.Application.Interfaces;
+using PaymentService.Infrastructure.Configuration;
 using PaymentService.Infrastructure.Data;
 using PaymentService.Infrastructure.Messaging.Publishers;
 using PaymentService.Infrastructure.Providers;
@@ -22,31 +24,62 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
+        // Configuration Options with fail-fast validation
+        services.AddConfigurationOptions(configuration);
+
         // Database
-        services.AddDatabase(configuration);
+        services.AddDatabase();
 
         // Repositories
         services.AddScoped<IPaymentRepository, PaymentRepository>();
 
         // Payment providers
-        services.AddPaymentProviders(configuration);
+        services.AddPaymentProviders();
 
         // Idempotency service with Redis
-        services.AddIdempotencyService(configuration);
+        services.AddIdempotencyService();
 
         // Messaging
-        services.AddMessaging(configuration);
+        services.AddMessaging();
 
         return services;
     }
 
-    private static void AddDatabase(this IServiceCollection services, IConfiguration configuration)
+    private static void AddConfigurationOptions(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = BuildConnectionString(configuration);
+        services.AddOptions<DatabaseOptions>()
+            .Bind(configuration.GetSection(DatabaseOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
-        services.AddDbContext<PaymentDbContext>(options =>
+        services.AddOptions<RabbitMQOptions>()
+            .Bind(configuration.GetSection(RabbitMQOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<StripeOptions>()
+            .Bind(configuration.GetSection(StripeOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<RedisOptions>()
+            .Bind(configuration.GetSection(RedisOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<AuthenticationOptions>()
+            .Bind(configuration.GetSection(AuthenticationOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+    }
+
+    private static void AddDatabase(this IServiceCollection services)
+    {
+        services.AddDbContext<PaymentDbContext>((sp, options) =>
         {
-            options.UseNpgsql(connectionString, npgsqlOptions =>
+            var dbOptions = sp.GetRequiredService<IOptions<DatabaseOptions>>().Value;
+
+            options.UseNpgsql(dbOptions.PaymentDbContext, npgsqlOptions =>
             {
                 npgsqlOptions.MigrationsAssembly(typeof(PaymentDbContext).Assembly.FullName);
                 npgsqlOptions.EnableRetryOnFailure(
@@ -65,7 +98,7 @@ public static class DependencyInjection
         });
     }
 
-    private static void AddPaymentProviders(this IServiceCollection services, IConfiguration configuration)
+    private static void AddPaymentProviders(this IServiceCollection services)
     {
         // Register Stripe provider
         services.AddSingleton<IPaymentProvider, StripePaymentProvider>();
@@ -77,7 +110,7 @@ public static class DependencyInjection
         services.AddSingleton<IPaymentProviderFactory, PaymentProviderFactory>();
     }
 
-    private static void AddMessaging(this IServiceCollection services, IConfiguration configuration)
+    private static void AddMessaging(this IServiceCollection services)
     {
         services.AddScoped<IDomainEventPublisher, DomainEventPublisher>();
 
@@ -85,15 +118,12 @@ public static class DependencyInjection
         {
             x.UsingRabbitMq((context, cfg) =>
             {
-                var host = configuration["RABBITMQ_HOST"] ?? "localhost";
-                var port = int.TryParse(configuration["RABBITMQ_PORT"], out var p) ? p : 5672;
-                var username = configuration["RABBITMQ_USER"] ?? "guest";
-                var password = configuration["RABBITMQ_PASS"] ?? "guest";
+                var options = context.GetRequiredService<IOptions<RabbitMQOptions>>().Value;
 
-                cfg.Host(host, (ushort)port, "/", h =>
+                cfg.Host(options.HostName, (ushort)options.Port, options.VirtualHost, h =>
                 {
-                    h.Username(username);
-                    h.Password(password);
+                    h.Username(options.UserName);
+                    h.Password(options.Password);
                 });
 
                 cfg.ConfigureEndpoints(context);
@@ -101,28 +131,25 @@ public static class DependencyInjection
         });
     }
 
-    private static void AddIdempotencyService(this IServiceCollection services, IConfiguration configuration)
+    private static void AddIdempotencyService(this IServiceCollection services)
     {
-        // Redis configuration for distributed caching
-        var redisConnection = configuration["REDIS_CONNECTION_STRING"] ?? "localhost:6379";
-
-        services.AddStackExchangeRedisCache(options =>
+        // Register Redis cache with service provider to resolve options
+        services.AddSingleton<Microsoft.Extensions.Caching.Distributed.IDistributedCache>(sp =>
         {
-            options.Configuration = redisConnection;
-            options.InstanceName = "PaymentService:";
+            var redisOptions = sp.GetRequiredService<IOptions<RedisOptions>>().Value;
+            var cacheOptions = new StackExchange.Redis.ConfigurationOptions();
+            
+            // Parse connection string
+            var connection = StackExchange.Redis.ConnectionMultiplexer.Connect(redisOptions.ConnectionString);
+            
+            return new Microsoft.Extensions.Caching.StackExchangeRedis.RedisCache(
+                Microsoft.Extensions.Options.Options.Create(new Microsoft.Extensions.Caching.StackExchangeRedis.RedisCacheOptions
+                {
+                    Configuration = redisOptions.ConnectionString,
+                    InstanceName = "PaymentService:"
+                }));
         });
 
         services.AddScoped<IIdempotencyService, RedisIdempotencyService>();
-    }
-
-    private static string BuildConnectionString(IConfiguration configuration)
-    {
-        var host = configuration["POSTGRES_HOST"] ?? "localhost";
-        var port = configuration["POSTGRES_PORT"] ?? "5432";
-        var database = configuration["PAYMENT_DB_NAME"] ?? "leadsheet_payments";
-        var username = configuration["POSTGRES_USER"] ?? "postgres";
-        var password = configuration["POSTGRES_PASSWORD"] ?? "admin@123";
-
-        return $"Host={host};Port={port};Database={database};Username={username};Password={password};";
     }
 }

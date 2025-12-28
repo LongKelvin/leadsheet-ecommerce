@@ -1,7 +1,5 @@
 using MediatR;
 
-using Shared.Infrastructure.Configurations;
-
 using SheetImageProcessingService.Application;
 using SheetImageProcessingService.Application.Features.ProcessSheetImage;
 using SheetImageProcessingService.Infrastructure;
@@ -21,10 +19,10 @@ public static class DebugModeProcessor
     public static async Task<int> ProcessPdfAsync(string inputPdfPath, string outputFolder, string? watermarkText = null)
     {
         Console.ForegroundColor = ConsoleColor.Cyan;
-        Console.WriteLine("╔══════════════════════════════════════════════════════════════╗");
-        Console.WriteLine("║  SheetImageProcessingService - Debug Mode                    ║");
-        Console.WriteLine("║  Using Production Architecture: Host → Application → Infra   ║");
-        Console.WriteLine("╚══════════════════════════════════════════════════════════════╝");
+        Console.WriteLine("+=================================================================+");
+        Console.WriteLine("|  SheetImageProcessingService - Debug Mode                      |");
+        Console.WriteLine("|  Using Production Architecture: Host -> Application -> Infra   |");
+        Console.WriteLine("+=================================================================+");
         Console.ResetColor();
         Console.WriteLine();
 
@@ -53,7 +51,7 @@ public static class DebugModeProcessor
             await File.WriteAllBytesAsync(mainPdfPath, pdfBytes);
 
             Console.ForegroundColor = ConsoleColor.Green;
-            Console.WriteLine($"✓ PDF uploaded: {mainPdfKey} ({pdfBytes.Length:N0} bytes)");
+            Console.WriteLine($"[OK] PDF uploaded: {mainPdfKey} ({pdfBytes.Length:N0} bytes)");
             Console.ResetColor();
             Console.WriteLine();
 
@@ -66,8 +64,13 @@ public static class DebugModeProcessor
                 builder.SetMinimumLevel(LogLevel.Information);
             });
 
-            EnvLoader.LoadEnvFromSolutionRoot();
-            var configuration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
+            // Build configuration with user secrets for local development
+            var configuration = new ConfigurationBuilder()
+                .AddJsonFile("appsettings.json", optional: true)
+                .AddJsonFile("appsettings.Development.json", optional: true)
+                .AddUserSecrets<Program>(optional: true)
+                .AddEnvironmentVariables()
+                .Build();
 
             services.AddApplication();
             services.AddInfrastructureForDebug(configuration, outputFolder, watermarkText);
@@ -98,9 +101,9 @@ public static class DebugModeProcessor
 
             Console.WriteLine();
             Console.ForegroundColor = ConsoleColor.Cyan;
-            Console.WriteLine("╔══════════════════════════════════════════════════════════════╗");
-            Console.WriteLine("║  Processing Complete!                                        ║");
-            Console.WriteLine("╚══════════════════════════════════════════════════════════════╝");
+            Console.WriteLine("+=================================================================+");
+            Console.WriteLine("|  Processing Complete!                                          |");
+            Console.WriteLine("+=================================================================+");
             Console.ResetColor();
             Console.WriteLine();
             Console.WriteLine($"Thumbnail: {result.ThumbnailKey}");

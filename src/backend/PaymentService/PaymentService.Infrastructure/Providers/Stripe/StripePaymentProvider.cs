@@ -1,7 +1,8 @@
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using PaymentService.Application.Interfaces;
 using PaymentService.Domain.Enums;
+using PaymentService.Infrastructure.Configuration;
 using Stripe;
 
 namespace PaymentService.Infrastructure.Providers.Stripe;
@@ -20,23 +21,21 @@ public sealed class StripePaymentProvider : IPaymentProvider
     public PaymentProvider ProviderType => PaymentProvider.Stripe;
 
     public StripePaymentProvider(
-        IConfiguration configuration,
+        IOptions<StripeOptions> options,
         ILogger<StripePaymentProvider> logger)
     {
         _logger = logger;
+        var stripeOptions = options.Value;
 
         // Set Stripe API key from configuration
-        var apiKey = configuration["STRIPE_SECRET_KEY"] 
-                     ?? throw new InvalidOperationException("Stripe API key not configured.");
-
-        StripeConfiguration.ApiKey = apiKey;
+        StripeConfiguration.ApiKey = stripeOptions.SecretKey;
 
         // Initialize Stripe services
         _paymentIntentService = new PaymentIntentService();
         _refundService = new RefundService();
 
         // Get webhook secret for signature verification (optional)
-        _webhookSecret = configuration["STRIPE_WEBHOOK_SECRET"] ?? string.Empty;
+        _webhookSecret = stripeOptions.WebhookSecret;
         
         if (string.IsNullOrEmpty(_webhookSecret))
         {

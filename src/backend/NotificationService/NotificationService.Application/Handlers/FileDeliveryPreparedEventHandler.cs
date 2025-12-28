@@ -4,7 +4,6 @@ using NotificationService.Application.Services;
 using NotificationService.Domain.Entities;
 using NotificationService.Domain.Enums;
 using NotificationService.Domain.Repositories;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace NotificationService.Application.Handlers;
@@ -17,18 +16,18 @@ public sealed class FileDeliveryPreparedEventHandler
 {
     private readonly IEmailNotificationRepository _notificationRepository;
     private readonly IEmailService _emailService;
-    private readonly IConfiguration _configuration;
+    private readonly IEmailDeliverySettings _emailSettings;
     private readonly ILogger<FileDeliveryPreparedEventHandler> _logger;
 
     public FileDeliveryPreparedEventHandler(
         IEmailNotificationRepository notificationRepository,
         IEmailService emailService,
-        IConfiguration configuration,
+        IEmailDeliverySettings emailSettings,
         ILogger<FileDeliveryPreparedEventHandler> logger)
     {
         _notificationRepository = notificationRepository;
         _emailService = emailService;
-        _configuration = configuration;
+        _emailSettings = emailSettings;
         _logger = logger;
     }
 
@@ -47,8 +46,14 @@ public sealed class FileDeliveryPreparedEventHandler
             return;
         }
 
-        // Build download links with base URL
-        var baseDownloadUrl = GetBaseDownloadUrl();
+        // Build download links with base URL from settings (no double-indirection)
+        var baseDownloadUrl = _emailSettings.BaseDownloadUrl.TrimEnd('/');
+        if (string.IsNullOrEmpty(baseDownloadUrl))
+        {
+            baseDownloadUrl = "http://localhost:5041"; // Default to ApiGateway
+            _logger.LogWarning("Email:BaseDownloadUrl not configured, using default: {Url}", baseDownloadUrl);
+        }
+
         var downloadItems = @event.DeliveryItems.Select(item => new DownloadEmailItem
         {
             Title = item.Title,
@@ -67,7 +72,7 @@ public sealed class FileDeliveryPreparedEventHandler
             OrderId = @event.OrderId.ToString(),
             Items = downloadItems,
             ExpirationHours = hoursUntilExpiry,
-            SupportEmail = GetSupportEmail()
+            SupportEmail = _emailSettings.SupportEmail
         };
 
         var subject = "Your LeadSheet purchase is ready - Download now";
@@ -121,28 +126,6 @@ public sealed class FileDeliveryPreparedEventHandler
 
         // No need to call UpdateAsync - entity is already tracked by EF after AddAsync
         await _notificationRepository.SaveChangesAsync(cancellationToken);
-    }
-
-    private string GetBaseDownloadUrl()
-    {
-        var urlKey = _configuration["Email:BaseDownloadUrl"];
-        if (!string.IsNullOrEmpty(urlKey))
-        {
-            var url = _configuration[urlKey] ?? urlKey;
-            if (!string.IsNullOrEmpty(url))
-                return url.TrimEnd('/');
-        }
-        return "http://localhost:5142"; // Default to FileDeliveryService port
-    }
-
-    private string GetSupportEmail()
-    {
-        var emailKey = _configuration["Email:SupportEmail"];
-        if (!string.IsNullOrEmpty(emailKey))
-        {
-            return _configuration[emailKey] ?? emailKey;
-        }
-        return "support@leadsheets.com";
     }
 }
 

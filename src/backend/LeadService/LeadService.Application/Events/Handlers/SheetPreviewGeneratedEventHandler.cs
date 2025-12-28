@@ -1,6 +1,7 @@
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
+using LeadService.Application.Common;
 using LeadService.Application.Events;
 using LeadService.Domain.Interfaces;
 
@@ -14,16 +15,16 @@ namespace LeadService.Application.Events.Handlers;
 public class SheetPreviewGeneratedEventHandler
 {
     private readonly ILeadSheetRepository _leadSheetRepository;
-    private readonly IConfiguration _configuration;
+    private readonly StorageOptions _storageOptions;
     private readonly ILogger<SheetPreviewGeneratedEventHandler> _logger;
 
     public SheetPreviewGeneratedEventHandler(
         ILeadSheetRepository leadSheetRepository,
-        IConfiguration configuration,
+        IOptions<StorageOptions> storageOptions,
         ILogger<SheetPreviewGeneratedEventHandler> logger)
     {
         _leadSheetRepository = leadSheetRepository;
-        _configuration = configuration;
+        _storageOptions = storageOptions.Value;
         _logger = logger;
     }
 
@@ -45,9 +46,9 @@ public class SheetPreviewGeneratedEventHandler
                 return;
             }
 
-            // Get MinIO configuration for URL construction
-            var publicEndpoint = _configuration["Storage:PublicEndpoint"] ?? "http://localhost:9000";
-            var bucketName = _configuration["Storage:BucketName"] ?? "leadsheet-files-prod";
+            // Get MinIO configuration from Options
+            var publicEndpoint = _storageOptions.PublicEndpoint;
+            var bucketName = _storageOptions.BucketName;
 
             _logger.LogDebug("MinIO Configuration: Endpoint={Endpoint}, Bucket={Bucket}",
                 publicEndpoint, bucketName);

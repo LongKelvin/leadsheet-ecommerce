@@ -174,8 +174,8 @@ services:
       RabbitMQ__Username: ${RABBITMQ_USER:-guest}
       RabbitMQ__Password: ${RABBITMQ_PASSWORD}
       Storage__Endpoint: ${MINIO_ENDPOINT:-minio:9000}
-      Storage__AccessKey: ${MINIO_ACCESS_KEY:-minioadmin}
-      Storage__SecretKey: ${MINIO_SECRET_KEY:-minioadmin}
+      Storage__AccessKey: ${MINIO_ROOT_USER:-leadsheet_minio}
+      Storage__SecretKey: ${MINIO_ROOT_PASSWORD:-admin@123}
       Storage__Bucket: ${MINIO_BUCKET_NAME:-leadsheet-files-dev}
       Storage__UseSSL: "false"
       Services__LeadService__BaseUrl: http://lead-service:80

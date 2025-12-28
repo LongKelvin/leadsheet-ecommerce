@@ -1,7 +1,9 @@
-﻿using LeadService.Application.Events.Handlers;
+﻿using LeadService.Application.Common;
+using LeadService.Application.Events.Handlers;
 using LeadService.Application.Interfaces;
 using LeadService.Domain.Interfaces;
 using LeadService.Domain.Repositories;
+using LeadService.Infrastructure.Configuration;
 using LeadService.Infrastructure.Messaging;
 using LeadService.Infrastructure.Persistence;
 using LeadService.Infrastructure.Persistence.Repositories;
@@ -11,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using Polly;
 using Polly.Extensions.Http;
@@ -24,8 +27,11 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
+        // Register configuration options with validation
+        services.AddConfigurationOptions(configuration);
+        
         // Core Infrastructure
-        services.AddDatabase(configuration);
+        services.AddDatabase();
         services.AddRepositories();
         
         // Service Communication
@@ -33,7 +39,7 @@ public static class DependencyInjection
         services.AddFileStorageClient();
         
         // Messaging (Event-driven integration)
-        services.AddMessagingServices(configuration);
+        services.AddMessagingServices();
         
         // Data seeding
         services.AddDataSeeding();
@@ -44,17 +50,56 @@ public static class DependencyInjection
         return services;
     }
 
-    private static IServiceCollection AddDatabase(this IServiceCollection services, IConfiguration configuration)
+    /// <summary>
+    /// Registers all configuration Options with fail-fast validation
+    /// </summary>
+    private static IServiceCollection AddConfigurationOptions(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = BuildPostgresConnectionString();
-        
-        // Configure NpgsqlDataSourceBuilder for optimal performance
-        var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
-        dataSourceBuilder.EnableDynamicJson();
-        var dataSource = dataSourceBuilder.Build();
+        services.AddOptions<DatabaseOptions>()
+            .Bind(configuration.GetSection(DatabaseOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
-        services.AddDbContext<LeadServiceDbContext>(options =>
+        services.AddOptions<RabbitMQOptions>()
+            .Bind(configuration.GetSection(RabbitMQOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<SheetProcessingRabbitMQOptions>()
+            .Bind(configuration.GetSection(SheetProcessingRabbitMQOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<RedisOptions>()
+            .Bind(configuration.GetSection(RedisOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<FileStorageServiceOptions>()
+            .Bind(configuration.GetSection(FileStorageServiceOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<StorageOptions>()
+            .Bind(configuration.GetSection(StorageOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        return services;
+    }
+
+    private static IServiceCollection AddDatabase(this IServiceCollection services)
+    {
+        // Use Options pattern for database configuration
+        services.AddDbContext<LeadServiceDbContext>((serviceProvider, options) =>
         {
+            var dbOptions = serviceProvider.GetRequiredService<IOptions<DatabaseOptions>>().Value;
+            
+            // Configure NpgsqlDataSourceBuilder for optimal performance
+            var dataSourceBuilder = new NpgsqlDataSourceBuilder(dbOptions.UserDbContext);
+            dataSourceBuilder.EnableDynamicJson();
+            var dataSource = dataSourceBuilder.Build();
+
             options.UseNpgsql(dataSource, npgsqlOptions =>
             {
                 npgsqlOptions.EnableRetryOnFailure(
@@ -89,16 +134,6 @@ public static class DependencyInjection
         services.AddScoped<IBulkPricingTierRepository, BulkPricingTierRepository>();
         
         return services;
-    }
-
-    private static string BuildPostgresConnectionString()
-    {
-        return PostgresConnectionStringBuilder.BuildPostgresConnection(
-            Environment.GetEnvironmentVariable("POSTGRES_HOST") ?? "localhost",
-            Environment.GetEnvironmentVariable("POSTGRES_PORT")!,
-            Environment.GetEnvironmentVariable("LEAD_DB_NAME")!,
-            Environment.GetEnvironmentVariable("POSTGRES_USER")!,
-            Environment.GetEnvironmentVariable("POSTGRES_PASSWORD")!);
     }
 
     /// <summary>
@@ -162,31 +197,10 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Configures messaging services for event-driven integration following UserService pattern.
+    /// Configures messaging services for event-driven integration using Options pattern.
     /// </summary>
-    private static IServiceCollection AddMessagingServices(this IServiceCollection services, IConfiguration configuration)
+    private static IServiceCollection AddMessagingServices(this IServiceCollection services)
     {
-        // Configure RabbitMQ options using double-indirection pattern
-        services.Configure<RabbitMQOptions>(options =>
-        {
-            var rabbitMqOptions = CreateRabbitMqOptions(configuration);
-            options.HostName = rabbitMqOptions.HostName;
-            options.Port = rabbitMqOptions.Port;
-            options.UserName = rabbitMqOptions.UserName;
-            options.Password = rabbitMqOptions.Password;
-            options.ExchangeName = rabbitMqOptions.ExchangeName;
-            options.VirtualHost = rabbitMqOptions.VirtualHost;
-            options.QueueName = rabbitMqOptions.QueueName;
-        });
-        
-        // Register as singleton for direct injection (backwards compatibility)
-        var rabbitMqOptions = CreateRabbitMqOptions(configuration);
-        services.AddSingleton(rabbitMqOptions);
-        
-        // Configure SheetProcessing RabbitMQ options for Python SheetImageService integration
-        var sheetProcessingOptions = CreateSheetProcessingRabbitMqOptions(configuration);
-        services.AddSingleton(sheetProcessingOptions);
-
         // Register event handlers
         services.AddScoped<FileUploadedIntegrationEventHandler>();
         services.AddScoped<FileReplacedIntegrationEventHandler>();
@@ -198,93 +212,6 @@ public static class DependencyInjection
         services.AddHostedService<SheetPreviewGeneratedEventConsumer>();
 
         return services;
-    }
-
-    /// <summary>
-    /// Creates SheetProcessing RabbitMQ options using double-indirection configuration pattern.
-    /// Used for consuming sheet preview generation events from Python SheetImageService.
-    /// </summary>
-    private static SheetProcessingRabbitMQOptions CreateSheetProcessingRabbitMqOptions(IConfiguration config)
-    {
-        var sheetProcessingSection = config.GetSection("SheetProcessing");
-
-        // For Development, use direct values. For Production, use double-indirection
-        var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
-        
-        if (environment == "Development")
-        {
-            return new SheetProcessingRabbitMQOptions
-            {
-                HostName = sheetProcessingSection["Host"] ?? "localhost",
-                Port = int.TryParse(sheetProcessingSection["Port"], out var port) ? port : 5672,
-                UserName = sheetProcessingSection["User"] ?? "guest",
-                Password = sheetProcessingSection["Pass"] ?? "guest",
-                ExchangeName = sheetProcessingSection["Exchange"] ?? "sheetprocessing.events",
-                QueueName = "leadservice.sheet.preview.generated" // LeadService specific queue for sheet processing
-            };
-        }
-        else
-        {
-            // Production: Follow double-indirection pattern from coding instructions
-            var envHostKey = sheetProcessingSection["Host"];
-            var envPortKey = sheetProcessingSection["Port"];
-            var envUserKey = sheetProcessingSection["User"];
-            var envPassKey = sheetProcessingSection["Pass"];
-            var exchangeName = sheetProcessingSection["Exchange"];
-
-            return new SheetProcessingRabbitMQOptions
-            {
-                HostName = config[envHostKey!] ?? "localhost",
-                Port = int.TryParse(config[envPortKey!], out var port) ? port : 5672,
-                UserName = config[envUserKey!] ?? "guest",
-                Password = config[envPassKey!] ?? "guest",
-                ExchangeName = exchangeName ?? "sheetprocessing.events",
-                QueueName = "leadservice.sheet.preview.generated" // LeadService specific queue for sheet processing
-            };
-        }
-    }
-
-    /// <summary>
-    /// Creates RabbitMQ options using double-indirection configuration pattern.
-    /// </summary>
-    private static RabbitMQOptions CreateRabbitMqOptions(IConfiguration config)
-    {
-        var rabbitSection = config.GetSection("RabbitMq");
-
-        // For Development, use direct values. For Production, use double-indirection
-        var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
-        
-        if (environment == "Development")
-        {
-            return new RabbitMQOptions
-            {
-                HostName = rabbitSection["Host"] ?? "localhost",
-                Port = int.TryParse(rabbitSection["Port"], out var port) ? port : 5672,
-                UserName = rabbitSection["User"] ?? "guest",
-                Password = rabbitSection["Pass"] ?? "guest",
-                ExchangeName = rabbitSection["Exchange"] ?? "filestorage.events",
-                QueueName = "leadservice.file.uploaded" // LeadService specific queue
-            };
-        }
-        else
-        {
-            // Production: Follow double-indirection pattern from coding instructions
-            var envHostKey = rabbitSection["Host"];
-            var envPortKey = rabbitSection["Port"];
-            var envUserKey = rabbitSection["User"];
-            var envPassKey = rabbitSection["Pass"];
-            var exchangeName = rabbitSection["Exchange"];
-
-            return new RabbitMQOptions
-            {
-                HostName = config[envHostKey!] ?? "localhost",
-                Port = int.TryParse(config[envPortKey!], out var port) ? port : 5672,
-                UserName = config[envUserKey!] ?? "guest",
-                Password = config[envPassKey!] ?? "guest",
-                ExchangeName = exchangeName ?? "filestorage.events",
-                QueueName = "leadservice.file.uploaded" // LeadService specific queue
-            };
-        }
     }
 
     /// <summary>

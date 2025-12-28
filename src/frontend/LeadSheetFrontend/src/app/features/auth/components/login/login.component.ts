@@ -73,7 +73,20 @@ export class LoginComponent implements OnInit {
           next: (result) => {
             // Use AuthFlowService to handle post-login flow
             const navigateToUrl = this.authFlowService.handlePostLogin();
-            this.router.navigateByUrl(navigateToUrl);
+            
+            // Navigate to the target URL
+            this.router.navigateByUrl(navigateToUrl).then(
+              (success) => {
+                if (!success) {
+                  console.warn('Navigation to', navigateToUrl, 'failed, falling back to /home');
+                  this.router.navigate(['/home']);
+                }
+              },
+              (error) => {
+                console.error('Navigation error:', error);
+                this.router.navigate(['/home']);
+              }
+            );
           },
           error: (error) => {
             this.errorMessage = error.message || 'Login failed. Please check your credentials and try again.';

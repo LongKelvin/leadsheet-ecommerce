@@ -2,11 +2,11 @@
   "profiles": {
     "FileDeliveryService.Api": {
       "commandName": "Project",
-      "launchBrowser": true,
+      "launchBrowser": false,
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       },
-      "applicationUrl": "https://localhost:49818;http://localhost:49819"
+      "applicationUrl": "http://localhost:5142"
     }
   }
 }

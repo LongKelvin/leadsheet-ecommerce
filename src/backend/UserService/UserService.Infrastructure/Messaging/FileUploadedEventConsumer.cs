@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
@@ -27,11 +28,11 @@ public class FileUploadedEventConsumer : BackgroundService
     public FileUploadedEventConsumer(
         IServiceProvider serviceProvider,
         ILogger<FileUploadedEventConsumer> logger,
-        RabbitMQOptions options)
+        IOptions<RabbitMQOptions> options)
     {
         _serviceProvider = serviceProvider;
         _logger = logger;
-        _options = options;
+        _options = options.Value;
         _connection = null!;
         _channel = null!;
     }

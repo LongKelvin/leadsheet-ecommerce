@@ -1,33 +1,49 @@
-using FileStorageService.Api.Configs;
 using FileStorageService.Api.Authentication;
+using FileStorageService.Api.Configs;
 using FileStorageService.Api.Services;
 using FileStorageService.Application;
 using FileStorageService.Infrastructure.Configuration;
 
 using FluentValidation;
+
+using Microsoft.Extensions.Options;
+
 using Serilog;
 
-using Shared.Infrastructure.Configurations;
 using Shared.Infrastructure.Extensions;
-using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Load environment variables from the solution root directory
-EnvLoader.LoadEnvFromSolutionRoot();
-builder.Configuration.AddEnvironmentVariables();
+// Configure Serilog FIRST
+//builder.Host.UseSerilog((context, services, configuration) => configuration
+//    .ReadFrom.Configuration(context.Configuration)
+//    .ReadFrom.Services(services)
+//    .Enrich.FromLogContext());
 
-// Configure URLs based on environment variables
-var fileStoragePort = Environment.GetEnvironmentVariable("FILE_STORAGE_PORT") ?? "5240";
-builder.WebHost.UseUrls($"http://localhost:{fileStoragePort}");
 
-// Logging - Configure Serilog early
 Log.Logger = new LoggerConfiguration()
     .ReadFrom.Configuration(builder.Configuration)
+    .MinimumLevel.Override("Microsoft.Hosting.Lifetime", Serilog.Events.LogEventLevel.Information)
     .Enrich.FromLogContext()
     .CreateLogger();
 
 builder.Host.UseSerilog();
+
+// MANDATORY: Single-source configuration order
+// Configuration providers are applied in order, with later sources overriding earlier ones
+builder.Configuration
+    .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
+    .AddUserSecrets<Program>(optional: builder.Environment.IsDevelopment())
+    .AddEnvironmentVariables();
+
+// Bind ServiceUrlsOptions early for port configuration
+var serviceUrlsOptions = builder.Configuration
+    .GetSection(ServiceUrlsOptions.SectionName)
+    .Get<ServiceUrlsOptions>() ?? new ServiceUrlsOptions();
+
+// Configure URLs based on configuration
+builder.WebHost.UseUrls($"http://localhost:{serviceUrlsOptions.FileStoragePort}");
 
 Log.Information("Starting FileStorageService API");
 
@@ -52,13 +68,13 @@ builder.Services.AddAuthentication("Gateway")
         "Gateway", options => { })
     .AddJwtBearer("JWT", options =>
     {
-        options.Authority = Environment.GetEnvironmentVariable("OIDC_AUTHORITY") ?? "http://localhost:5134";
+        options.Authority = serviceUrlsOptions.OidcAuthority;
         options.RequireHttpsMetadata = false; // Only for development
         options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
         {
             ValidateAudience = false,
             ValidateIssuer = true,
-            ValidIssuer = Environment.GetEnvironmentVariable("OIDC_AUTHORITY") ?? "http://localhost:5134",
+            ValidIssuer = serviceUrlsOptions.OidcAuthority,
             ValidateLifetime = true,
             ClockSkew = TimeSpan.Zero
         };
