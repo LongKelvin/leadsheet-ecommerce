@@ -43,6 +43,14 @@ public static class ServiceCollectionExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddOptions<ServiceUrlsOptions>()
+            .Bind(config.GetSection(ServiceUrlsOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<RedisOptions>()
+            .Bind(config.GetSection(RedisOptions.SectionName));
+
         return services;
     }
 }

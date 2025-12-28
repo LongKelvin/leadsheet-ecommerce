@@ -6,6 +6,8 @@ using FileStorageService.Infrastructure.Configuration;
 
 using FluentValidation;
 
+using Microsoft.Extensions.Options;
+
 using Serilog;
 
 using Shared.Infrastructure.Extensions;
@@ -27,15 +29,21 @@ Log.Logger = new LoggerConfiguration()
 
 builder.Host.UseSerilog();
 
-// Configuration is automatically loaded in this order:
-// 1. appsettings.json
-// 2. appsettings.{Environment}.json
-// 3. User Secrets (Development only)
-// 4. Environment Variables
+// MANDATORY: Single-source configuration order
+// Configuration providers are applied in order, with later sources overriding earlier ones
+builder.Configuration
+    .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
+    .AddUserSecrets<Program>(optional: builder.Environment.IsDevelopment())
+    .AddEnvironmentVariables();
 
-// Configure URLs based on environment variables
-var fileStoragePort = Environment.GetEnvironmentVariable("FILE_STORAGE_PORT") ?? "5240";
-builder.WebHost.UseUrls($"http://localhost:{fileStoragePort}");
+// Bind ServiceUrlsOptions early for port configuration
+var serviceUrlsOptions = builder.Configuration
+    .GetSection(ServiceUrlsOptions.SectionName)
+    .Get<ServiceUrlsOptions>() ?? new ServiceUrlsOptions();
+
+// Configure URLs based on configuration
+builder.WebHost.UseUrls($"http://localhost:{serviceUrlsOptions.FileStoragePort}");
 
 Log.Information("Starting FileStorageService API");
 
@@ -60,13 +68,13 @@ builder.Services.AddAuthentication("Gateway")
         "Gateway", options => { })
     .AddJwtBearer("JWT", options =>
     {
-        options.Authority = Environment.GetEnvironmentVariable("OIDC_AUTHORITY") ?? "http://localhost:5134";
+        options.Authority = serviceUrlsOptions.OidcAuthority;
         options.RequireHttpsMetadata = false; // Only for development
         options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
         {
             ValidateAudience = false,
             ValidateIssuer = true,
-            ValidIssuer = Environment.GetEnvironmentVariable("OIDC_AUTHORITY") ?? "http://localhost:5134",
+            ValidIssuer = serviceUrlsOptions.OidcAuthority,
             ValidateLifetime = true,
             ClockSkew = TimeSpan.Zero
         };
