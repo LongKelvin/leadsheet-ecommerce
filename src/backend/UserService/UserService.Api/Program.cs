@@ -105,9 +105,31 @@ builder.Services.Configure<CookiePolicyOptions>(options =>
 // MANDATORY: ForwardedHeaders for Azure Container Apps (TLS Termination at Edge)
 // OpenIddict requires HTTPS, but internal communication is HTTP.
 // X-Forwarded-Proto allows ASP.NET Core to reconstruct HTTPS context.
+// X-Forwarded-Host is required for Google OAuth redirect URI generation through APIM.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
-    options.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+    // Read from configuration (can be overridden by environment variables)
+    var forwardedHeadersConfig = builder.Configuration.GetValue<string>("ForwardedHeaders__ForwardedHeaders");
+    
+    if (!string.IsNullOrEmpty(forwardedHeadersConfig))
+    {
+        var headers = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.None;
+        foreach (var header in forwardedHeadersConfig.Split(','))
+        {
+            if (Enum.TryParse<Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders>(header.Trim(), out var parsedHeader))
+            {
+                headers |= parsedHeader;
+            }
+        }
+        options.ForwardedHeaders = headers;
+    }
+    else
+    {
+        // Default for Azure Container Apps
+        options.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto | 
+                                   Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedHost;
+    }
+    
     options.KnownNetworks.Clear();
     options.KnownProxies.Clear();
 });

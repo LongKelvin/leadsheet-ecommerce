@@ -1,12 +1,16 @@
 ﻿// Ignore Spelling: Auth
 
 using System.Security.Claims;
+using System.Text.Json;
 
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OAuth;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace UserService.Infrastructure.ExternalAuth
 {
@@ -44,6 +48,9 @@ namespace UserService.Infrastructure.ExternalAuth
             var clientId = googleSection["ClientId"];
             var clientSecret = googleSection["ClientSecret"];
             var userInformationEndpoint = googleSection["UserInformationEndpoint"] ?? "https://www.googleapis.com/oauth2/v3/userinfo";
+            
+            // Explicit redirect URI for APIM gateway (bypasses ForwardedHeaders issues)
+            var explicitRedirectUri = googleSection["RedirectUri"];
 
             if (string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret))
             {
@@ -53,14 +60,11 @@ namespace UserService.Infrastructure.ExternalAuth
 
             builder.AddGoogle(options =>
             {
-                //options.SignInScheme = ExternalCookieScheme;
                 options.SignInScheme = IdentityConstants.ExternalScheme;
 
                 options.ClientId = clientId;
                 options.ClientSecret = clientSecret;
-
-                // Use default Google authorization endpoint
-                // options.CallbackPath = "/signin-google";
+                options.CallbackPath = "/signin-google";
 
                 options.UserInformationEndpoint = userInformationEndpoint;
                 options.SaveTokens = true;
@@ -76,8 +80,86 @@ namespace UserService.Infrastructure.ExternalAuth
                 options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.Always;
                 options.CorrelationCookie.HttpOnly = true;
 
-                //options.SignInScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+                // CRITICAL: Explicitly override redirect_uri for APIM gateway
+                // This bypasses unreliable ForwardedHeaders for OAuth flows
+                if (!string.IsNullOrWhiteSpace(explicitRedirectUri))
+                {
+                    // Use a custom backchannel handler to intercept and modify token requests
+                    options.BackchannelHttpHandler = new RedirectUriFixingHandler(explicitRedirectUri);
+                    
+                    options.Events = new OAuthEvents
+                    {
+                        OnRedirectToAuthorizationEndpoint = context =>
+                        {
+                            // Replace the auto-generated redirect_uri with our explicit one
+                            var uri = new Uri(context.RedirectUri);
+                            var query = QueryHelpers.ParseQuery(uri.Query);
+                            
+                            // Update the redirect_uri parameter
+                            query["redirect_uri"] = explicitRedirectUri;
+                            
+                            var newQuery = QueryString.Create(query);
+                            var newUri = $"{uri.GetLeftPart(UriPartial.Path)}{newQuery}";
+                            
+                            context.Response.Redirect(newUri);
+                            return Task.CompletedTask;
+                        },
+                        OnRemoteFailure = context =>
+                        {
+                            var logger = context.HttpContext.RequestServices
+                                .GetService<ILoggerFactory>()
+                                ?.CreateLogger("GoogleOAuth");
+                            logger?.LogError(context.Failure, "Google OAuth remote failure");
+                            
+                            return Task.CompletedTask;
+                        }
+                    };
+                }
             });
+        }
+    }
+    
+    /// <summary>
+    /// Custom HTTP handler that intercepts OAuth token requests and fixes the redirect_uri parameter.
+    /// This is necessary when running behind a reverse proxy (APIM) that doesn't properly forward headers.
+    /// </summary>
+    internal class RedirectUriFixingHandler : DelegatingHandler
+    {
+        private readonly string _explicitRedirectUri;
+        
+        public RedirectUriFixingHandler(string explicitRedirectUri)
+        {
+            _explicitRedirectUri = explicitRedirectUri;
+            InnerHandler = new HttpClientHandler();
+        }
+        
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            // Only modify POST requests to the token endpoint
+            if (request.Method == HttpMethod.Post && request.Content != null)
+            {
+                var content = await request.Content.ReadAsStringAsync(cancellationToken);
+                
+                // Parse the form data and replace redirect_uri if present
+                if (content.Contains("redirect_uri="))
+                {
+                    var formData = QueryHelpers.ParseQuery(content);
+                    
+                    if (formData.ContainsKey("redirect_uri"))
+                    {
+                        formData["redirect_uri"] = _explicitRedirectUri;
+                        
+                        // Rebuild the form content
+                        var newContent = new FormUrlEncodedContent(
+                            formData.SelectMany(kvp => kvp.Value.Select(v => new KeyValuePair<string, string>(kvp.Key, v ?? string.Empty)))
+                        );
+                        
+                        request.Content = newContent;
+                    }
+                }
+            }
+            
+            return await base.SendAsync(request, cancellationToken);
         }
     }
 }
