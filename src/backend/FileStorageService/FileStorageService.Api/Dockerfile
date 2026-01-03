@@ -30,6 +30,8 @@ FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final
 
 WORKDIR /app
 COPY --from=publish /app/publish .
+# Create empty secrets.json to satisfy configuration loading requirement
+RUN echo '{}' > secrets.json
 
 EXPOSE 80
 

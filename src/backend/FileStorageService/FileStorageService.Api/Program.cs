@@ -42,8 +42,12 @@ var serviceUrlsOptions = builder.Configuration
     .GetSection(ServiceUrlsOptions.SectionName)
     .Get<ServiceUrlsOptions>() ?? new ServiceUrlsOptions();
 
-// Configure URLs based on configuration
-builder.WebHost.UseUrls($"http://localhost:{serviceUrlsOptions.FileStoragePort}");
+// Configure URLs based on configuration - skip in container environment (let ASPNETCORE_URLS or default port 80/8080 be used)
+var isRunningInContainer = Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true";
+if (!isRunningInContainer)
+{
+    builder.WebHost.UseUrls($"http://localhost:{serviceUrlsOptions.FileStoragePort}");
+}
 
 Log.Information("Starting FileStorageService API");
 
