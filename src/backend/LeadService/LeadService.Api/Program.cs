@@ -99,14 +99,15 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
 
-// Database migration on startup (development only)
-if (app.Environment.IsDevelopment())
+// Database migration on startup (controlled by configuration)
+if (app.Configuration.GetValue<bool>("AllowMigrateDbAtStartUp"))
 {
     using var scope = app.Services.CreateScope();
     var context = scope.ServiceProvider.GetRequiredService<LeadServiceDbContext>();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
     try
     {
+        logger.LogInformation("Starting database migration...");
         await context.Database.MigrateAsync();
         logger.LogInformation("Database migration completed successfully");
     }
