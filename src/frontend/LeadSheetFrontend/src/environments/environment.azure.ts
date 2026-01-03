@@ -1,7 +1,6 @@
 export const environment = {
   production: true,
-  // Azure API Management (APIM) - public HTTPS gateway
-  // Note: Do NOT include /api suffix - generated clients add /api prefix to paths
+  // Azure API Management - auto-generated clients add /api prefix to paths
   apiUrl: 'https://apim-leadsheet-dev.azure-api.net',
   frontendUrl: 'https://stleadsheetdev.z11.web.core.windows.net',
   
