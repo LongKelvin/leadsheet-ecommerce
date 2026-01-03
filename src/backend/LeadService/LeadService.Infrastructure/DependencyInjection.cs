@@ -70,6 +70,10 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        // Azure Service Bus options (preferred for Azure deployments)
+        services.AddOptions<ServiceBusOptions>()
+            .Bind(configuration.GetSection(ServiceBusOptions.SectionName));
+
         services.AddOptions<RedisOptions>()
             .Bind(configuration.GetSection(RedisOptions.SectionName))
             .ValidateDataAnnotations()
@@ -198,6 +202,7 @@ public static class DependencyInjection
 
     /// <summary>
     /// Configures messaging services for event-driven integration using Options pattern.
+    /// Auto-detects environment: uses Azure Service Bus if configured, otherwise RabbitMQ.
     /// </summary>
     private static IServiceCollection AddMessagingServices(this IServiceCollection services)
     {
@@ -206,7 +211,14 @@ public static class DependencyInjection
         services.AddScoped<FileReplacedIntegrationEventHandler>();
         services.AddScoped<SheetPreviewGeneratedEventHandler>();
 
-        // Register background service for consuming events
+        // Register Azure Service Bus consumers (preferred for Azure deployments)
+        // These will auto-detect if ServiceBus is configured and skip if not
+        services.AddHostedService<ServiceBusFileUploadedConsumer>();
+        services.AddHostedService<ServiceBusFileReplacedConsumer>();
+        services.AddHostedService<ServiceBusSheetPreviewGeneratedConsumer>();
+
+        // Register RabbitMQ consumers (for local development)
+        // These will be used when Service Bus is not configured
         services.AddHostedService<FileUploadedEventConsumer>();
         services.AddHostedService<FileReplacedEventConsumer>();
         services.AddHostedService<SheetPreviewGeneratedEventConsumer>();
