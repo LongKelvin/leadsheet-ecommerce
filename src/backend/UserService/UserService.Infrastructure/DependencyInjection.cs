@@ -28,6 +28,10 @@ namespace UserService.Infrastructure
     {
         public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
         {
+            // Create logger for infrastructure registration
+            using var loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
+            _logger = loggerFactory.CreateLogger("UserService.Infrastructure");
+
             // Register and validate all Options with fail-fast startup validation
             services.AddConfigurationOptions(configuration);
 
@@ -43,7 +47,7 @@ namespace UserService.Infrastructure
             // Domain Services
             services.AddRepositories();
             services.AddDomainServices();
-            services.AddEventHandlers();
+            services.AddEventHandlers(configuration);
 
             return services;
         }
@@ -255,21 +259,37 @@ namespace UserService.Infrastructure
             return services;
         }
 
-        private static IServiceCollection AddEventHandlers(this IServiceCollection services)
+        private static IServiceCollection AddEventHandlers(this IServiceCollection services, IConfiguration configuration)
         {
-            // Register messaging services (RabbitMQ for backwards compatibility)
-            services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
+            // Register messaging services - choose based on environment
+            var serviceBusOptions = configuration.GetSection(ServiceBusOptions.SectionName).Get<ServiceBusOptions>();
+            var useServiceBus = !string.IsNullOrEmpty(serviceBusOptions?.ConnectionString);
+
+            if (useServiceBus)
+            {
+                // Use Azure Service Bus for Azure deployments
+                services.AddSingleton<IMessagePublisher, ServiceBusMessagePublisher>();
+                _logger?.LogInformation("Using Azure Service Bus for message publishing");
+            }
+            else
+            {
+                // Fall back to RabbitMQ for local development
+                services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
+                _logger?.LogInformation("Using RabbitMQ for message publishing");
+            }
 
             // Register event handlers
             services.AddScoped<FileUploadedIntegrationEventHandler>();
             services.AddScoped<UserEmailConfirmationRequestedEventHandler>();
 
-            // Register Azure Service Bus consumers (preferred)
+            // Register Azure Service Bus consumers (preferred for Azure)
             services.AddHostedService<ServiceBusFileUploadedConsumer>();
             services.AddHostedService<ServiceBusEmailConfirmationConsumer>();
 
             return services;
         }
+
+        private static ILogger? _logger;
 
         #endregion Domain Services
     }

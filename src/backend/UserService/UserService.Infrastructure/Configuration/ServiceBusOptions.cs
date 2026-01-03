@@ -12,8 +12,7 @@ public sealed class ServiceBusOptions
     /// <summary>
     /// Azure Service Bus connection string.
     /// </summary>
-    [Required]
-    public string ConnectionString { get; init; } = default!;
+    public string ConnectionString { get; init; } = string.Empty;
 
     /// <summary>
     /// Queue name for file uploaded events.
@@ -24,4 +23,9 @@ public sealed class ServiceBusOptions
     /// Queue name for email confirmation events.
     /// </summary>
     public string EmailConfirmationQueueName { get; init; } = "email-confirmation";
+
+    /// <summary>
+    /// Queue name for user registered events.
+    /// </summary>
+    public string UserRegisteredQueueName { get; init; } = "user-registered";
 }
