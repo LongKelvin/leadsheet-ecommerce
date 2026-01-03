@@ -30,5 +30,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final
 
 WORKDIR /app
 COPY --from=publish /app/publish .
+# Create empty secrets.json to satisfy old Program.cs configuration loading
+RUN echo '{}' > secrets.json
 EXPOSE 80
 ENTRYPOINT ["dotnet", "UserService.Api.dll"]

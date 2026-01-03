@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 
 using OpenIddict.Validation.AspNetCore;
 
@@ -28,6 +29,13 @@ Log.Logger = new LoggerConfiguration()
     .CreateLogger();
 
 builder.Host.UseSerilog();
+
+// Configure BackgroundService to not crash the host when failing
+// This allows graceful degradation when infrastructure (RabbitMQ, Redis) is unavailable
+builder.Services.Configure<HostOptions>(options =>
+{
+    options.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.Ignore;
+});
 
 // MANDATORY: Single-source configuration order
 // Configuration providers are applied in order, with later sources overriding earlier ones
@@ -94,6 +102,16 @@ builder.Services.Configure<CookiePolicyOptions>(options =>
     options.Secure = CookieSecurePolicy.Always;
 });
 
+// MANDATORY: ForwardedHeaders for Azure Container Apps (TLS Termination at Edge)
+// OpenIddict requires HTTPS, but internal communication is HTTP.
+// X-Forwarded-Proto allows ASP.NET Core to reconstruct HTTPS context.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 // ====================================================================================
 // BUILD & CONFIGURE HTTP PIPELINE
 // ====================================================================================
@@ -137,6 +155,8 @@ if (app.Environment.IsDevelopment())
 
 // --- Middle ware Pipeline ---
 // The order here is critical for security and functionality.
+// MANDATORY: UseForwardedHeaders MUST come before UseHttpsRedirection
+app.UseForwardedHeaders();
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseCors("AllowAngularApp");

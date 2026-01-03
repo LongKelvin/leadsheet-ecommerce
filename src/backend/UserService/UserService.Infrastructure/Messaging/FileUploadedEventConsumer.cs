@@ -39,23 +39,56 @@ public class FileUploadedEventConsumer : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // Retry connection with exponential backoff to handle infrastructure startup delays
+        const int maxConnectionRetries = 10;
+        const int baseDelaySeconds = 5;
+        
+        for (int attempt = 1; attempt <= maxConnectionRetries; attempt++)
+        {
+            try
+            {
+                // Use RabbitMQOptions instead of manual configuration parsing
+                var factory = new ConnectionFactory
+                {
+                    HostName = _options.HostName,
+                    UserName = _options.UserName,
+                    Password = _options.Password,
+                    Port = _options.Port,
+                    VirtualHost = _options.VirtualHost,
+                    AutomaticRecoveryEnabled = true,
+                    NetworkRecoveryInterval = TimeSpan.FromSeconds(10)
+                };
+
+                _connection = await factory.CreateConnectionAsync();
+                _channel = await _connection.CreateChannelAsync();
+                _logger.LogInformation("RabbitMQ connection established on attempt {Attempt}", attempt);
+                break;
+            }
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
+            {
+                if (attempt == maxConnectionRetries)
+                {
+                    _logger.LogWarning(ex, "Failed to connect to RabbitMQ after {MaxRetries} attempts. FileUploadedEventConsumer will operate in degraded mode", maxConnectionRetries);
+                    return; // Exit gracefully instead of crashing the host
+                }
+                
+                var delay = TimeSpan.FromSeconds(baseDelaySeconds * Math.Pow(2, attempt - 1));
+                _logger.LogWarning(ex, "Failed to connect to RabbitMQ (attempt {Attempt}/{MaxRetries}). Retrying in {Delay} seconds", 
+                    attempt, maxConnectionRetries, delay.TotalSeconds);
+                
+                try
+                {
+                    await Task.Delay(delay, stoppingToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+            }
+        }
+
         try
         {
-            // Use RabbitMQOptions instead of manual configuration parsing
-            var factory = new ConnectionFactory
-            {
-                HostName = _options.HostName,
-                UserName = _options.UserName,
-                Password = _options.Password,
-                Port = _options.Port,
-                VirtualHost = _options.VirtualHost,
-                AutomaticRecoveryEnabled = true,
-                NetworkRecoveryInterval = TimeSpan.FromSeconds(10)
-            };
-
-            _connection = await factory.CreateConnectionAsync();
-            _channel = await _connection.CreateChannelAsync();
-
             // Use options for exchange and queue names
             var exchangeName = _options.ExchangeName;
             var queueName = _options.QueueName;
@@ -140,9 +173,9 @@ public class FileUploadedEventConsumer : BackgroundService
             // Keep the service running
             await Task.Delay(Timeout.Infinite, stoppingToken);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
         {
-            _logger.LogError(ex, "Error in FileUploadedEventConsumer");
+            _logger.LogError(ex, "Error in FileUploadedEventConsumer message processing");
         }
     }
 

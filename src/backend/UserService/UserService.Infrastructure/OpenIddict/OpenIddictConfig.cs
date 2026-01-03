@@ -33,6 +33,13 @@ namespace UserService.Infrastructure.OpenIddict
                 })
                 .AddServer(options =>
                 {
+                    // Configure issuer if specified (required when behind a reverse proxy/API Gateway)
+                    var issuer = configuration["OpenIddict:Issuer"];
+                    if (!string.IsNullOrEmpty(issuer))
+                    {
+                        options.SetIssuer(new Uri(issuer));
+                    }
+
                     options.SetTokenEndpointUris("/connect/token")
                         .SetAuthorizationEndpointUris("/connect/authorize")
                         .SetUserInfoEndpointUris("/connect/userinfo")
