@@ -2,6 +2,7 @@ using FileDeliveryService.Application.Handlers;
 using FileDeliveryService.Application.Services;
 using FileDeliveryService.Domain.Repositories;
 using FileDeliveryService.Infrastructure.Configuration;
+using FileDeliveryService.Infrastructure.Extensions;
 using FileDeliveryService.Infrastructure.HttpClients;
 using FileDeliveryService.Infrastructure.Messaging;
 using FileDeliveryService.Infrastructure.Persistence;
@@ -38,7 +39,10 @@ public static class DependencyInjection
         // Storage URL service
         services.AddScoped<IStorageUrlService, MinioStorageUrlService>();
 
-        // RabbitMQ services
+        // MassTransit messaging
+        services.AddMassTransitMessaging(configuration);
+
+        // Messaging services
         services.AddMessagingServices();
 
         // Handlers
@@ -67,8 +71,8 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        services.AddOptions<Configuration.RabbitMQOptions>()
-            .Bind(configuration.GetSection(Configuration.RabbitMQOptions.SectionName))
+        services.AddOptions<MessageBusOptions>()
+            .Bind(configuration.GetSection(MessageBusOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
@@ -134,11 +138,8 @@ public static class DependencyInjection
 
     private static void AddMessagingServices(this IServiceCollection services)
     {
-        // Register event publisher
-        services.AddSingleton<IEventPublisher, RabbitMQEventPublisher>();
-
-        // Register background consumer
-        services.AddHostedService<OrderPaidEventConsumer>();
+        // Register MassTransit-based event publisher
+        services.AddScoped<IEventPublisher, MassTransitEventPublisher>();
     }
 
     private static void AddHttpClients(this IServiceCollection services)

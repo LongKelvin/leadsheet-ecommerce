@@ -1,9 +1,9 @@
-using FileDeliveryService.Application.IntegrationEvents;
 using FileDeliveryService.Application.Services;
 using FileDeliveryService.Domain.Entities;
 using FileDeliveryService.Domain.Repositories;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Shared.Messaging.Events;
 
 namespace FileDeliveryService.Application.Handlers;
 
@@ -33,7 +33,7 @@ public sealed class OrderPaidEventHandler
         _logger = logger;
     }
 
-    public async Task HandleAsync(OrderPaidIntegrationEvent @event, CancellationToken cancellationToken = default)
+    public async Task HandleAsync(OrderPaidEvent @event, CancellationToken cancellationToken = default)
     {
         _logger.LogInformation(
             "Processing OrderPaid event for Order {OrderId}, User {UserId}",
@@ -50,9 +50,9 @@ public sealed class OrderPaidEventHandler
 
         var tokenValidityHours = GetTokenValidityHours();
         var tokenValidity = TimeSpan.FromHours(tokenValidityHours);
-        var deliveryItems = new List<DeliveryItem>();
+        var deliveryItems = new List<Shared.Messaging.Events.DeliveryItem>();
 
-        foreach (var item in @event.Items)
+        foreach (var item in @event.LineItems)
         {
             // Get file storage info from LeadService
             var fileInfo = await _leadServiceClient.GetLeadSheetFileInfoAsync(item.LeadSheetId, cancellationToken);
@@ -81,7 +81,7 @@ public sealed class OrderPaidEventHandler
                 "Created file delivery {DeliveryId} for LeadSheet {LeadSheetId} in Order {OrderId}",
                 delivery.Id, item.LeadSheetId, @event.OrderId);
 
-            deliveryItems.Add(new DeliveryItem
+            deliveryItems.Add(new Shared.Messaging.Events.DeliveryItem
             {
                 LeadSheetId = item.LeadSheetId,
                 Title = item.Title,
@@ -93,8 +93,10 @@ public sealed class OrderPaidEventHandler
         await _deliveryRepository.SaveChangesAsync(cancellationToken);
 
         // Emit FileDeliveryPrepared event for NotificationService
-        var preparedEvent = new FileDeliveryPreparedIntegrationEvent
+        var preparedEvent = new FileDeliveryPreparedEvent
         {
+            EventId = Guid.NewGuid(),
+            OccurredAt = DateTime.UtcNow,
             OrderId = @event.OrderId,
             BuyerEmail = @event.BuyerEmail,
             BuyerName = @event.BuyerName,

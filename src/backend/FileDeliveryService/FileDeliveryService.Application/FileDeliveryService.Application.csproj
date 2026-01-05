@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FileDeliveryService.Domain\FileDeliveryService.Domain.csproj" />
+    <ProjectReference Include="..\..\Shared\Shared.Messaging\Shared.Messaging.csproj" />
   </ItemGroup>
 
 </Project>
