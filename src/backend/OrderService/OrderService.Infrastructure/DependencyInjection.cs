@@ -9,6 +9,7 @@ using OrderService.Application.Services;
 using OrderService.Domain.Repositories;
 using OrderService.Infrastructure.Configuration;
 using OrderService.Infrastructure.Data;
+using OrderService.Infrastructure.Extensions;
 using OrderService.Infrastructure.Messaging;
 using OrderService.Infrastructure.Messaging.Consumers;
 using OrderService.Infrastructure.Messaging.Handlers;
@@ -78,16 +79,16 @@ public static class DependencyInjection
             client.Timeout = TimeSpan.FromSeconds(30);
         });
 
-        // Register event publisher using Options pattern
-        services.AddSingleton<IEventPublisher>(sp =>
-        {
-            var logger = sp.GetRequiredService<ILogger<RabbitMQEventPublisher>>();
-            var options = sp.GetRequiredService<IOptions<RabbitMQOptions>>();
-            return new RabbitMQEventPublisher(options, logger, options.Value.Exchange);
-        });
+        // Register MassTransit-based event publisher
+        services.AddScoped<IEventPublisher, MassTransitEventPublisher>();
 
-        // Register RabbitMQ messaging services
-        services.AddMessagingServices();
+        // Register MassTransit for messaging
+        services.AddMassTransitMessaging(configuration);
+
+        // Register event handlers
+        services.AddScoped<PaymentSucceededEventHandler>();
+        services.AddScoped<PaymentFailedEventHandler>();
+        services.AddScoped<PaymentRefundedEventHandler>();
 
         // Register mock payment service for testing
         var paymentMode = configuration["Payment:Mode"] ?? "mock";
@@ -122,9 +123,9 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        // RabbitMQ credentials
-        services.AddOptions<RabbitMQOptions>()
-            .Bind(configuration.GetSection(RabbitMQOptions.SectionName))
+        // MessageBus configuration (replaces RabbitMQ)
+        services.AddOptions<MessageBusOptions>()
+            .Bind(configuration.GetSection(MessageBusOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
@@ -142,22 +143,4 @@ public static class DependencyInjection
     }
 
     #endregion Configuration Options
-
-    /// <summary>
-    /// Configures RabbitMQ messaging services for consuming payment events.
-    /// </summary>
-    private static IServiceCollection AddMessagingServices(this IServiceCollection services)
-    {
-        // Register event handlers
-        services.AddScoped<PaymentSucceededEventHandler>();
-        services.AddScoped<PaymentFailedEventHandler>();
-        services.AddScoped<PaymentRefundedEventHandler>();
-
-        // Register background services for consuming payment events
-        services.AddHostedService<PaymentSucceededEventConsumer>();
-        services.AddHostedService<PaymentFailedEventConsumer>();
-        services.AddHostedService<PaymentRefundedEventConsumer>();
-
-        return services;
-    }
 }

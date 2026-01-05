@@ -4,7 +4,7 @@ using OrderService.Application.Repositories;
 using OrderService.Application.Services;
 using OrderService.Domain.Enums;
 using OrderService.Domain.Repositories;
-using OrderService.Infrastructure.Messaging.Events;
+using Shared.Messaging.Events;
 
 namespace OrderService.Infrastructure.Messaging.Handlers;
 
@@ -33,7 +33,7 @@ public sealed class PaymentSucceededEventHandler
         _logger = logger;
     }
 
-    public async Task HandleAsync(PaymentSucceededIntegrationEvent @event)
+    public async Task HandleAsync(PaymentSucceededEvent @event, CancellationToken cancellationToken = default)
     {
         _logger.LogInformation(
             "Processing PaymentSucceeded event for Order {OrderId}, Payment {PaymentId}",
@@ -64,7 +64,7 @@ public sealed class PaymentSucceededEventHandler
             if (readModel != null)
             {
                 readModel.Status = order.Status.ToString();
-                readModel.CompletedAt = @event.PaidAt;
+                readModel.CompletedAt = @event.ProcessedAt;
                 await _readModelRepository.SaveAsync(readModel);
                 
                 _logger.LogInformation(

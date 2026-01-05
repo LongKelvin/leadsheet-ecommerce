@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using OrderService.Domain.Enums;
 using OrderService.Domain.Repositories;
-using OrderService.Infrastructure.Messaging.Events;
+using Shared.Messaging.Events;
 
 namespace OrderService.Infrastructure.Messaging.Handlers;
 
@@ -23,7 +23,7 @@ public sealed class PaymentRefundedEventHandler
         _logger = logger;
     }
 
-    public async Task HandleAsync(PaymentRefundedIntegrationEvent @event)
+    public async Task HandleAsync(PaymentRefundedEvent @event, CancellationToken cancellationToken = default)
     {
         _logger.LogInformation(
             "Processing PaymentRefunded event for Order {OrderId}, Payment {PaymentId}, Reason: {Reason}",
