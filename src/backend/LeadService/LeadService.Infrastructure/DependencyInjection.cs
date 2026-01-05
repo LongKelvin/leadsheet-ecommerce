@@ -4,6 +4,7 @@ using LeadService.Application.Interfaces;
 using LeadService.Domain.Interfaces;
 using LeadService.Domain.Repositories;
 using LeadService.Infrastructure.Configuration;
+using LeadService.Infrastructure.Extensions;
 using LeadService.Infrastructure.Messaging;
 using LeadService.Infrastructure.Persistence;
 using LeadService.Infrastructure.Persistence.Repositories;
@@ -39,7 +40,7 @@ public static class DependencyInjection
         services.AddFileStorageClient();
         
         // Messaging (Event-driven integration)
-        services.AddMessagingServices();
+        services.AddMessagingServices(configuration);
         
         // Data seeding
         services.AddDataSeeding();
@@ -60,13 +61,8 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        services.AddOptions<RabbitMQOptions>()
-            .Bind(configuration.GetSection(RabbitMQOptions.SectionName))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
-
-        services.AddOptions<SheetProcessingRabbitMQOptions>()
-            .Bind(configuration.GetSection(SheetProcessingRabbitMQOptions.SectionName))
+        services.AddOptions<MessageBusOptions>()
+            .Bind(configuration.GetSection(MessageBusOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
@@ -197,19 +193,17 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Configures messaging services for event-driven integration using Options pattern.
+    /// Configures MassTransit messaging services for event-driven integration.
     /// </summary>
-    private static IServiceCollection AddMessagingServices(this IServiceCollection services)
+    private static IServiceCollection AddMessagingServices(this IServiceCollection services, IConfiguration configuration)
     {
         // Register event handlers
         services.AddScoped<FileUploadedIntegrationEventHandler>();
         services.AddScoped<FileReplacedIntegrationEventHandler>();
         services.AddScoped<SheetPreviewGeneratedEventHandler>();
 
-        // Register background service for consuming events
-        services.AddHostedService<FileUploadedEventConsumer>();
-        services.AddHostedService<FileReplacedEventConsumer>();
-        services.AddHostedService<SheetPreviewGeneratedEventConsumer>();
+        // Register MassTransit messaging
+        services.AddMassTransitMessaging(configuration);
 
         return services;
     }
