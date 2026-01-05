@@ -16,7 +16,7 @@ using UserService.Domain.Interfaces.Repositories;
 using UserService.Infrastructure.Configuration;
 using UserService.Infrastructure.Data;
 using UserService.Infrastructure.Email.Services;
-using UserService.Infrastructure.Messaging;
+using UserService.Infrastructure.Extensions;
 using UserService.Infrastructure.OpenIddict;
 using UserService.Infrastructure.Persistence;
 using UserService.Infrastructure.Persistence.Repositories;
@@ -39,6 +39,9 @@ namespace UserService.Infrastructure
             // External Services
             services.AddEmailServices(configuration);
             services.AddHttpClients(configuration);
+
+            // Messaging
+            services.AddMassTransitMessaging(configuration);
 
             // Domain Services
             services.AddRepositories();
@@ -88,13 +91,11 @@ namespace UserService.Infrastructure
                 .ValidateDataAnnotations()
                 .ValidateOnStart();
 
-            // RabbitMQ credentials (optional, for backwards compatibility)
-            services.AddOptions<RabbitMQOptions>()
-                .Bind(configuration.GetSection(RabbitMQOptions.SectionName));
-
-            // Azure Service Bus (preferred messaging)
-            services.AddOptions<ServiceBusOptions>()
-                .Bind(configuration.GetSection(ServiceBusOptions.SectionName));
+            // Message Bus configuration
+            services.AddOptions<MessageBusOptions>()
+                .Bind(configuration.GetSection(MessageBusOptions.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
 
             // FileStorageService credentials
             services.AddOptions<FileStorageServiceOptions>()
@@ -257,16 +258,9 @@ namespace UserService.Infrastructure
 
         private static IServiceCollection AddEventHandlers(this IServiceCollection services)
         {
-            // Register messaging services (RabbitMQ for backwards compatibility)
-            services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
-
-            // Register event handlers
+            // Register event handlers (MassTransit consumers registered via AddMassTransitMessaging)
             services.AddScoped<FileUploadedIntegrationEventHandler>();
             services.AddScoped<UserEmailConfirmationRequestedEventHandler>();
-
-            // Register Azure Service Bus consumers (preferred)
-            services.AddHostedService<ServiceBusFileUploadedConsumer>();
-            services.AddHostedService<ServiceBusEmailConfirmationConsumer>();
 
             return services;
         }
