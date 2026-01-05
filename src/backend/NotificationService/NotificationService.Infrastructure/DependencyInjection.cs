@@ -3,7 +3,7 @@ using NotificationService.Application.Services;
 using NotificationService.Domain.Repositories;
 using NotificationService.Infrastructure.Configuration;
 using NotificationService.Infrastructure.Email;
-using NotificationService.Infrastructure.Messaging;
+using NotificationService.Infrastructure.Extensions;
 using NotificationService.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -34,8 +34,8 @@ public static class DependencyInjection
         // Email service based on configuration
         services.AddEmailService(configuration);
 
-        // RabbitMQ services
-        services.AddMessagingServices();
+        // MassTransit messaging
+        services.AddMassTransitMessaging(configuration);
 
         // Handlers
         services.AddScoped<FileDeliveryPreparedEventHandler>();
@@ -58,8 +58,8 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        services.AddOptions<Configuration.RabbitMQOptions>()
-            .Bind(configuration.GetSection(Configuration.RabbitMQOptions.SectionName))
+        services.AddOptions<Configuration.MessageBusOptions>()
+            .Bind(configuration.GetSection(Configuration.MessageBusOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
@@ -122,11 +122,5 @@ public static class DependencyInjection
             // Default to console for development
             services.AddScoped<IEmailService, ConsoleEmailService>();
         }
-    }
-
-    private static void AddMessagingServices(this IServiceCollection services)
-    {
-        // Register background consumer
-        services.AddHostedService<FileDeliveryPreparedEventConsumer>();
     }
 }
