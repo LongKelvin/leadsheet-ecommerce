@@ -14,64 +14,59 @@ public static class MassTransitExtensions
     {
         services.AddMassTransit(x =>
         {
-            x.UsingRabbitMq((context, cfg) =>
+            // Get provider from configuration
+            var provider = configuration["MessageBus:Provider"] ?? "RabbitMQ";
+
+            if (provider.Equals("AzureServiceBus", StringComparison.OrdinalIgnoreCase))
             {
-                var options = context.GetRequiredService<IOptions<MessageBusOptions>>().Value;
-                var provider = configuration["MessageBus:Provider"] ?? options.Provider;
-
-                if (provider.Equals("AzureServiceBus", StringComparison.OrdinalIgnoreCase))
+                x.UsingAzureServiceBus((context, cfg) =>
                 {
-                    throw new InvalidOperationException("Azure Service Bus configuration attempted in RabbitMQ setup");
-                }
+                    var options = context.GetRequiredService<IOptions<MessageBusOptions>>().Value;
+                    var connectionStringValue = configuration[options.AzureServiceBus.ConnectionString];
 
-                var hostValue = configuration[options.RabbitMQ.Host];
-                var portValue = configuration[options.RabbitMQ.Port.ToString()];
-                var usernameValue = configuration[options.RabbitMQ.Username];
-                var passwordValue = configuration[options.RabbitMQ.Password];
-                var virtualHostValue = configuration[options.RabbitMQ.VirtualHost];
+                    cfg.Host(connectionStringValue);
+                    cfg.ConfigureEndpoints(context);
 
-                cfg.Host(hostValue, virtualHostValue, h =>
-                {
-                    h.Username(usernameValue);
-                    h.Password(passwordValue);
+                    cfg.UseMessageRetry(r => r.Exponential(
+                        retryLimit: 5,
+                        minInterval: TimeSpan.FromSeconds(1),
+                        maxInterval: TimeSpan.FromSeconds(30),
+                        intervalDelta: TimeSpan.FromSeconds(5)
+                    ));
+
+                    cfg.UseInMemoryOutbox();
                 });
-
-                cfg.ConfigureEndpoints(context);
-
-                cfg.UseMessageRetry(r => r.Exponential(
-                    retryLimit: 5,
-                    minInterval: TimeSpan.FromSeconds(1),
-                    maxInterval: TimeSpan.FromSeconds(30),
-                    intervalDelta: TimeSpan.FromSeconds(5)
-                ));
-
-                cfg.UseInMemoryOutbox();
-            });
-
-            x.UsingAzureServiceBus((context, cfg) =>
+            }
+            else
             {
-                var options = context.GetRequiredService<IOptions<MessageBusOptions>>().Value;
-                var provider = configuration["MessageBus:Provider"] ?? options.Provider;
-
-                if (!provider.Equals("AzureServiceBus", StringComparison.OrdinalIgnoreCase))
+                x.UsingRabbitMq((context, cfg) =>
                 {
-                    return;
-                }
+                    var options = context.GetRequiredService<IOptions<MessageBusOptions>>().Value;
 
-                var connectionStringValue = configuration[options.AzureServiceBus.ConnectionString];
+                    var hostValue = configuration[options.RabbitMQ.Host];
+                    var portValue = configuration[options.RabbitMQ.Port.ToString()];
+                    var usernameValue = configuration[options.RabbitMQ.Username];
+                    var passwordValue = configuration[options.RabbitMQ.Password];
+                    var virtualHostValue = configuration[options.RabbitMQ.VirtualHost];
 
-                cfg.Host(connectionStringValue);
-                cfg.ConfigureEndpoints(context);
+                    cfg.Host(hostValue, virtualHostValue, h =>
+                    {
+                        h.Username(usernameValue);
+                        h.Password(passwordValue);
+                    });
 
-                cfg.UseMessageRetry(r => r.Exponential(
-                    retryLimit: 5,
-                    minInterval: TimeSpan.FromSeconds(1),
-                    maxInterval: TimeSpan.FromSeconds(30),
-                    intervalDelta: TimeSpan.FromSeconds(5)
-                ));
+                    cfg.ConfigureEndpoints(context);
 
-                cfg.UseInMemoryOutbox();
-            });
+                    cfg.UseMessageRetry(r => r.Exponential(
+                        retryLimit: 5,
+                        minInterval: TimeSpan.FromSeconds(1),
+                        maxInterval: TimeSpan.FromSeconds(30),
+                        intervalDelta: TimeSpan.FromSeconds(5)
+                    ));
+
+                    cfg.UseInMemoryOutbox();
+                });
+            }
         });
 
         return services;
