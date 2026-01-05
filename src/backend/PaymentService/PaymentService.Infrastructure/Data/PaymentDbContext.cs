@@ -129,10 +129,10 @@ public sealed class PaymentDbContext : DbContext
 
             case PaymentRefundedEvent refunded:
                 _logger.LogInformation(
-                    "Publishing PaymentRefundedEvent for payment {PaymentId}, order {OrderId}",
+                    "PaymentRefundedEvent for payment {PaymentId}, order {OrderId} - not yet migrated to Shared.Messaging",
                     refunded.PaymentId,
                     refunded.OrderId);
-                await publisher.PublishPaymentRefundedAsync(refunded, cancellationToken);
+                // TODO: Add PaymentRefundedEvent to Shared.Messaging
                 break;
 
             case PaymentCreatedEvent created:

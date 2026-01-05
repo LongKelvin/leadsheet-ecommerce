@@ -1,12 +1,13 @@
 using MassTransit;
 using Microsoft.Extensions.Logging;
-using PaymentService.Domain.Events;
-using PaymentService.Infrastructure.Messaging.Events;
+using DomainPaymentSucceededEvent = PaymentService.Domain.Events.PaymentSucceededEvent;
+using DomainPaymentFailedEvent = PaymentService.Domain.Events.PaymentFailedEvent;
+using Shared.Messaging.Events;
 
 namespace PaymentService.Infrastructure.Messaging.Publishers;
 
 /// <summary>
-/// Domain event handler that publishes integration events to RabbitMQ.
+/// Domain event handler that publishes integration events via MassTransit.
 /// Converts domain events to integration events for cross-service communication.
 /// </summary>
 public sealed class DomainEventPublisher : IDomainEventPublisher
@@ -22,72 +23,45 @@ public sealed class DomainEventPublisher : IDomainEventPublisher
         _logger = logger;
     }
 
-    public async Task PublishPaymentSucceededAsync(PaymentSucceededEvent domainEvent, CancellationToken cancellationToken = default)
+    public async Task PublishPaymentSucceededAsync(DomainPaymentSucceededEvent domainEvent, CancellationToken cancellationToken = default)
     {
-        var integrationEvent = new PaymentSucceededIntegrationEvent
+        var integrationEvent = new PaymentSucceededEvent
         {
             PaymentId = domainEvent.PaymentId,
             OrderId = domainEvent.OrderId,
-            UserId = domainEvent.UserId,
-            Provider = domainEvent.Provider.ToString(),
-            AmountInCents = domainEvent.Amount.AmountInCents,
+            Amount = domainEvent.Amount.AmountInCents / 100m,
             Currency = domainEvent.Amount.Currency,
-            PaidAt = domainEvent.PaidAt,
-            ProviderPaymentId = domainEvent.ProviderPaymentId
+            PaymentMethod = domainEvent.Provider.ToString(),
+            TransactionId = domainEvent.ProviderPaymentId,
+            ProcessedAt = domainEvent.PaidAt
         };
 
         _logger.LogInformation(
-            "Publishing PaymentSucceededIntegrationEvent for payment {PaymentId}, order {OrderId}",
+            "Publishing PaymentSucceededEvent for payment {PaymentId}, order {OrderId}",
             domainEvent.PaymentId, domainEvent.OrderId);
 
         await _publishEndpoint.Publish(integrationEvent, cancellationToken);
 
-        _logger.LogInformation("PaymentSucceededIntegrationEvent published successfully.");
+        _logger.LogInformation("PaymentSucceededEvent published successfully.");
     }
 
-    public async Task PublishPaymentFailedAsync(PaymentFailedEvent domainEvent, CancellationToken cancellationToken = default)
+    public async Task PublishPaymentFailedAsync(DomainPaymentFailedEvent domainEvent, CancellationToken cancellationToken = default)
     {
-        var integrationEvent = new PaymentFailedIntegrationEvent
+        var integrationEvent = new PaymentFailedEvent
         {
             PaymentId = domainEvent.PaymentId,
             OrderId = domainEvent.OrderId,
-            UserId = domainEvent.UserId,
-            Provider = domainEvent.Provider.ToString(),
             Reason = domainEvent.Reason,
-            ProviderErrorCode = domainEvent.ProviderErrorCode
+            ErrorCode = domainEvent.ProviderErrorCode,
+            FailedAt = DateTime.UtcNow
         };
 
         _logger.LogInformation(
-            "Publishing PaymentFailedIntegrationEvent for payment {PaymentId}, order {OrderId}",
+            "Publishing PaymentFailedEvent for payment {PaymentId}, order {OrderId}",
             domainEvent.PaymentId, domainEvent.OrderId);
 
         await _publishEndpoint.Publish(integrationEvent, cancellationToken);
 
-        _logger.LogInformation("PaymentFailedIntegrationEvent published successfully.");
-    }
-
-    public async Task PublishPaymentRefundedAsync(PaymentRefundedEvent domainEvent, CancellationToken cancellationToken = default)
-    {
-        var integrationEvent = new PaymentRefundedIntegrationEvent
-        {
-            PaymentId = domainEvent.PaymentId,
-            OrderId = domainEvent.OrderId,
-            UserId = domainEvent.UserId,
-            Provider = domainEvent.Provider.ToString(),
-            AmountInCents = domainEvent.Amount.AmountInCents,
-            Currency = domainEvent.Amount.Currency,
-            RefundedAt = domainEvent.RefundedAt,
-            ProviderPaymentId = domainEvent.ProviderPaymentId,
-            ProviderRefundId = domainEvent.ProviderRefundId,
-            RefundReason = domainEvent.RefundReason
-        };
-
-        _logger.LogInformation(
-            "Publishing PaymentRefundedIntegrationEvent for payment {PaymentId}, order {OrderId}",
-            domainEvent.PaymentId, domainEvent.OrderId);
-
-        await _publishEndpoint.Publish(integrationEvent, cancellationToken);
-
-        _logger.LogInformation("PaymentRefundedIntegrationEvent published successfully.");
+        _logger.LogInformation("PaymentFailedEvent published successfully.");
     }
 }

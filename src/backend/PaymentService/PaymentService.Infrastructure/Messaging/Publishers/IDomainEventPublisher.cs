@@ -1,13 +1,13 @@
-using PaymentService.Domain.Events;
+using DomainPaymentSucceededEvent = PaymentService.Domain.Events.PaymentSucceededEvent;
+using DomainPaymentFailedEvent = PaymentService.Domain.Events.PaymentFailedEvent;
 
 namespace PaymentService.Infrastructure.Messaging.Publishers;
 
 /// <summary>
-/// Interface for publishing domain events as integration events to RabbitMQ.
+/// Interface for publishing domain events as integration events via MassTransit.
 /// </summary>
 public interface IDomainEventPublisher
 {
-    Task PublishPaymentSucceededAsync(PaymentSucceededEvent domainEvent, CancellationToken cancellationToken = default);
-    Task PublishPaymentFailedAsync(PaymentFailedEvent domainEvent, CancellationToken cancellationToken = default);
-    Task PublishPaymentRefundedAsync(PaymentRefundedEvent domainEvent, CancellationToken cancellationToken = default);
+    Task PublishPaymentSucceededAsync(DomainPaymentSucceededEvent domainEvent, CancellationToken cancellationToken = default);
+    Task PublishPaymentFailedAsync(DomainPaymentFailedEvent domainEvent, CancellationToken cancellationToken = default);
 }

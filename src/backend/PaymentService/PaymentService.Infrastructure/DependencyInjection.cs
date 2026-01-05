@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using PaymentService.Application.Interfaces;
 using PaymentService.Infrastructure.Configuration;
 using PaymentService.Infrastructure.Data;
+using PaymentService.Infrastructure.Extensions;
 using PaymentService.Infrastructure.Messaging.Publishers;
 using PaymentService.Infrastructure.Providers;
 using PaymentService.Infrastructure.Providers.Stripe;
@@ -40,7 +41,7 @@ public static class DependencyInjection
         services.AddIdempotencyService();
 
         // Messaging
-        services.AddMessaging();
+        services.AddMessaging(configuration);
 
         return services;
     }
@@ -52,8 +53,8 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        services.AddOptions<RabbitMQOptions>()
-            .Bind(configuration.GetSection(RabbitMQOptions.SectionName))
+        services.AddOptions<MessageBusOptions>()
+            .Bind(configuration.GetSection(MessageBusOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
@@ -110,25 +111,10 @@ public static class DependencyInjection
         services.AddSingleton<IPaymentProviderFactory, PaymentProviderFactory>();
     }
 
-    private static void AddMessaging(this IServiceCollection services)
+    private static void AddMessaging(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<IDomainEventPublisher, DomainEventPublisher>();
-
-        services.AddMassTransit(x =>
-        {
-            x.UsingRabbitMq((context, cfg) =>
-            {
-                var options = context.GetRequiredService<IOptions<RabbitMQOptions>>().Value;
-
-                cfg.Host(options.HostName, (ushort)options.Port, options.VirtualHost, h =>
-                {
-                    h.Username(options.UserName);
-                    h.Password(options.Password);
-                });
-
-                cfg.ConfigureEndpoints(context);
-            });
-        });
+        services.AddMassTransitMessaging(configuration);
     }
 
     private static void AddIdempotencyService(this IServiceCollection services)
