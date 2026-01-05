@@ -105,6 +105,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NotificationService.Infrast
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NotificationService.Domain", "src\backend\NotificationService\NotificationService.Domain\NotificationService.Domain.csproj", "{0344D227-48A1-4C36-ABEF-08DD73AA41B4}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Shared.Messaging", "src\backend\Shared\Shared.Messaging\Shared.Messaging.csproj", "{AEFCBB13-9A31-4681-80D7-DB499507AC3C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -595,6 +597,18 @@ Global
 		{0344D227-48A1-4C36-ABEF-08DD73AA41B4}.Release|x64.Build.0 = Release|Any CPU
 		{0344D227-48A1-4C36-ABEF-08DD73AA41B4}.Release|x86.ActiveCfg = Release|Any CPU
 		{0344D227-48A1-4C36-ABEF-08DD73AA41B4}.Release|x86.Build.0 = Release|Any CPU
+		{AEFCBB13-9A31-4681-80D7-DB499507AC3C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AEFCBB13-9A31-4681-80D7-DB499507AC3C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AEFCBB13-9A31-4681-80D7-DB499507AC3C}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{AEFCBB13-9A31-4681-80D7-DB499507AC3C}.Debug|x64.Build.0 = Debug|Any CPU
+		{AEFCBB13-9A31-4681-80D7-DB499507AC3C}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{AEFCBB13-9A31-4681-80D7-DB499507AC3C}.Debug|x86.Build.0 = Debug|Any CPU
+		{AEFCBB13-9A31-4681-80D7-DB499507AC3C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{AEFCBB13-9A31-4681-80D7-DB499507AC3C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{AEFCBB13-9A31-4681-80D7-DB499507AC3C}.Release|x64.ActiveCfg = Release|Any CPU
+		{AEFCBB13-9A31-4681-80D7-DB499507AC3C}.Release|x64.Build.0 = Release|Any CPU
+		{AEFCBB13-9A31-4681-80D7-DB499507AC3C}.Release|x86.ActiveCfg = Release|Any CPU
+		{AEFCBB13-9A31-4681-80D7-DB499507AC3C}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -650,6 +664,7 @@ Global
 		{F545EC5D-FA5A-4B43-BD59-109D51C9E46F} = {7CE028C9-95FE-EC59-E024-2924F4BC22C5}
 		{70762361-FF5B-43EA-9C43-3ED103C62017} = {7CE028C9-95FE-EC59-E024-2924F4BC22C5}
 		{0344D227-48A1-4C36-ABEF-08DD73AA41B4} = {7CE028C9-95FE-EC59-E024-2924F4BC22C5}
+		{AEFCBB13-9A31-4681-80D7-DB499507AC3C} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {637B830F-F2D7-47AA-99F5-C9E6D72D916E}
