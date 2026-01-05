@@ -38,8 +38,8 @@ public static class ServiceCollectionExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        services.AddOptions<RabbitMQOptions>()
-            .Bind(config.GetSection(RabbitMQOptions.SectionName))
+        services.AddOptions<MessageBusOptions>()
+            .Bind(config.GetSection(MessageBusOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
