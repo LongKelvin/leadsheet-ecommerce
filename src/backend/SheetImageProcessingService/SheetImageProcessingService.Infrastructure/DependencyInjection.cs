@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SheetImageProcessingService.Application.Interfaces;
 using SheetImageProcessingService.Infrastructure.Configuration;
+using SheetImageProcessingService.Infrastructure.Extensions;
 using SheetImageProcessingService.Infrastructure.Messaging;
 using SheetImageProcessingService.Infrastructure.Services;
 using Shared.Storage.Extensions;
@@ -27,11 +28,11 @@ public static class DependencyInjection
         // Register PDF processor service
         services.AddSingleton<IPdfProcessorService, PdfProcessorService>();
 
-        // Register event publisher
-        services.AddSingleton<IEventPublisher, RabbitMQEventPublisher>();
+        // Register MassTransit messaging
+        services.AddMassTransitMessaging(configuration);
 
-        // Register RabbitMQ consumer background service
-        services.AddHostedService<RabbitMQConsumerService>();
+        // Register event publisher
+        services.AddScoped<IEventPublisher, MassTransitEventPublisher>();
 
         return services;
     }
@@ -52,9 +53,9 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        // RabbitMQ credentials
-        services.AddOptions<RabbitMQOptions>()
-            .Bind(configuration.GetSection(RabbitMQOptions.SectionName))
+        // MessageBus configuration
+        services.AddOptions<MessageBusOptions>()
+            .Bind(configuration.GetSection(MessageBusOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
