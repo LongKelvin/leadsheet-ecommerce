@@ -65,10 +65,10 @@ $serviceConfig = @{
             @{ Key = "Storage:AccessKey"; EnvVar = "MINIO_ROOT_USER" }
             @{ Key = "Storage:SecretKey"; EnvVar = "MINIO_ROOT_PASSWORD" }
             @{ Key = "Storage:Bucket"; EnvVar = "MINIO_BUCKET_NAME" }
-            @{ Key = "RabbitMq:HostName"; EnvVar = "RabbitMq__Host" }
-            @{ Key = "RabbitMq:Port"; EnvVar = "RabbitMq__Port" }
-            @{ Key = "RabbitMq:UserName"; EnvVar = "RabbitMq__User" }
-            @{ Key = "RabbitMq:Password"; EnvVar = "RabbitMq__Pass" }
+            @{ Key = "RABBITMQ_HOST"; EnvVar = "RABBITMQ_HOST" }
+            @{ Key = "RABBITMQ_PORT"; EnvVar = "RABBITMQ_PORT" }
+            @{ Key = "RABBITMQ_USER"; EnvVar = "RABBITMQ_USER" }
+            @{ Key = "RABBITMQ_PASS"; EnvVar = "RABBITMQ_PASS" }
         )
     }
     LeadService = @{
