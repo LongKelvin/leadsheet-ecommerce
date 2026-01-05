@@ -1,7 +1,7 @@
+using MassTransit;
 using Microsoft.Extensions.Logging;
 
 using UserService.Application.Constants;
-using UserService.Application.Interfaces;
 using UserService.Domain.Interfaces;
 using UserService.Domain.Interfaces.Repositories;
 
@@ -14,18 +14,18 @@ namespace UserService.Application.Events.Handlers
     {
         private readonly IUserRepository _userRepository;
         private readonly IUnitOfWork _unitOfWork;
-        private readonly IMessagePublisher _messagePublisher;
+        private readonly IPublishEndpoint _publishEndpoint;
         private readonly ILogger<FileUploadedIntegrationEventHandler> _logger;
 
         public FileUploadedIntegrationEventHandler(
             IUserRepository userRepository,
             IUnitOfWork unitOfWork,
-            IMessagePublisher messagePublisher,
+            IPublishEndpoint publishEndpoint,
             ILogger<FileUploadedIntegrationEventHandler> logger)
         {
             _userRepository = userRepository;
             _unitOfWork = unitOfWork;
-            _messagePublisher = messagePublisher;
+            _publishEndpoint = publishEndpoint;
             _logger = logger;
         }
 
@@ -75,7 +75,7 @@ namespace UserService.Application.Events.Handlers
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
 
                 // Publish user profile updated event with file ID (not direct URL)
-                await _messagePublisher.PublishAsync(new UserProfileImageUpdatedEvent
+                await _publishEndpoint.Publish(new UserProfileImageUpdatedEvent
                 {
                     UserId = eventData.UserId,
                     ProfilePictureFileId = eventData.FileId,

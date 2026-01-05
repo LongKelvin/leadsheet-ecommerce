@@ -1,5 +1,6 @@
 ﻿// Ignore Spelling: Auth
 
+using MassTransit;
 using MediatR;
 
 using Microsoft.AspNetCore.Identity;
@@ -13,7 +14,6 @@ using UserService.Application.Events;
 using UserService.Application.Features.Auth.Commands;
 using UserService.Application.Features.Users.DTOs;
 using UserService.Application.Features.Users.DTOs.Mappers;
-using UserService.Application.Interfaces;
 using UserService.Domain.Entities;
 using UserService.Domain.Enums;
 
@@ -22,13 +22,13 @@ namespace UserService.Application.Features.Auth.Handlers
     public class RegisterUserCommandHandler(
         UserManager<ApplicationUser> userManager,
         RoleManager<ApplicationRole> roleManager,
-        IMessagePublisher messagePublisher,
+        IPublishEndpoint publishEndpoint,
         IOptions<EmailFrontendOptions> emailFrontendOptions,
         ILogger<RegisterUserCommandHandler> logger) : IRequestHandler<RegisterUserCommand, Result<UserDto>>
     {
         private readonly UserManager<ApplicationUser> _userManager = userManager;
         private readonly RoleManager<ApplicationRole> _roleManager = roleManager;
-        private readonly IMessagePublisher _messagePublisher = messagePublisher;
+        private readonly IPublishEndpoint _publishEndpoint = publishEndpoint;
         private readonly IOptions<EmailFrontendOptions> _emailFrontendOptions = emailFrontendOptions;
         private readonly ILogger<RegisterUserCommandHandler> _logger = logger;
 
@@ -90,7 +90,7 @@ namespace UserService.Application.Features.Auth.Handlers
 
             try
             {
-                await _messagePublisher.PublishAsync(userRegisteredEvent);
+                await _publishEndpoint.Publish(userRegisteredEvent);
                 _logger.LogInformation("Published UserRegisteredIntegrationEvent for user {UserId}", user.Id);
             }
             catch (Exception ex)
@@ -116,7 +116,7 @@ namespace UserService.Application.Features.Auth.Handlers
                     RetryCount = 0
                 };
 
-                await _messagePublisher.PublishAsync(emailConfirmationEvent);
+                await _publishEndpoint.Publish(emailConfirmationEvent);
                 _logger.LogInformation("Published UserEmailConfirmationRequestedIntegrationEvent for user {UserId}", user.Id);
             }
             catch (Exception ex)

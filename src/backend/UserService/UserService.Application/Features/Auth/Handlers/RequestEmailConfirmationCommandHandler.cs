@@ -1,3 +1,4 @@
+using MassTransit;
 using MediatR;
 
 using Microsoft.AspNetCore.Identity;
@@ -9,7 +10,6 @@ using UserService.Application.Common.Models;
 using UserService.Application.Common.Models.Email;
 using UserService.Application.Events;
 using UserService.Application.Features.Auth.Commands;
-using UserService.Application.Interfaces;
 using UserService.Domain.Entities;
 
 namespace UserService.Application.Features.Auth.Handlers
@@ -20,12 +20,12 @@ namespace UserService.Application.Features.Auth.Handlers
     /// </summary>
     public class RequestEmailConfirmationCommandHandler(
         UserManager<ApplicationUser> userManager,
-        IMessagePublisher messagePublisher,
+        IPublishEndpoint publishEndpoint,
         IOptions<EmailFrontendOptions> emailFrontendOptions,
         ILogger<RequestEmailConfirmationCommandHandler> logger) : IRequestHandler<RequestEmailConfirmationCommand, Result<bool>>
     {
         private readonly UserManager<ApplicationUser> _userManager = userManager;
-        private readonly IMessagePublisher _messagePublisher = messagePublisher;
+        private readonly IPublishEndpoint _publishEndpoint = publishEndpoint;
         private readonly IOptions<EmailFrontendOptions> _emailFrontendOptions = emailFrontendOptions;
         private readonly ILogger<RequestEmailConfirmationCommandHandler> _logger = logger;
 
@@ -88,7 +88,7 @@ namespace UserService.Application.Features.Auth.Handlers
                     RetryCount = 0
                 };
 
-                await _messagePublisher.PublishAsync(emailConfirmationEvent);
+                await _publishEndpoint.Publish(emailConfirmationEvent, cancellationToken);
                 
                 _logger.LogInformation("Email confirmation request published for user {UserId} to email {Email}", 
                     user.Id, emailToConfirm);
