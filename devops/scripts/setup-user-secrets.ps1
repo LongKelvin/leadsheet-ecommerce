@@ -69,6 +69,7 @@ $serviceConfig = @{
             @{ Key = "RABBITMQ_PORT"; EnvVar = "RABBITMQ_PORT" }
             @{ Key = "RABBITMQ_USER"; EnvVar = "RABBITMQ_USER" }
             @{ Key = "RABBITMQ_PASS"; EnvVar = "RABBITMQ_PASS" }
+            @{ Key = "RABBITMQ_VIRTUALHOST"; EnvVar = "RABBITMQ_VIRTUALHOST" }
         )
     }
     LeadService = @{
