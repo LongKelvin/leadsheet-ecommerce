@@ -65,6 +65,7 @@ $serviceConfig = @{
             @{ Key = "Storage:AccessKey"; EnvVar = "MINIO_ROOT_USER" }
             @{ Key = "Storage:SecretKey"; EnvVar = "MINIO_ROOT_PASSWORD" }
             @{ Key = "Storage:Bucket"; EnvVar = "MINIO_BUCKET_NAME" }
+            @{ Key = "MessageBus:Provider"; EnvVar = "MESSAGEBUS_PROVIDER" }
             @{ Key = "RABBITMQ_HOST"; EnvVar = "RABBITMQ_HOST" }
             @{ Key = "RABBITMQ_PORT"; EnvVar = "RABBITMQ_PORT" }
             @{ Key = "RABBITMQ_USER"; EnvVar = "RABBITMQ_USER" }
@@ -77,6 +78,7 @@ $serviceConfig = @{
         Secrets = @(
             @{ Key = "ConnectionStrings:UserDbContext"; EnvVar = "ConnectionStrings__LeadDbContext" }
             @{ Key = "Redis:ConnectionString"; EnvVar = "Redis__ConnectionString" }
+            @{ Key = "MessageBus:Provider"; EnvVar = "MESSAGEBUS_PROVIDER" }
             @{ Key = "RabbitMq:HostName"; EnvVar = "RabbitMq__Host" }
             @{ Key = "RabbitMq:Port"; EnvVar = "RabbitMq__Port" }
             @{ Key = "RabbitMq:UserName"; EnvVar = "RabbitMq__User" }
@@ -95,6 +97,7 @@ $serviceConfig = @{
         ProjectPath = "src/backend/OrderService/OrderService.Api"
         Secrets = @(
             @{ Key = "ConnectionStrings:OrderDbContext"; EnvVar = "ConnectionStrings__OrderDbContext" }
+            @{ Key = "MessageBus:Provider"; EnvVar = "MESSAGEBUS_PROVIDER" }
             @{ Key = "RabbitMQ:HostName"; EnvVar = "RabbitMq__Host" }
             @{ Key = "RabbitMQ:Port"; EnvVar = "RabbitMq__Port" }
             @{ Key = "RabbitMQ:UserName"; EnvVar = "RabbitMq__User" }
@@ -109,6 +112,7 @@ $serviceConfig = @{
         ProjectPath = "src/backend/PaymentService/PaymentService.Api"
         Secrets = @(
             @{ Key = "ConnectionStrings:PaymentDbContext"; EnvVar = "ConnectionStrings__PaymentDbContext" }
+            @{ Key = "MessageBus:Provider"; EnvVar = "MESSAGEBUS_PROVIDER" }
             @{ Key = "Stripe:SecretKey"; EnvVar = "STRIPE_SECRET_KEY" }
             @{ Key = "Stripe:PublishableKey"; EnvVar = "STRIPE_PUBLISHABLE_KEY" }
             @{ Key = "Stripe:WebhookSecret"; EnvVar = "STRIPE_WEBHOOK_SECRET" }
@@ -124,6 +128,7 @@ $serviceConfig = @{
         ProjectPath = "src/backend/SheetImageProcessingService/SheetImageProcessingService.Host"
         Secrets = @(
             @{ Key = "Storage:Provider"; EnvVar = "SheetImageProcessing__Storage__Provider" }
+            @{ Key = "MessageBus:Provider"; EnvVar = "MESSAGEBUS_PROVIDER" }
             @{ Key = "Storage:Minio:Endpoint"; EnvVar = "MINIO_ENDPOINT" }
             @{ Key = "Storage:Minio:AccessKey"; EnvVar = "MINIO_ROOT_USER" }
             @{ Key = "Storage:Minio:SecretKey"; EnvVar = "MINIO_ROOT_PASSWORD" }
@@ -138,6 +143,7 @@ $serviceConfig = @{
         ProjectPath = "src/backend/FileDeliveryService/FileDeliveryService.Api"
         Secrets = @(
             @{ Key = "ConnectionStrings:DeliveryDbContext"; EnvVar = "ConnectionStrings__DeliveryDbContext" }
+            @{ Key = "MessageBus:Provider"; EnvVar = "MESSAGEBUS_PROVIDER" }
             @{ Key = "RabbitMQ:HostName"; EnvVar = "RabbitMq__Host" }
             @{ Key = "RabbitMQ:Port"; EnvVar = "RabbitMq__Port" }
             @{ Key = "RabbitMQ:UserName"; EnvVar = "RabbitMq__User" }
@@ -157,6 +163,7 @@ $serviceConfig = @{
         ProjectPath = "src/backend/NotificationService/NotificationService.Api"
         Secrets = @(
             @{ Key = "ConnectionStrings:NotificationDbContext"; EnvVar = "ConnectionStrings__NotificationDbContext" }
+            @{ Key = "MessageBus:Provider"; EnvVar = "MESSAGEBUS_PROVIDER" }
             @{ Key = "RabbitMQ:HostName"; EnvVar = "RabbitMq__Host" }
             @{ Key = "RabbitMQ:Port"; EnvVar = "RabbitMq__Port" }
             @{ Key = "RabbitMQ:UserName"; EnvVar = "RabbitMq__User" }
