@@ -24,6 +24,8 @@ public record OrderPaidEvent
 {
     public Guid OrderId { get; init; }
     public Guid UserId { get; init; }
+    public string BuyerEmail { get; init; } = string.Empty;
+    public string? BuyerName { get; init; }
     public decimal Amount { get; init; }
     public DateTime PaidAt { get; init; }
     public List<OrderLineItem> LineItems { get; init; } = new();
