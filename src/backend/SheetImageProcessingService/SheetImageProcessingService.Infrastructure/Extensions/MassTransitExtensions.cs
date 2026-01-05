@@ -47,11 +47,11 @@ public static class MassTransitExtensions
                 {
                     var options = context.GetRequiredService<IOptions<MessageBusOptions>>().Value;
 
-                    var hostValue = configuration[options.RabbitMQ.Host];
+                    var hostValue = configuration[options.RabbitMQ.Host] ?? "localhost";
                     var portValue = configuration[options.RabbitMQ.Port.ToString()];
-                    var usernameValue = configuration[options.RabbitMQ.Username];
-                    var passwordValue = configuration[options.RabbitMQ.Password];
-                    var virtualHostValue = configuration[options.RabbitMQ.VirtualHost];
+                    var usernameValue = configuration[options.RabbitMQ.Username] ?? "guest";
+                    var passwordValue = configuration[options.RabbitMQ.Password] ?? "guest";
+                    var virtualHostValue = configuration[options.RabbitMQ.VirtualHost] ?? "/";
 
                     cfg.Host(hostValue, virtualHostValue, h =>
                     {

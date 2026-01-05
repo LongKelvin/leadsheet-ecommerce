@@ -38,10 +38,10 @@ public static class MassTransitExtensions
                     var options = context.GetRequiredService<IOptions<MessageBusOptions>>().Value;
                     var rabbitConfig = options.RabbitMQ;
 
-                    cfg.Host(rabbitConfig.Host, rabbitConfig.VirtualHost, h =>
+                    cfg.Host(rabbitConfig.Host ?? "localhost", rabbitConfig.VirtualHost ?? "/", h =>
                     {
-                        h.Username(rabbitConfig.Username);
-                        h.Password(rabbitConfig.Password);
+                        h.Username(rabbitConfig.Username ?? "guest");
+                        h.Password(rabbitConfig.Password ?? "guest");
                     });
 
                     cfg.UseMessageRetry(r =>
