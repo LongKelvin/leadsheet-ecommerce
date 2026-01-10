@@ -1,24 +1,33 @@
 using MassTransit;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using PaymentService.Domain.Events;
+using PaymentService.Infrastructure.Configuration;
 using PaymentService.Infrastructure.Messaging.Events;
 
 namespace PaymentService.Infrastructure.Messaging.Publishers;
 
 /// <summary>
-/// Domain event handler that publishes integration events to RabbitMQ.
+/// Domain event handler that publishes integration events.
+/// Uses Azure Service Bus when configured, otherwise falls back to RabbitMQ via MassTransit.
 /// Converts domain events to integration events for cross-service communication.
 /// </summary>
 public sealed class DomainEventPublisher : IDomainEventPublisher
 {
     private readonly IPublishEndpoint _publishEndpoint;
+    private readonly ServiceBusDomainEventPublisher _serviceBusPublisher;
+    private readonly ServiceBusOptions _serviceBusOptions;
     private readonly ILogger<DomainEventPublisher> _logger;
 
     public DomainEventPublisher(
         IPublishEndpoint publishEndpoint,
+        ServiceBusDomainEventPublisher serviceBusPublisher,
+        IOptions<ServiceBusOptions> serviceBusOptions,
         ILogger<DomainEventPublisher> logger)
     {
         _publishEndpoint = publishEndpoint;
+        _serviceBusPublisher = serviceBusPublisher;
+        _serviceBusOptions = serviceBusOptions.Value;
         _logger = logger;
     }
 
@@ -40,7 +49,14 @@ public sealed class DomainEventPublisher : IDomainEventPublisher
             "Publishing PaymentSucceededIntegrationEvent for payment {PaymentId}, order {OrderId}",
             domainEvent.PaymentId, domainEvent.OrderId);
 
-        await _publishEndpoint.Publish(integrationEvent, cancellationToken);
+        if (_serviceBusOptions.IsConfigured)
+        {
+            await _serviceBusPublisher.PublishPaymentSucceededAsync(integrationEvent, cancellationToken);
+        }
+        else
+        {
+            await _publishEndpoint.Publish(integrationEvent, cancellationToken);
+        }
 
         _logger.LogInformation("PaymentSucceededIntegrationEvent published successfully.");
     }
@@ -61,7 +77,14 @@ public sealed class DomainEventPublisher : IDomainEventPublisher
             "Publishing PaymentFailedIntegrationEvent for payment {PaymentId}, order {OrderId}",
             domainEvent.PaymentId, domainEvent.OrderId);
 
-        await _publishEndpoint.Publish(integrationEvent, cancellationToken);
+        if (_serviceBusOptions.IsConfigured)
+        {
+            await _serviceBusPublisher.PublishPaymentFailedAsync(integrationEvent, cancellationToken);
+        }
+        else
+        {
+            await _publishEndpoint.Publish(integrationEvent, cancellationToken);
+        }
 
         _logger.LogInformation("PaymentFailedIntegrationEvent published successfully.");
     }
@@ -86,7 +109,14 @@ public sealed class DomainEventPublisher : IDomainEventPublisher
             "Publishing PaymentRefundedIntegrationEvent for payment {PaymentId}, order {OrderId}",
             domainEvent.PaymentId, domainEvent.OrderId);
 
-        await _publishEndpoint.Publish(integrationEvent, cancellationToken);
+        if (_serviceBusOptions.IsConfigured)
+        {
+            await _serviceBusPublisher.PublishPaymentRefundedAsync(integrationEvent, cancellationToken);
+        }
+        else
+        {
+            await _publishEndpoint.Publish(integrationEvent, cancellationToken);
+        }
 
         _logger.LogInformation("PaymentRefundedIntegrationEvent published successfully.");
     }

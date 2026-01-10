@@ -57,6 +57,10 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddOptions<ServiceBusOptions>()
+            .Bind(configuration.GetSection(ServiceBusOptions.SectionName))
+            .ValidateOnStart();
+
         services.AddOptions<StripeOptions>()
             .Bind(configuration.GetSection(StripeOptions.SectionName))
             .ValidateDataAnnotations()
@@ -112,6 +116,10 @@ public static class DependencyInjection
 
     private static void AddMessaging(this IServiceCollection services)
     {
+        // Service Bus publisher (used when Service Bus is configured)
+        services.AddSingleton<ServiceBusDomainEventPublisher>();
+        
+        // Domain event publisher (uses Service Bus or RabbitMQ based on configuration)
         services.AddScoped<IDomainEventPublisher, DomainEventPublisher>();
 
         services.AddMassTransit(x =>
