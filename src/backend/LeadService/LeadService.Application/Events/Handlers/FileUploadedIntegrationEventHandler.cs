@@ -75,22 +75,21 @@ public class FileUploadedIntegrationEventHandler
                 "Successfully processed file attachment for LeadSheet {LeadSheetId}: FileId={FileId}, Purpose={Purpose}, FileType={FileType}, IsConfirmed={IsConfirmed}",
                 eventData.EntityId, eventData.FileId, eventData.Purpose, fileType, leadSheetFile.IsConfirmed);
 
-            // Cache the public URL in LeadSheet entity for zero-latency frontend access
+            // Store ObjectKey in LeadSheet entity (URL will be generated dynamically during mapping)
             var leadSheet = await _leadSheetRepository.GetByIdAsync(eventData.EntityId, cancellationToken);
             if (leadSheet == null)
             {
-                _logger.LogWarning("LeadSheet not found when attempting to cache URL: {LeadSheetId}", eventData.EntityId);
+                _logger.LogWarning("LeadSheet not found when attempting to store ObjectKey: {LeadSheetId}", eventData.EntityId);
                 return;
             }
 
-            // Update URL cache based on file purpose
+            // Update ObjectKey reference based on file purpose (URL not stored - generated dynamically)
             switch (eventData.Purpose?.ToLowerInvariant())
             {
                 case "main":
                     leadSheet.UpdateMainFile(
                         fileId: eventData.FileId,
-                        objectKey: eventData.ObjectKey,
-                        url: eventData.PublicUrl);
+                        objectKey: eventData.ObjectKey);
                     
                     // Transition to Ready status if still in Draft
                     if (leadSheet.Status == LeadSheetStatus.Draft)
@@ -99,44 +98,42 @@ public class FileUploadedIntegrationEventHandler
                     }
                     
                     _logger.LogInformation(
-                        "Cached main file URL for LeadSheet {LeadSheetId}: PublicUrl={PublicUrl}",
-                        leadSheet.Id, eventData.PublicUrl);
+                        "Stored main file ObjectKey for LeadSheet {LeadSheetId}: ObjectKey={ObjectKey}",
+                        leadSheet.Id, eventData.ObjectKey);
                     break;
 
                 case "thumbnail":
                     leadSheet.UpdateThumbnail(
                         fileId: eventData.FileId,
-                        objectKey: eventData.ObjectKey,
-                        url: eventData.PublicUrl);
+                        objectKey: eventData.ObjectKey);
                     
                     _logger.LogInformation(
-                        "Cached thumbnail URL for LeadSheet {LeadSheetId}: PublicUrl={PublicUrl}",
-                        leadSheet.Id, eventData.PublicUrl);
+                        "Stored thumbnail ObjectKey for LeadSheet {LeadSheetId}: ObjectKey={ObjectKey}",
+                        leadSheet.Id, eventData.ObjectKey);
                     break;
 
                 case "audio":
                     leadSheet.UpdateAudioPreview(
                         fileId: eventData.FileId,
-                        objectKey: eventData.ObjectKey,
-                        url: eventData.PublicUrl);
+                        objectKey: eventData.ObjectKey);
                     
                     _logger.LogInformation(
-                        "Cached audio preview URL for LeadSheet {LeadSheetId}: PublicUrl={PublicUrl}",
-                        leadSheet.Id, eventData.PublicUrl);
+                        "Stored audio preview ObjectKey for LeadSheet {LeadSheetId}: ObjectKey={ObjectKey}",
+                        leadSheet.Id, eventData.ObjectKey);
                     break;
 
                 default:
                     _logger.LogDebug(
-                        "No URL caching required for purpose: {Purpose}",
+                        "No ObjectKey storage required for purpose: {Purpose}",
                         eventData.Purpose);
                     return; // Don't update repository for other purposes
             }
 
-            // Save the updated LeadSheet with cached URL
+            // Save the updated LeadSheet with ObjectKey reference
             await _leadSheetRepository.UpdateAsync(leadSheet, cancellationToken);
             
             _logger.LogInformation(
-                "Successfully updated LeadSheet {LeadSheetId} with cached URL for {Purpose} file",
+                "Successfully updated LeadSheet {LeadSheetId} with ObjectKey for {Purpose} file (URL will be generated dynamically)",
                 leadSheet.Id, eventData.Purpose);
         }
         catch (Exception ex)

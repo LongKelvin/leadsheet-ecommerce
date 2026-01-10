@@ -1,4 +1,5 @@
 using LeadService.Application.DTOs;
+using LeadService.Application.Common;
 using LeadService.Domain.Entities;
 using LeadService.Domain.Enums;
 
@@ -6,6 +7,33 @@ namespace LeadService.Application.Mappers;
 
 public static class LeadSheetMapper
 {
+    private static string? _storagePublicEndpoint;
+    private static string? _storageBucketName;
+
+    /// <summary>
+    /// Configure storage settings for URL generation (call during app startup)
+    /// </summary>
+    public static void ConfigureStorage(string publicEndpoint, string bucketName)
+    {
+        _storagePublicEndpoint = publicEndpoint?.TrimEnd('/');
+        _storageBucketName = bucketName;
+    }
+
+    /// <summary>
+    /// Generate full URL from object key using configured storage provider
+    /// </summary>
+    private static string? GenerateFileUrl(string? objectKey)
+    {
+        if (string.IsNullOrWhiteSpace(objectKey) || 
+            string.IsNullOrWhiteSpace(_storagePublicEndpoint) || 
+            string.IsNullOrWhiteSpace(_storageBucketName))
+        {
+            return null;
+        }
+
+        return $"{_storagePublicEndpoint}/{_storageBucketName}/{objectKey}";
+    }
+
     public static LeadSheetDto ToDto(LeadSheet leadSheet)
     {
         // Extract person data from normalized relationships
@@ -49,7 +77,7 @@ public static class LeadSheetMapper
             {
                 FileId = mainFile.FileId,
                 ObjectKey = mainFile.ObjectKey,
-                Url = $"/api/files/{mainFile.FileId}", // URL will be resolved by FileStorageService
+                Url = GenerateFileUrl(mainFile.ObjectKey), // Generate URL from ObjectKey + storage config
                 ContentType = mainFile.MimeType ?? "application/pdf",
                 FileSize = mainFile.FileSizeBytes ?? 0,
                 DisplaySize = FormatFileSize(mainFile.FileSizeBytes ?? 0)
@@ -59,7 +87,7 @@ public static class LeadSheetMapper
             {
                 FileId = audioPreview.FileId,
                 ObjectKey = audioPreview.ObjectKey,
-                Url = $"/api/files/{audioPreview.FileId}",
+                Url = GenerateFileUrl(audioPreview.ObjectKey), // Generate URL from ObjectKey + storage config
                 ContentType = audioPreview.MimeType ?? "audio/mpeg",
                 FileSize = audioPreview.FileSizeBytes ?? 0,
                 DisplaySize = FormatFileSize(audioPreview.FileSizeBytes ?? 0)
@@ -69,18 +97,18 @@ public static class LeadSheetMapper
             {
                 FileId = thumbnail.FileId,
                 ObjectKey = thumbnail.ObjectKey,
-                Url = $"/api/files/{thumbnail.FileId}",
+                Url = GenerateFileUrl(thumbnail.ObjectKey), // Generate URL from ObjectKey + storage config
                 ContentType = thumbnail.MimeType ?? "image/jpeg",
                 FileSize = thumbnail.FileSizeBytes ?? 0,
                 DisplaySize = FormatFileSize(thumbnail.FileSizeBytes ?? 0)
             } : null,
 
-            PdfPreviewUrls = leadSheet.PreviewUrls.ToDictionary(),
+            PdfPreviewUrls = null, // Preview URLs not persisted - can be generated on-demand if needed
 
-            // File URLs for API compatibility - use cached public URLs for zero-latency frontend access
-            MainFileUrl = leadSheet.MainFileUrl ?? mainFile?.ObjectKey,
-            AudioPreviewUrl = leadSheet.AudioPreviewUrl ?? audioPreview?.ObjectKey,
-            ThumbnailUrl = leadSheet.ThumbnailUrl ?? thumbnail?.ObjectKey,
+            // File URLs generated dynamically from ObjectKeys and storage provider config
+            MainFileUrl = GenerateFileUrl(leadSheet.MainFileObjectKey),
+            AudioPreviewUrl = GenerateFileUrl(leadSheet.AudioPreviewObjectKey),
+            ThumbnailUrl = GenerateFileUrl(leadSheet.ThumbnailObjectKey),
 
             // Status tracking
             Status = leadSheet.Status,

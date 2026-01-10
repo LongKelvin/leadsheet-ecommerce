@@ -56,51 +56,33 @@ public class SheetPreviewGeneratedEventHandler
             // Update thumbnail if provided
             if (!string.IsNullOrEmpty(eventData.ThumbnailKey))
             {
-                // Construct full public URL from object key (for backward compatibility with existing code)
-                var thumbnailUrl = $"{publicEndpoint}/{bucketName}/{eventData.ThumbnailKey}";
-
                 // Generate a placeholder FileId since SheetImageProcessingService doesn't track FileStorage FileIds
                 // The object key is the source of truth for locating files
                 var thumbnailFileId = Guid.NewGuid();
 
                 _logger.LogDebug(
-                    "Updating thumbnail for leadsheet {LeadSheetId}: ObjectKey={ThumbnailKey}, URL={ThumbnailUrl}",
-                    eventData.LeadSheetId, eventData.ThumbnailKey, thumbnailUrl);
+                    "Updating thumbnail for leadsheet {LeadSheetId}: ObjectKey={ThumbnailKey}",
+                    eventData.LeadSheetId, eventData.ThumbnailKey);
 
+                // Store ObjectKey only - URL will be generated dynamically during mapping
                 leadSheet.UpdateThumbnail(
                     thumbnailFileId,
-                    eventData.ThumbnailKey,
-                    thumbnailUrl);
+                    eventData.ThumbnailKey);
 
-                _logger.LogInformation("Thumbnail updated for leadsheet {LeadSheetId}: {ThumbnailUrl}",
-                    eventData.LeadSheetId, thumbnailUrl);
+                _logger.LogInformation("Thumbnail ObjectKey updated for leadsheet {LeadSheetId}: {ThumbnailKey}",
+                    eventData.LeadSheetId, eventData.ThumbnailKey);
             }
 
-            // Clear existing preview URLs before adding new ones (in case of regeneration)
+            // Preview URLs are now generated dynamically during mapping - no need to store them
+            // Clear any existing preview URLs (they shouldn't exist but just in case)
             leadSheet.ClearPreviewUrls();
 
-            // Add preview URLs for all pages - store full MinIO URLs for direct access
+            // Log preview keys for debugging but don't store URLs
             if (eventData.PreviewKeys.Count > 0)
             {
-                _logger.LogDebug("Adding {PreviewCount} preview URLs for leadsheet {LeadSheetId}",
-                    eventData.PreviewKeys.Count, eventData.LeadSheetId);
-
-                for (int i = 0; i < eventData.PreviewKeys.Count; i++)
-                {
-                    var previewKey = eventData.PreviewKeys[i];
-                    var previewUrl = $"{publicEndpoint}/{bucketName}/{previewKey}";
-
-                    // Use 1-based page numbering for frontend display
-                    var pageKey = $"page-{i + 1}";
-
-                    leadSheet.AddPreviewUrl(pageKey, previewUrl);
-
-                    _logger.LogTrace("Added preview URL: Page={PageKey}, ObjectKey={PreviewKey}, URL={PreviewUrl}",
-                        pageKey, previewKey, previewUrl);
-                }
-
-                _logger.LogInformation("Added {PreviewCount} preview URLs for leadsheet {LeadSheetId} (TotalPages={TotalPages})",
-                    eventData.PreviewKeys.Count, eventData.LeadSheetId, eventData.TotalPages);
+                _logger.LogInformation(
+                    "Preview generation completed for leadsheet {LeadSheetId}: {PreviewCount} preview pages generated (URLs will be generated dynamically)",
+                    eventData.LeadSheetId, eventData.PreviewKeys.Count);
             }
 
             // Update preview page count
