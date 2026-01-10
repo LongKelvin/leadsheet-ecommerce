@@ -75,7 +75,10 @@ public static class LeadSheetMapper
                 DisplaySize = FormatFileSize(thumbnail.FileSizeBytes ?? 0)
             } : null,
 
-            PdfPreviewUrls = leadSheet.PreviewUrls.ToDictionary(),
+            PdfPreviewUrls = leadSheet.PreviewUrls.ToDictionary(
+                kvp => kvp.Key,
+                kvp => $"/api/files/by-key?key={Uri.EscapeDataString(kvp.Value)}"
+            ),
 
             // File URLs for API compatibility - use cached public URLs for zero-latency frontend access
             MainFileUrl = leadSheet.MainFileUrl ?? mainFile?.ObjectKey,

@@ -56,7 +56,7 @@ public class SheetPreviewGeneratedEventHandler
             // Update thumbnail if provided
             if (!string.IsNullOrEmpty(eventData.ThumbnailKey))
             {
-                // Construct full public URL from object key
+                // Construct full public URL from object key (for backward compatibility with existing code)
                 var thumbnailUrl = $"{publicEndpoint}/{bucketName}/{eventData.ThumbnailKey}";
 
                 // Generate a placeholder FileId since SheetImageProcessingService doesn't track FileStorage FileIds
@@ -80,23 +80,24 @@ public class SheetPreviewGeneratedEventHandler
             leadSheet.ClearPreviewUrls();
 
             // Add preview URLs for all pages
+            // Store ONLY object keys, not full URLs. The mapper will construct proper API Gateway URLs.
             if (eventData.PreviewKeys.Count > 0)
             {
-                _logger.LogDebug("Adding {PreviewCount} preview URLs for leadsheet {LeadSheetId}",
+                _logger.LogDebug("Adding {PreviewCount} preview object keys for leadsheet {LeadSheetId}",
                     eventData.PreviewKeys.Count, eventData.LeadSheetId);
 
                 for (int i = 0; i < eventData.PreviewKeys.Count; i++)
                 {
                     var previewKey = eventData.PreviewKeys[i];
-                    var previewUrl = $"{publicEndpoint}/{bucketName}/{previewKey}";
 
                     // Use 1-based page numbering for frontend display
                     var pageKey = $"page-{i + 1}";
 
-                    leadSheet.AddPreviewUrl(pageKey, previewUrl);
+                    // Store object key directly (no URL construction here)
+                    leadSheet.AddPreviewUrl(pageKey, previewKey);
 
-                    _logger.LogTrace("Added preview URL: Page={PageKey}, ObjectKey={PreviewKey}, URL={PreviewUrl}",
-                        pageKey, previewKey, previewUrl);
+                    _logger.LogTrace("Added preview object key: Page={PageKey}, ObjectKey={PreviewKey}",
+                        pageKey, previewKey);
                 }
 
                 _logger.LogInformation("Added {PreviewCount} preview URLs for leadsheet {LeadSheetId} (TotalPages={TotalPages})",
