@@ -103,7 +103,12 @@ public static class LeadSheetMapper
                 DisplaySize = FormatFileSize(thumbnail.FileSizeBytes ?? 0)
             } : null,
 
-            PdfPreviewUrls = null, // Preview URLs not persisted - can be generated on-demand if needed
+            // Generate preview URLs dynamically from stored object keys
+            PdfPreviewUrls = leadSheet.PreviewObjectKeys?.ToDictionary(
+                kvp => kvp.Key,
+                kvp => GenerateFileUrl(kvp.Value)
+            ).Where(kvp => kvp.Value != null)
+             .ToDictionary(kvp => kvp.Key, kvp => kvp.Value!),
 
             // File URLs generated dynamically from ObjectKeys and storage provider config
             MainFileUrl = GenerateFileUrl(leadSheet.MainFileObjectKey),
