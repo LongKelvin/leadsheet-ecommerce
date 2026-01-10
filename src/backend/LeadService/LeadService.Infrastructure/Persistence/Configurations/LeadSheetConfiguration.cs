@@ -128,6 +128,10 @@ public class LeadSheetConfiguration : IEntityTypeConfiguration<LeadSheet>
             .HasColumnName("preview_urls")
             .HasColumnType("jsonb");
 
+        builder.Property("_previewObjectKeys")
+            .HasColumnName("preview_object_keys")
+            .HasColumnType("jsonb");
+
         // Foreign Keys for related entities
         builder.Property(x => x.PricingId)
             .HasColumnName("pricing_id");
@@ -259,5 +263,6 @@ public class LeadSheetConfiguration : IEntityTypeConfiguration<LeadSheet>
         builder.Ignore(x => x.IsPublic);           // Computed property
         builder.Ignore(x => x.IsDraft);            // Computed property
         builder.Ignore(x => x.PreviewUrls);        // Readonly wrapper for _previewUrls
+        builder.Ignore(x => x.PreviewObjectKeys);  // Readonly wrapper for _previewObjectKeys
     }
 }

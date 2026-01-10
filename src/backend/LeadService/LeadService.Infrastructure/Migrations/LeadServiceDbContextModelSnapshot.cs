@@ -418,6 +418,11 @@ namespace LeadService.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("visibility");
 
+                    b.Property<Dictionary<string, string>>("_previewObjectKeys")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("preview_object_keys");
+
                     b.Property<Dictionary<string, string>>("_previewUrls")
                         .IsRequired()
                         .HasColumnType("jsonb")

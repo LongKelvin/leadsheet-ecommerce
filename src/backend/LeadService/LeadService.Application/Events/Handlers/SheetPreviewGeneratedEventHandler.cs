@@ -73,16 +73,29 @@ public class SheetPreviewGeneratedEventHandler
                     eventData.LeadSheetId, eventData.ThumbnailKey);
             }
 
-            // Preview URLs are now generated dynamically during mapping - no need to store them
-            // Clear any existing preview URLs (they shouldn't exist but just in case)
+            // Store preview object keys - URLs will be generated dynamically during mapping
+            // Clear any existing preview URLs and object keys first
             leadSheet.ClearPreviewUrls();
+            leadSheet.ClearPreviewObjectKeys();
 
-            // Log preview keys for debugging but don't store URLs
+            // Store each preview page's object key
             if (eventData.PreviewKeys.Count > 0)
             {
+                for (int i = 0; i < eventData.PreviewKeys.Count; i++)
+                {
+                    var pageKey = $"page-{i + 1}"; // page-1, page-2, etc.
+                    var objectKey = eventData.PreviewKeys[i];
+                    
+                    leadSheet.AddPreviewObjectKey(pageKey, objectKey);
+                    
+                    _logger.LogDebug(
+                        "Added preview object key for leadsheet {LeadSheetId}: {PageKey} => {ObjectKey}",
+                        eventData.LeadSheetId, pageKey, objectKey);
+                }
+
                 _logger.LogInformation(
-                    "Preview generation completed for leadsheet {LeadSheetId}: {PreviewCount} preview pages generated (URLs will be generated dynamically)",
-                    eventData.LeadSheetId, eventData.PreviewKeys.Count);
+                    "Stored {PreviewCount} preview object keys for leadsheet {LeadSheetId} (URLs will be generated dynamically)",
+                    eventData.PreviewKeys.Count, eventData.LeadSheetId);
             }
 
             // Update preview page count
