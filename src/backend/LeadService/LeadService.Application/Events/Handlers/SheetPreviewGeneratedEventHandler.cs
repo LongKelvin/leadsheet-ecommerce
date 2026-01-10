@@ -79,25 +79,24 @@ public class SheetPreviewGeneratedEventHandler
             // Clear existing preview URLs before adding new ones (in case of regeneration)
             leadSheet.ClearPreviewUrls();
 
-            // Add preview URLs for all pages
-            // Store ONLY object keys, not full URLs. The mapper will construct proper API Gateway URLs.
+            // Add preview URLs for all pages - store full MinIO URLs for direct access
             if (eventData.PreviewKeys.Count > 0)
             {
-                _logger.LogDebug("Adding {PreviewCount} preview object keys for leadsheet {LeadSheetId}",
+                _logger.LogDebug("Adding {PreviewCount} preview URLs for leadsheet {LeadSheetId}",
                     eventData.PreviewKeys.Count, eventData.LeadSheetId);
 
                 for (int i = 0; i < eventData.PreviewKeys.Count; i++)
                 {
                     var previewKey = eventData.PreviewKeys[i];
+                    var previewUrl = $"{publicEndpoint}/{bucketName}/{previewKey}";
 
                     // Use 1-based page numbering for frontend display
                     var pageKey = $"page-{i + 1}";
 
-                    // Store object key directly (no URL construction here)
-                    leadSheet.AddPreviewUrl(pageKey, previewKey);
+                    leadSheet.AddPreviewUrl(pageKey, previewUrl);
 
-                    _logger.LogTrace("Added preview object key: Page={PageKey}, ObjectKey={PreviewKey}",
-                        pageKey, previewKey);
+                    _logger.LogTrace("Added preview URL: Page={PageKey}, ObjectKey={PreviewKey}, URL={PreviewUrl}",
+                        pageKey, previewKey, previewUrl);
                 }
 
                 _logger.LogInformation("Added {PreviewCount} preview URLs for leadsheet {LeadSheetId} (TotalPages={TotalPages})",
