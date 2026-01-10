@@ -128,6 +128,10 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        // Azure Service Bus (optional - for Azure deployments)
+        services.AddOptions<ServiceBusOptions>()
+            .Bind(configuration.GetSection(ServiceBusOptions.SectionName));
+
         // External service URLs
         services.AddOptions<ServicesOptions>()
             .Bind(configuration.GetSection(ServicesOptions.SectionName))
@@ -145,6 +149,7 @@ public static class DependencyInjection
 
     /// <summary>
     /// Configures RabbitMQ messaging services for consuming payment events.
+    /// Also registers Azure Service Bus consumers for Azure deployments.
     /// </summary>
     private static IServiceCollection AddMessagingServices(this IServiceCollection services)
     {
@@ -153,10 +158,15 @@ public static class DependencyInjection
         services.AddScoped<PaymentFailedEventHandler>();
         services.AddScoped<PaymentRefundedEventHandler>();
 
-        // Register background services for consuming payment events
+        // Register RabbitMQ background services (will skip if Service Bus is configured)
         services.AddHostedService<PaymentSucceededEventConsumer>();
         services.AddHostedService<PaymentFailedEventConsumer>();
         services.AddHostedService<PaymentRefundedEventConsumer>();
+
+        // Register Azure Service Bus consumers (will skip if not configured)
+        services.AddHostedService<ServiceBusPaymentSucceededConsumer>();
+        services.AddHostedService<ServiceBusPaymentFailedConsumer>();
+        services.AddHostedService<ServiceBusPaymentRefundedConsumer>();
 
         return services;
     }

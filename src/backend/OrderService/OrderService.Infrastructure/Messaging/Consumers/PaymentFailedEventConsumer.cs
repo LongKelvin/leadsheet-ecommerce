@@ -21,21 +21,31 @@ public sealed class PaymentFailedEventConsumer : BackgroundService
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<PaymentFailedEventConsumer> _logger;
     private readonly RabbitMQOptions _options;
+    private readonly ServiceBusOptions _serviceBusOptions;
     private IConnection? _connection;
     private IChannel? _channel;
 
     public PaymentFailedEventConsumer(
         IServiceProvider serviceProvider,
         ILogger<PaymentFailedEventConsumer> logger,
-        IOptions<RabbitMQOptions> options)
+        IOptions<RabbitMQOptions> options,
+        IOptions<ServiceBusOptions> serviceBusOptions)
     {
         _serviceProvider = serviceProvider;
         _logger = logger;
         _options = options.Value;
+        _serviceBusOptions = serviceBusOptions.Value;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // Skip RabbitMQ consumer when Service Bus is configured (Azure deployment)
+        if (_serviceBusOptions.IsConfigured)
+        {
+            _logger.LogInformation("Service Bus is configured. Skipping RabbitMQ PaymentFailedEventConsumer.");
+            return;
+        }
+
         try
         {
             var factory = new ConnectionFactory
