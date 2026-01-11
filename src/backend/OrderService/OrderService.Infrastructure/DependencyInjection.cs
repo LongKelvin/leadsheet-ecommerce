@@ -78,12 +78,22 @@ public static class DependencyInjection
             client.Timeout = TimeSpan.FromSeconds(30);
         });
 
-        // Register event publisher using Options pattern
+        // Register event publisher - use Service Bus if configured, otherwise RabbitMQ
         services.AddSingleton<IEventPublisher>(sp =>
         {
-            var logger = sp.GetRequiredService<ILogger<RabbitMQEventPublisher>>();
-            var options = sp.GetRequiredService<IOptions<RabbitMQOptions>>();
-            return new RabbitMQEventPublisher(options, logger, options.Value.Exchange);
+            var serviceBusOptions = sp.GetRequiredService<IOptions<ServiceBusOptions>>().Value;
+            
+            if (serviceBusOptions.IsConfigured)
+            {
+                var logger = sp.GetRequiredService<ILogger<ServiceBusEventPublisher>>();
+                return new ServiceBusEventPublisher(sp.GetRequiredService<IOptions<ServiceBusOptions>>(), logger);
+            }
+            else
+            {
+                var logger = sp.GetRequiredService<ILogger<RabbitMQEventPublisher>>();
+                var options = sp.GetRequiredService<IOptions<RabbitMQOptions>>();
+                return new RabbitMQEventPublisher(options, logger, options.Value.Exchange);
+            }
         });
 
         // Register RabbitMQ messaging services
