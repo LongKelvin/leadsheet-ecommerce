@@ -55,13 +55,17 @@ try
     builder.Services.AddInfrastructure(builder.Configuration);
 
     // Add CORS
+    var corsOrigins = builder.Configuration.GetSection("CorsOrigins").Get<string[]>() 
+        ?? new[] { "http://localhost:4200", "https://localhost:4200", "http://localhost:5041", "https://localhost:5041" };
+
     builder.Services.AddCors(options =>
     {
         options.AddPolicy("AllowAll", policy =>
         {
-            policy.AllowAnyOrigin()
+            policy.WithOrigins(corsOrigins)
                   .AllowAnyMethod()
-                  .AllowAnyHeader();
+                  .AllowAnyHeader()
+                  .AllowCredentials();
         });
     });
 
@@ -93,20 +97,20 @@ try
 
     var app = builder.Build();
 
-    // Run database migrations in development
-    if (app.Environment.IsDevelopment())
+    // Database migration on startup (controlled by configuration)
+    if (app.Configuration.GetValue<bool>("AllowMigrateDbAtStartUp"))
     {
         using var scope = app.Services.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<PaymentDbContext>();
         try
         {
-            Log.Information("Running database migrations...");
+            Log.Information("Starting database migration...");
             await dbContext.Database.MigrateAsync();
-            Log.Information("Database migrations completed successfully");
+            Log.Information("Database migration completed successfully");
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "Error running database migrations");
+            Log.Error(ex, "Database migration failed");
         }
     }
 
