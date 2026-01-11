@@ -17,7 +17,7 @@ properties:
         command:
           - /bin/sh
           - -c
-          - stripe listen --forward-to https://payment-service.yellowplant-25078e33.japaneast.azurecontainerapps.io/api/webhooks/stripe
+          - stripe listen --forward-to https://payment-service.yellowplant-25078e33.japaneast.azurecontainerapps.io/api/payments/webhooks/stripe
     scale:
       minReplicas: 0
       maxReplicas: 1
