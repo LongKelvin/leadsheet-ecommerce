@@ -205,6 +205,42 @@ public sealed class StripePaymentProvider : IPaymentProvider
                     Metadata = paymentIntent.Metadata?.ToDictionary(kvp => kvp.Key, kvp => kvp.Value)
                 });
             }
+            else if (stripeEvent.Type == "charge.succeeded")
+            {
+                // charge.succeeded is sent alongside payment_intent.succeeded
+                // We handle payment_intent events, so we can safely acknowledge and skip charge events
+                _logger.LogInformation("Charge succeeded event received (will be handled via payment_intent.succeeded): {EventId}", stripeEvent.Id);
+                var charge = (Charge)stripeEvent.Data.Object;
+                
+                return Task.FromResult<PaymentWebhookEvent?>(new PaymentWebhookEvent
+                {
+                    EventId = stripeEvent.Id,
+                    EventType = stripeEvent.Type,
+                    ProviderPaymentId = charge.PaymentIntentId ?? charge.Id,
+                    Status = PaymentWebhookStatus.Succeeded,
+                    AmountInCents = charge.Amount,
+                    Currency = charge.Currency,
+                    Metadata = charge.Metadata?.ToDictionary(kvp => kvp.Key, kvp => kvp.Value)
+                });
+            }
+            else if (stripeEvent.Type == "charge.updated")
+            {
+                // charge.updated events are informational, typically sent during payment processing
+                // We acknowledge them but don't need to update payment status
+                _logger.LogInformation("Charge updated event received (informational): {EventId}", stripeEvent.Id);
+                var charge = (Charge)stripeEvent.Data.Object;
+                
+                return Task.FromResult<PaymentWebhookEvent?>(new PaymentWebhookEvent
+                {
+                    EventId = stripeEvent.Id,
+                    EventType = stripeEvent.Type,
+                    ProviderPaymentId = charge.PaymentIntentId ?? charge.Id,
+                    Status = PaymentWebhookStatus.Processing,
+                    AmountInCents = charge.Amount,
+                    Currency = charge.Currency,
+                    Metadata = charge.Metadata?.ToDictionary(kvp => kvp.Key, kvp => kvp.Value)
+                });
+            }
             else if (stripeEvent.Type == "charge.refunded")
             {
                 var charge = (Charge)stripeEvent.Data.Object;
