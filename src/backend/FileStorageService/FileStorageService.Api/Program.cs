@@ -6,6 +6,7 @@ using FileStorageService.Infrastructure.Configuration;
 
 using FluentValidation;
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 using Serilog;
@@ -42,8 +43,12 @@ var serviceUrlsOptions = builder.Configuration
     .GetSection(ServiceUrlsOptions.SectionName)
     .Get<ServiceUrlsOptions>() ?? new ServiceUrlsOptions();
 
-// Configure URLs based on configuration
-builder.WebHost.UseUrls($"http://localhost:{serviceUrlsOptions.FileStoragePort}");
+// Configure URLs based on configuration - skip in container environment (let ASPNETCORE_URLS or default port 80/8080 be used)
+var isRunningInContainer = Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true";
+if (!isRunningInContainer)
+{
+    builder.WebHost.UseUrls($"http://localhost:{serviceUrlsOptions.FileStoragePort}");
+}
 
 Log.Information("Starting FileStorageService API");
 
@@ -106,6 +111,23 @@ builder.Services.AddApplication(builder.Configuration); // Extension method from
 builder.Services.AddInfrastructure(builder.Configuration); // Extension from Infrastructure layer
 
 var app = builder.Build();
+
+// Apply database migrations on startup
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<FileStorageService.Infrastructure.Persistence.FileStorageDbContext>();
+    try
+    {
+        Log.Information("Applying database migrations for FileStorageService...");
+        await dbContext.Database.MigrateAsync();
+        Log.Information("Database migrations applied successfully");
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "Failed to apply database migrations");
+        throw;
+    }
+}
 
 // Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())

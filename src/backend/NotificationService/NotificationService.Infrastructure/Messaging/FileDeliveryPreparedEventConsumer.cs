@@ -14,27 +14,38 @@ namespace NotificationService.Infrastructure.Messaging;
 
 /// <summary>
 /// Background service that consumes FileDeliveryPrepared events from RabbitMQ.
+/// Skipped when Azure Service Bus is configured.
 /// </summary>
 public sealed class FileDeliveryPreparedEventConsumer : BackgroundService
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<FileDeliveryPreparedEventConsumer> _logger;
     private readonly RabbitMQOptions _options;
+    private readonly ServiceBusOptions _serviceBusOptions;
     private IConnection? _connection;
     private IChannel? _channel;
 
     public FileDeliveryPreparedEventConsumer(
         IServiceProvider serviceProvider,
         ILogger<FileDeliveryPreparedEventConsumer> logger,
-        IOptions<RabbitMQOptions> options)
+        IOptions<RabbitMQOptions> options,
+        IOptions<ServiceBusOptions> serviceBusOptions)
     {
         _serviceProvider = serviceProvider;
         _logger = logger;
         _options = options.Value;
+        _serviceBusOptions = serviceBusOptions.Value;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // Skip if Service Bus is configured
+        if (_serviceBusOptions.IsConfigured)
+        {
+            _logger.LogInformation("Service Bus is configured, RabbitMQ FileDeliveryPreparedEventConsumer will not start");
+            return;
+        }
+
         try
         {
             var factory = new ConnectionFactory

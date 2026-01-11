@@ -65,6 +65,10 @@ export const environment = {
   // OAuth configuration (still through gateway)
   oauth: {
     clientId: 'lead-sheet-client',
+    // For local development, authority is same as apiUrl (gateway handles routing)
+    authority: 'http://localhost:5041',
+    tokenEndpoint: '/connect/token',
+    authorizationEndpoint: '/connect/authorize',
     redirectUri: 'http://localhost:4200/auth/callback',
     scope: 'openid profile userservice_api',
   },

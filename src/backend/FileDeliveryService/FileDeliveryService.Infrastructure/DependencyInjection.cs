@@ -72,6 +72,10 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddOptions<ServiceBusOptions>()
+            .Bind(configuration.GetSection(ServiceBusOptions.SectionName))
+            .ValidateOnStart();
+
         services.AddOptions<StorageOptions>()
             .Bind(configuration.GetSection(StorageOptions.SectionName))
             .ValidateDataAnnotations()
@@ -134,11 +138,24 @@ public static class DependencyInjection
 
     private static void AddMessagingServices(this IServiceCollection services)
     {
-        // Register event publisher
-        services.AddSingleton<IEventPublisher, RabbitMQEventPublisher>();
+        // Register event publishers - Service Bus takes priority when configured
+        services.AddSingleton<ServiceBusEventPublisher>();
+        services.AddSingleton<RabbitMQEventPublisher>();
+        
+        // Register IEventPublisher that selects based on configuration
+        services.AddSingleton<IEventPublisher>(sp =>
+        {
+            var serviceBusOptions = sp.GetRequiredService<IOptions<ServiceBusOptions>>().Value;
+            if (serviceBusOptions.IsConfigured)
+            {
+                return sp.GetRequiredService<ServiceBusEventPublisher>();
+            }
+            return sp.GetRequiredService<RabbitMQEventPublisher>();
+        });
 
-        // Register background consumer
+        // Register background consumers - both check their configuration internally
         services.AddHostedService<OrderPaidEventConsumer>();
+        services.AddHostedService<ServiceBusOrderPaidEventConsumer>();
     }
 
     private static void AddHttpClients(this IServiceCollection services)

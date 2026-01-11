@@ -6,6 +6,7 @@ using OrderService.Api.Configs;
 using Serilog;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -61,16 +62,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 // Add CORS - Allow frontend and API Gateway
+var corsOrigins = builder.Configuration.GetSection("CorsOrigins").Get<string[]>() 
+    ?? new[] { "http://localhost:4200", "https://localhost:4200", "http://localhost:5041", "https://localhost:5041" };
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
     {
-        policy.WithOrigins(
-                "http://localhost:4200",   // Frontend dev server
-                "https://localhost:4200",  // Frontend HTTPS
-                "http://localhost:5041",   // API Gateway
-                "https://localhost:5041"   // API Gateway HTTPS
-            )
+        policy.WithOrigins(corsOrigins)
             .AllowAnyMethod()
             .AllowAnyHeader()
             .AllowCredentials();
@@ -127,6 +126,24 @@ app.MapControllers();
 app.MapHealthChecks("/health");
 app.MapHealthChecks("/health/ready");
 app.MapHealthChecks("/health/live");
+
+// Database migration on startup (controlled by configuration)
+if (app.Configuration.GetValue<bool>("AllowMigrateDbAtStartUp"))
+{
+    using var scope = app.Services.CreateScope();
+    var context = scope.ServiceProvider.GetRequiredService<OrderService.Infrastructure.Data.OrderDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    try
+    {
+        logger.LogInformation("Starting database migration...");
+        await context.Database.MigrateAsync();
+        logger.LogInformation("Database migration completed successfully");
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Database migration failed");
+    }
+}
 
 try
 {

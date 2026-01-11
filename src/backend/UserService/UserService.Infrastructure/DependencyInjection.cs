@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 using OpenIddict.Abstractions;
 
@@ -27,6 +28,10 @@ namespace UserService.Infrastructure
     {
         public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
         {
+            // Create logger for infrastructure registration
+            using var loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
+            _logger = loggerFactory.CreateLogger("UserService.Infrastructure");
+
             // Register and validate all Options with fail-fast startup validation
             services.AddConfigurationOptions(configuration);
 
@@ -42,7 +47,7 @@ namespace UserService.Infrastructure
             // Domain Services
             services.AddRepositories();
             services.AddDomainServices();
-            services.AddEventHandlers();
+            services.AddEventHandlers(configuration);
 
             return services;
         }
@@ -87,11 +92,13 @@ namespace UserService.Infrastructure
                 .ValidateDataAnnotations()
                 .ValidateOnStart();
 
-            // RabbitMQ credentials
+            // RabbitMQ credentials (optional, for backwards compatibility)
             services.AddOptions<RabbitMQOptions>()
-                .Bind(configuration.GetSection(RabbitMQOptions.SectionName))
-                .ValidateDataAnnotations()
-                .ValidateOnStart();
+                .Bind(configuration.GetSection(RabbitMQOptions.SectionName));
+
+            // Azure Service Bus (preferred messaging)
+            services.AddOptions<ServiceBusOptions>()
+                .Bind(configuration.GetSection(ServiceBusOptions.SectionName));
 
             // FileStorageService credentials
             services.AddOptions<FileStorageServiceOptions>()
@@ -155,12 +162,35 @@ namespace UserService.Infrastructure
 
         private static IServiceCollection AddCaching(this IServiceCollection services, IConfiguration configuration)
         {
-            services.AddStackExchangeRedisCache(options =>
+            var redisOptions = configuration.GetSection(RedisOptions.SectionName).Get<RedisOptions>();
+            var connectionString = redisOptions?.ConnectionString;
+            
+            // If no Redis connection string configured, use in-memory cache
+            if (string.IsNullOrWhiteSpace(connectionString))
             {
-                var redisOptions = configuration.GetSection(RedisOptions.SectionName).Get<RedisOptions>();
-                options.Configuration = redisOptions?.ConnectionString ?? throw new InvalidOperationException("Redis:ConnectionString not configured");
-                options.InstanceName = "LeadSheetECommerce_";
-            });
+                services.AddDistributedMemoryCache();
+                return services;
+            }
+            
+            // Try to configure Redis, but fall back to in-memory if connection fails
+            try
+            {
+                services.AddStackExchangeRedisCache(options =>
+                {
+                    options.Configuration = connectionString;
+                    options.InstanceName = "LeadSheetECommerce_";
+                    // Configure connection to be more resilient
+                    options.ConfigurationOptions = StackExchange.Redis.ConfigurationOptions.Parse(connectionString);
+                    options.ConfigurationOptions.ConnectTimeout = 5000;
+                    options.ConfigurationOptions.SyncTimeout = 5000;
+                    options.ConfigurationOptions.AbortOnConnectFail = false;
+                });
+            }
+            catch
+            {
+                // Fall back to in-memory cache if Redis configuration fails
+                services.AddDistributedMemoryCache();
+            }
 
             return services;
         }
@@ -229,21 +259,37 @@ namespace UserService.Infrastructure
             return services;
         }
 
-        private static IServiceCollection AddEventHandlers(this IServiceCollection services)
+        private static IServiceCollection AddEventHandlers(this IServiceCollection services, IConfiguration configuration)
         {
-            // Register messaging services
-            services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
+            // Register messaging services - choose based on environment
+            var serviceBusOptions = configuration.GetSection(ServiceBusOptions.SectionName).Get<ServiceBusOptions>();
+            var useServiceBus = !string.IsNullOrEmpty(serviceBusOptions?.ConnectionString);
+
+            if (useServiceBus)
+            {
+                // Use Azure Service Bus for Azure deployments
+                services.AddSingleton<IMessagePublisher, ServiceBusMessagePublisher>();
+                _logger?.LogInformation("Using Azure Service Bus for message publishing");
+            }
+            else
+            {
+                // Fall back to RabbitMQ for local development
+                services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
+                _logger?.LogInformation("Using RabbitMQ for message publishing");
+            }
 
             // Register event handlers
             services.AddScoped<FileUploadedIntegrationEventHandler>();
             services.AddScoped<UserEmailConfirmationRequestedEventHandler>();
 
-            // Register background services with proper DI
-            services.AddHostedService<FileUploadedEventConsumer>();
-            services.AddHostedService<EmailConfirmationEventConsumer>();
+            // Register Azure Service Bus consumers (preferred for Azure)
+            services.AddHostedService<ServiceBusFileUploadedConsumer>();
+            services.AddHostedService<ServiceBusEmailConfirmationConsumer>();
 
             return services;
         }
+
+        private static ILogger? _logger;
 
         #endregion Domain Services
     }

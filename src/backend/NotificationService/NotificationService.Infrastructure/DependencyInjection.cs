@@ -63,6 +63,10 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddOptions<ServiceBusOptions>()
+            .Bind(configuration.GetSection(ServiceBusOptions.SectionName))
+            .ValidateOnStart();
+
         services.AddOptions<EmailOptions>()
             .Bind(configuration.GetSection(EmailOptions.SectionName))
             .ValidateDataAnnotations()
@@ -126,7 +130,8 @@ public static class DependencyInjection
 
     private static void AddMessagingServices(this IServiceCollection services)
     {
-        // Register background consumer
+        // Register both background consumers - they check their configuration internally
         services.AddHostedService<FileDeliveryPreparedEventConsumer>();
+        services.AddHostedService<ServiceBusFileDeliveryPreparedEventConsumer>();
     }
 }

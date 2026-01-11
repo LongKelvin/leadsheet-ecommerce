@@ -26,6 +26,14 @@ public sealed class RabbitMQEventPublisher : IEventPublisher
         _exchangeName = exchangeName;
         var opts = options.Value;
 
+        // Skip RabbitMQ initialization if disabled (using Azure Service Bus instead)
+        if (opts.HostName?.Equals("disabled", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            _logger.LogInformation("RabbitMQ is disabled, using Azure Service Bus for messaging");
+            _connection = null;
+            return;
+        }
+
         _logger.LogInformation(
             "Initializing RabbitMQEventPublisher - Host: {Host}, Port: {Port}, Exchange: {Exchange}",
             opts.HostName, opts.Port, _exchangeName);

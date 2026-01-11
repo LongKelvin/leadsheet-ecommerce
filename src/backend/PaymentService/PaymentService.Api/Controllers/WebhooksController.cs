@@ -121,15 +121,44 @@ public class WebhooksController : ControllerBase
                 return Ok(new { message = "Event already processed." });
             }
 
+            // Check if payment is in a terminal state (Succeeded, Failed, Refunded, Cancelled)
+            // Don't allow backwards transitions except for Refunded
+            var isTerminalState = payment.Status == PaymentStatus.Succeeded || 
+                                  payment.Status == PaymentStatus.Failed || 
+                                  payment.Status == PaymentStatus.Cancelled;
+
+            if (isTerminalState && webhookEvent.Status != PaymentWebhookStatus.Refunded)
+            {
+                _logger.LogInformation(
+                    "Payment {PaymentId} is already in terminal state {CurrentStatus}, ignoring {EventType} event {EventId}",
+                    payment.Id,
+                    payment.Status,
+                    webhookEvent.EventType,
+                    webhookEvent.EventId);
+                return Ok(new { message = $"Payment already in terminal state {payment.Status}." });
+            }
+
             // Update payment status based on webhook event
             switch (webhookEvent.Status)
             {
                 case PaymentWebhookStatus.Processing:
-                    payment.MarkAsProcessing();
-                    _logger.LogInformation(
-                        "Payment {PaymentId} marked as processing via webhook event {EventId}",
-                        payment.Id,
-                        webhookEvent.EventId);
+                    // Only mark as processing if not already in a later state
+                    if (payment.Status == PaymentStatus.Created)
+                    {
+                        payment.MarkAsProcessing();
+                        _logger.LogInformation(
+                            "Payment {PaymentId} marked as processing via webhook event {EventId}",
+                            payment.Id,
+                            webhookEvent.EventId);
+                    }
+                    else
+                    {
+                        _logger.LogInformation(
+                            "Payment {PaymentId} is already {Status}, skipping processing state from event {EventId}",
+                            payment.Id,
+                            payment.Status,
+                            webhookEvent.EventId);
+                    }
                     break;
 
                 case PaymentWebhookStatus.Succeeded:

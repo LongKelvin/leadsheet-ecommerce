@@ -24,23 +24,33 @@ public class FileReplacedEventConsumer : BackgroundService
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<FileReplacedEventConsumer> _logger;
     private readonly RabbitMQOptions _options;
+    private readonly ServiceBusOptions _serviceBusOptions;
     private IConnection _connection;
     private IChannel _channel;
 
     public FileReplacedEventConsumer(
         IServiceProvider serviceProvider,
         ILogger<FileReplacedEventConsumer> logger,
-        IOptions<RabbitMQOptions> options)
+        IOptions<RabbitMQOptions> options,
+        IOptions<ServiceBusOptions> serviceBusOptions)
     {
         _serviceProvider = serviceProvider;
         _logger = logger;
         _options = options.Value;
+        _serviceBusOptions = serviceBusOptions.Value;
         _connection = null!;
         _channel = null!;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // Skip RabbitMQ consumer if Azure Service Bus is configured
+        if (_serviceBusOptions.IsConfigured)
+        {
+            _logger.LogInformation("Azure Service Bus is configured. RabbitMQ FileReplacedEventConsumer will not start.");
+            return;
+        }
+
         try
         {
             var factory = new ConnectionFactory

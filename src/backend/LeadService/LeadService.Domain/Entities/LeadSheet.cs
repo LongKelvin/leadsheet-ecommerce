@@ -97,8 +97,11 @@ public class LeadSheet
     public string? AudioPreviewObjectKey { get; private set; } // MinIO storage path
     public string? AudioPreviewUrl { get; private set; } // Public CDN/storage URL
     
-    private readonly Dictionary<string, string> _previewUrls = new(); // Page-level preview URLs (e.g., "page-1" => "url")
+    private readonly Dictionary<string, string> _previewUrls = new(); // Page-level preview URLs (e.g., "page-1" => "url") - DEPRECATED: Use PreviewObjectKeys instead
     public IReadOnlyDictionary<string, string> PreviewUrls => _previewUrls;
+    
+    private readonly Dictionary<string, string> _previewObjectKeys = new(); // Page-level preview object keys (e.g., "page-1" => "leadsheets/{id}/previews/page-1.jpg")
+    public IReadOnlyDictionary<string, string> PreviewObjectKeys => _previewObjectKeys;
 
     // Ownership & Metadata
     public Guid CreatedBy { get; private set; } // This handles the "seller" role
@@ -569,6 +572,34 @@ public class LeadSheet
         UpdateTimestamp();
     }
 
+    /// <summary>
+    /// Adds a preview object key for a specific page/preview image.
+    /// Object keys are used to generate URLs dynamically based on storage provider.
+    /// </summary>
+    public void AddPreviewObjectKey(string pageKey, string objectKey)
+    {
+        if (string.IsNullOrWhiteSpace(pageKey))
+            throw new DomainException("Page key cannot be null or empty");
+
+        if (string.IsNullOrWhiteSpace(objectKey))
+            throw new DomainException("Object key cannot be null or empty");
+
+        _previewObjectKeys[pageKey] = objectKey;
+
+        AddDomainEvent(new LeadSheetPreviewUrlAddedEvent(
+            Id,
+            pageKey,
+            objectKey,
+            CreatedBy,
+            DateTime.UtcNow));
+
+        UpdateTimestamp();
+    }
+
+    /// <summary>
+    /// DEPRECATED: Use AddPreviewObjectKey instead. URLs should be generated dynamically.
+    /// </summary>
+    [Obsolete("Use AddPreviewObjectKey instead. URLs are now generated dynamically from object keys.")]
     public void AddPreviewUrl(string pageKey, string url)
     {
         if (string.IsNullOrWhiteSpace(pageKey))
@@ -577,6 +608,7 @@ public class LeadSheet
         if (string.IsNullOrWhiteSpace(url))
             throw new DomainException("Preview URL cannot be null or empty");
 
+        // Legacy method - store in old dictionary for backward compatibility
         _previewUrls[pageKey] = url;
 
         AddDomainEvent(new LeadSheetPreviewUrlAddedEvent(
@@ -592,6 +624,12 @@ public class LeadSheet
     public void ClearPreviewUrls()
     {
         _previewUrls.Clear();
+        UpdateTimestamp();
+    }
+    
+    public void ClearPreviewObjectKeys()
+    {
+        _previewObjectKeys.Clear();
         UpdateTimestamp();
     }
 

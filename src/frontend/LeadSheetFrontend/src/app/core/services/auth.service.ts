@@ -351,9 +351,10 @@ export class AuthService {
 
     from(generateCodeChallenge(codeVerifier)).subscribe({
       next: (codeChallenge) => {
-        const authUrl = `${
-          this.apiUrl
-        }/connect/authorize?client_id=${encodeURIComponent(
+        // Use authority + authorizationEndpoint for APIM compatibility
+        const authority = environment.oauth.authority || this.apiUrl;
+        const authEndpoint = environment.oauth.authorizationEndpoint || '/connect/authorize';
+        const authUrl = `${authority}${authEndpoint}?client_id=${encodeURIComponent(
           environment.oauth.clientId
         )}&provider=Google&scope=${encodeURIComponent(
           environment.oauth.scope
@@ -603,8 +604,13 @@ export class AuthService {
       'Content-Type': 'application/x-www-form-urlencoded',
     });
 
+    // Use authority + tokenEndpoint for APIM compatibility
+    const authority = environment.oauth.authority || this.apiUrl;
+    const tokenEndpoint = environment.oauth.tokenEndpoint || '/connect/token';
+    const tokenUrl = `${authority}${tokenEndpoint}`;
+
     return this.http
-      .post<TokenResponse>(`${this.apiUrl}/connect/token`, body.toString(), {
+      .post<TokenResponse>(tokenUrl, body.toString(), {
         headers,
       })
       .pipe(
@@ -644,8 +650,13 @@ export class AuthService {
       'Content-Type': 'application/x-www-form-urlencoded',
     });
 
+    // Use authority + tokenEndpoint for APIM compatibility
+    const authority = environment.oauth.authority || this.apiUrl;
+    const tokenEndpoint = environment.oauth.tokenEndpoint || '/connect/token';
+    const tokenUrl = `${authority}${tokenEndpoint}`;
+
     return this.http
-      .post(`${this.apiUrl}/connect/token`, body.toString(), { headers })
+      .post(tokenUrl, body.toString(), { headers })
       .pipe(
         catchError((error) => {
           throw this.createAuthError('Failed to obtain access token', [
@@ -682,8 +693,13 @@ export class AuthService {
       'Content-Type': 'application/x-www-form-urlencoded',
     });
 
+    // Use authority + tokenEndpoint for APIM compatibility
+    const authority = environment.oauth.authority || this.apiUrl;
+    const tokenEndpoint = environment.oauth.tokenEndpoint || '/connect/token';
+    const tokenUrl = `${authority}${tokenEndpoint}`;
+
     return this.http
-      .post<TokenResponse>(`${this.apiUrl}/connect/token`, body.toString(), {
+      .post<TokenResponse>(tokenUrl, body.toString(), {
         headers,
       })
       .pipe(

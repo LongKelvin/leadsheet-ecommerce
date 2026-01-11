@@ -1,0 +1,25 @@
+location: Japan East
+name: stripe-cli
+properties:
+  configuration:
+    activeRevisionsMode: Single
+  managedEnvironmentId: /subscriptions/8b1bf3a2-2234-4dbc-a182-e577e0905ae0/resourceGroups/rg-leadsheet-dev/providers/Microsoft.App/managedEnvironments/leadsheet-dev-env
+  template:
+    containers:
+      - name: stripe-cli
+        image: stripe/stripe-cli:latest
+        resources:
+          cpu: 0.25
+          memory: 0.5Gi
+        env:
+          - name: STRIPE_API_KEY
+            value: sk_test_placeholder
+        command:
+          - /bin/sh
+          - -c
+          - stripe listen --forward-to https://payment-service.yellowplant-25078e33.japaneast.azurecontainerapps.io/api/payments/webhooks/stripe
+    scale:
+      minReplicas: 0
+      maxReplicas: 1
+resourceGroup: rg-leadsheet-dev
+type: Microsoft.App/containerApps

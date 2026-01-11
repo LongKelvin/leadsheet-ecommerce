@@ -1,0 +1,18 @@
+properties:
+  template:
+    containers:
+    - name: minio
+      image: docker.io/minio/minio:latest
+      command:
+      - /bin/sh
+      args:
+      - -c
+      - minio server /data --console-address :9001
+      env:
+      - name: MINIO_ROOT_USER
+        value: leadsheet_minio
+      - name: MINIO_ROOT_PASSWORD
+        value: admin@123
+      resources:
+        cpu: 0.5
+        memory: 1Gi

@@ -1,4 +1,6 @@
 using LeadService.Application;
+using LeadService.Application.Common;
+using LeadService.Application.Mappers;
 using LeadService.Infrastructure;
 using LeadService.Infrastructure.Persistence;
 using LeadService.Api.Configs;
@@ -21,6 +23,10 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
 // 3. User Secrets (Development only)
 // 4. Environment Variables
 // Later sources override earlier ones
+
+// Configure Storage Options for URL generation
+builder.Services.Configure<StorageOptions>(
+    builder.Configuration.GetSection(StorageOptions.SectionName));
 
 // Add services to the container
 builder.Services.AddControllers();
@@ -69,6 +75,15 @@ builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
+// Initialize storage configuration for URL generation in mapper
+var storageOptions = app.Configuration.GetSection(StorageOptions.SectionName).Get<StorageOptions>();
+if (storageOptions != null)
+{
+    LeadSheetMapper.ConfigureStorage(storageOptions.PublicEndpoint, storageOptions.BucketName);
+    app.Logger.LogInformation("Storage URL generation configured: {Endpoint}/{Bucket}", 
+        storageOptions.PublicEndpoint, storageOptions.BucketName);
+}
+
 // Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())
 {
@@ -99,14 +114,15 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
 
-// Database migration on startup (development only)
-if (app.Environment.IsDevelopment())
+// Database migration on startup (controlled by configuration)
+if (app.Configuration.GetValue<bool>("AllowMigrateDbAtStartUp"))
 {
     using var scope = app.Services.CreateScope();
     var context = scope.ServiceProvider.GetRequiredService<LeadServiceDbContext>();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
     try
     {
+        logger.LogInformation("Starting database migration...");
         await context.Database.MigrateAsync();
         logger.LogInformation("Database migration completed successfully");
     }

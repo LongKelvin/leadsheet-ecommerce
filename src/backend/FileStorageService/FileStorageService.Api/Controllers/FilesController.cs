@@ -4,6 +4,7 @@ using FileStorageService.Application.Features.Files.ConfirmUpload;
 using FileStorageService.Application.Features.Files.ConfirmReplacement;
 using FileStorageService.Application.Features.Files.Delete;
 using FileStorageService.Application.Features.Files.Download;
+using FileStorageService.Application.Features.Files.DownloadByObjectKey;
 using FileStorageService.Application.Features.Files.GenerateUploadUrl;
 using FileStorageService.Application.Features.Files.ReplaceFile;
 using FileStorageService.Application.Features.Files.Share;
@@ -80,6 +81,27 @@ namespace FileStorageService.Api.Controllers
             var stream = await _fileStorageService.DownloadFileAsync(objectKey, CancellationToken.None);
 
             return File(stream, metadataEntity.ContentType, metadataEntity.Name);
+        }
+
+        /// <summary>Download a file by object key without authentication - used for preview images</summary>
+        [HttpGet("by-key")]
+        [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
+        public async Task<IActionResult> DownloadByObjectKey([FromQuery] string key)
+        {
+            if (string.IsNullOrEmpty(key))
+                return BadRequest("Object key is required");
+
+            var query = new DownloadFileByObjectKeyQuery
+            {
+                ObjectKey = key
+            };
+
+            var result = await _mediator.Send(query);
+            
+            if (result?.Stream == null)
+                return NotFound();
+
+            return File(result.Stream, result.ContentType, result.FileName);
         }
 
         /// <summary>Upload a file with metadata</summary>

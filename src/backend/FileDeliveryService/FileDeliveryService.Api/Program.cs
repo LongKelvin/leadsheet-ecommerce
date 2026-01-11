@@ -2,6 +2,7 @@ using FileDeliveryService.Infrastructure;
 using FileDeliveryService.Infrastructure.Configuration;
 using Microsoft.Extensions.Options;
 using Serilog;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -64,6 +65,24 @@ try
     builder.Services.AddAuthorization();
 
     var app = builder.Build();
+
+    // Database migration on startup (controlled by configuration)
+    if (app.Configuration.GetValue<bool>("AllowMigrateDbAtStartUp"))
+    {
+        using var scope = app.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<FileDeliveryService.Infrastructure.Persistence.FileDeliveryDbContext>();
+        var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+        try
+        {
+            logger.LogInformation("Starting database migration...");
+            await context.Database.MigrateAsync();
+            logger.LogInformation("Database migration completed successfully");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Database migration failed");
+        }
+    }
 
     // Configure HTTP pipeline
     if (app.Environment.IsDevelopment())

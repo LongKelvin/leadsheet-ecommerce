@@ -52,15 +52,48 @@ namespace UserService.Infrastructure.Messaging
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
+            // Retry connection with exponential backoff to handle infrastructure startup delays
+            const int maxConnectionRetries = 10;
+            const int baseDelaySeconds = 5;
+            
+            for (int attempt = 1; attempt <= maxConnectionRetries; attempt++)
+            {
+                try
+                {
+                    await InitializeRabbitMQConnection();
+                    _logger.LogInformation("RabbitMQ connection established on attempt {Attempt}", attempt);
+                    break;
+                }
+                catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
+                {
+                    if (attempt == maxConnectionRetries)
+                    {
+                        _logger.LogWarning(ex, "Failed to connect to RabbitMQ after {MaxRetries} attempts. EmailConfirmationEventConsumer will operate in degraded mode", maxConnectionRetries);
+                        return; // Exit gracefully instead of crashing the host
+                    }
+                    
+                    var delay = TimeSpan.FromSeconds(baseDelaySeconds * Math.Pow(2, attempt - 1));
+                    _logger.LogWarning(ex, "Failed to connect to RabbitMQ (attempt {Attempt}/{MaxRetries}). Retrying in {Delay} seconds", 
+                        attempt, maxConnectionRetries, delay.TotalSeconds);
+                    
+                    try
+                    {
+                        await Task.Delay(delay, stoppingToken);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        return;
+                    }
+                }
+            }
+            
             try
             {
-                await InitializeRabbitMQConnection();
                 await ConsumeEvents(stoppingToken);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
-                _logger.LogError(ex, "Error in EmailConfirmationEventConsumer");
-                throw;
+                _logger.LogError(ex, "Error in EmailConfirmationEventConsumer message processing");
             }
         }
 

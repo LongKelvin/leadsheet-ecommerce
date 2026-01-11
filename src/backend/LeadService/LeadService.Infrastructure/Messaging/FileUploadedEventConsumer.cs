@@ -24,23 +24,33 @@ public class FileUploadedEventConsumer : BackgroundService
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<FileUploadedEventConsumer> _logger;
     private readonly RabbitMQOptions _options;
+    private readonly ServiceBusOptions _serviceBusOptions;
     private IConnection _connection;
     private IChannel _channel;
 
     public FileUploadedEventConsumer(
         IServiceProvider serviceProvider,
         ILogger<FileUploadedEventConsumer> logger,
-        IOptions<RabbitMQOptions> options)
+        IOptions<RabbitMQOptions> options,
+        IOptions<ServiceBusOptions> serviceBusOptions)
     {
         _serviceProvider = serviceProvider;
         _logger = logger;
         _options = options.Value;
+        _serviceBusOptions = serviceBusOptions.Value;
         _connection = null!;
         _channel = null!;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // Skip RabbitMQ consumer if Azure Service Bus is configured
+        if (_serviceBusOptions.IsConfigured)
+        {
+            _logger.LogInformation("Azure Service Bus is configured. RabbitMQ FileUploadedEventConsumer will not start.");
+            return;
+        }
+
         try
         {
             // Use RabbitMQOptions following UserService pattern

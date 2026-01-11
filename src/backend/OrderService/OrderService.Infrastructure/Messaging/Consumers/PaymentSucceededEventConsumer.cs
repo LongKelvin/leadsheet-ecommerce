@@ -21,21 +21,31 @@ public sealed class PaymentSucceededEventConsumer : BackgroundService
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<PaymentSucceededEventConsumer> _logger;
     private readonly RabbitMQOptions _options;
+    private readonly ServiceBusOptions _serviceBusOptions;
     private IConnection? _connection;
     private IChannel? _channel;
 
     public PaymentSucceededEventConsumer(
         IServiceProvider serviceProvider,
         ILogger<PaymentSucceededEventConsumer> logger,
-        IOptions<RabbitMQOptions> options)
+        IOptions<RabbitMQOptions> options,
+        IOptions<ServiceBusOptions> serviceBusOptions)
     {
         _serviceProvider = serviceProvider;
         _logger = logger;
         _options = options.Value;
+        _serviceBusOptions = serviceBusOptions.Value;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // Skip RabbitMQ consumer when Service Bus is configured (Azure deployment)
+        if (_serviceBusOptions.IsConfigured)
+        {
+            _logger.LogInformation("Service Bus is configured. Skipping RabbitMQ PaymentSucceededEventConsumer.");
+            return;
+        }
+
         try
         {
             var factory = new ConnectionFactory
