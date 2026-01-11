@@ -14,16 +14,16 @@ namespace PaymentService.Infrastructure.Messaging.Publishers;
 /// </summary>
 public sealed class DomainEventPublisher : IDomainEventPublisher
 {
-    private readonly IPublishEndpoint _publishEndpoint;
+    private readonly IPublishEndpoint? _publishEndpoint;
     private readonly ServiceBusDomainEventPublisher _serviceBusPublisher;
     private readonly ServiceBusOptions _serviceBusOptions;
     private readonly ILogger<DomainEventPublisher> _logger;
 
     public DomainEventPublisher(
-        IPublishEndpoint publishEndpoint,
         ServiceBusDomainEventPublisher serviceBusPublisher,
         IOptions<ServiceBusOptions> serviceBusOptions,
-        ILogger<DomainEventPublisher> logger)
+        ILogger<DomainEventPublisher> logger,
+        IPublishEndpoint? publishEndpoint = null)
     {
         _publishEndpoint = publishEndpoint;
         _serviceBusPublisher = serviceBusPublisher;
@@ -53,9 +53,13 @@ public sealed class DomainEventPublisher : IDomainEventPublisher
         {
             await _serviceBusPublisher.PublishPaymentSucceededAsync(integrationEvent, cancellationToken);
         }
-        else
+        else if (_publishEndpoint != null)
         {
             await _publishEndpoint.Publish(integrationEvent, cancellationToken);
+        }
+        else
+        {
+            _logger.LogWarning("No messaging system configured (neither Service Bus nor RabbitMQ)");
         }
 
         _logger.LogInformation("PaymentSucceededIntegrationEvent published successfully.");
@@ -81,9 +85,13 @@ public sealed class DomainEventPublisher : IDomainEventPublisher
         {
             await _serviceBusPublisher.PublishPaymentFailedAsync(integrationEvent, cancellationToken);
         }
-        else
+        else if (_publishEndpoint != null)
         {
             await _publishEndpoint.Publish(integrationEvent, cancellationToken);
+        }
+        else
+        {
+            _logger.LogWarning("No messaging system configured (neither Service Bus nor RabbitMQ)");
         }
 
         _logger.LogInformation("PaymentFailedIntegrationEvent published successfully.");
@@ -113,9 +121,13 @@ public sealed class DomainEventPublisher : IDomainEventPublisher
         {
             await _serviceBusPublisher.PublishPaymentRefundedAsync(integrationEvent, cancellationToken);
         }
-        else
+        else if (_publishEndpoint != null)
         {
             await _publishEndpoint.Publish(integrationEvent, cancellationToken);
+        }
+        else
+        {
+            _logger.LogWarning("No messaging system configured (neither Service Bus nor RabbitMQ)");
         }
 
         _logger.LogInformation("PaymentRefundedIntegrationEvent published successfully.");

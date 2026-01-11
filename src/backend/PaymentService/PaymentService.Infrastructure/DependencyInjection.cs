@@ -122,21 +122,30 @@ public static class DependencyInjection
         // Domain event publisher (uses Service Bus or RabbitMQ based on configuration)
         services.AddScoped<IDomainEventPublisher, DomainEventPublisher>();
 
-        services.AddMassTransit(x =>
+        // Only configure MassTransit/RabbitMQ if not using Azure Service Bus
+        // Check if RabbitMQ is disabled (means using Azure Service Bus)
+        var sp = services.BuildServiceProvider();
+        var rabbitMqOptions = sp.GetService<IOptions<RabbitMQOptions>>()?.Value;
+        
+        if (rabbitMqOptions?.HostName?.Equals("disabled", StringComparison.OrdinalIgnoreCase) != true)
         {
-            x.UsingRabbitMq((context, cfg) =>
+            // RabbitMQ is enabled, configure MassTransit
+            services.AddMassTransit(x =>
             {
-                var options = context.GetRequiredService<IOptions<RabbitMQOptions>>().Value;
-
-                cfg.Host(options.HostName, (ushort)options.Port, options.VirtualHost, h =>
+                x.UsingRabbitMq((context, cfg) =>
                 {
-                    h.Username(options.UserName);
-                    h.Password(options.Password);
-                });
+                    var options = context.GetRequiredService<IOptions<RabbitMQOptions>>().Value;
 
-                cfg.ConfigureEndpoints(context);
+                    cfg.Host(options.HostName, (ushort)options.Port, options.VirtualHost, h =>
+                    {
+                        h.Username(options.UserName);
+                        h.Password(options.Password);
+                    });
+
+                    cfg.ConfigureEndpoints(context);
+                });
             });
-        });
+        }
     }
 
     private static void AddIdempotencyService(this IServiceCollection services)
