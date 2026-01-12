@@ -16,7 +16,8 @@ using UserService.Domain.Interfaces.Repositories;
 using UserService.Infrastructure.Configuration;
 using UserService.Infrastructure.Data;
 using UserService.Infrastructure.Email.Services;
-using UserService.Infrastructure.Messaging;
+using UserService.Infrastructure.Messaging.Configuration;
+using UserService.Infrastructure.Messaging.Publishers;
 using UserService.Infrastructure.OpenIddict;
 using UserService.Infrastructure.Persistence;
 using UserService.Infrastructure.Persistence.Repositories;
@@ -99,6 +100,12 @@ namespace UserService.Infrastructure
             // Azure Service Bus (preferred messaging)
             services.AddOptions<ServiceBusOptions>()
                 .Bind(configuration.GetSection(ServiceBusOptions.SectionName));
+
+            // MassTransit messaging configuration
+            services.AddOptions<MessagingOptions>()
+                .Bind(configuration.GetSection(MessagingOptions.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
 
             // FileStorageService credentials
             services.AddOptions<FileStorageServiceOptions>()
@@ -203,7 +210,21 @@ namespace UserService.Infrastructure
         {
             // Email Services
             services.AddSingleton<IEmailTemplateRenderer, EmailTemplateRenderer>();
-            services.AddSingleton<IEmailService, EmailService>();
+            
+            // Check if SMTP is configured
+            var emailSettings = configuration.GetSection(EmailSettings.SectionName).Get<EmailSettings>();
+            var smtpConfigured = !string.IsNullOrWhiteSpace(emailSettings?.SmtpHost);
+            
+            if (smtpConfigured)
+            {
+                services.AddSingleton<IEmailService, EmailService>();
+                _logger?.LogInformation("Using real EmailService with SMTP host: {SmtpHost}", emailSettings!.SmtpHost);
+            }
+            else
+            {
+                services.AddSingleton<IEmailService, MockEmailService>();
+                _logger?.LogWarning("SMTP not configured - using MockEmailService (emails will be logged only)");
+            }
 
             // Uncomment for Polly retry policy
             // services.Decorate<IEmailService, PollyEmailService>();
@@ -261,30 +282,14 @@ namespace UserService.Infrastructure
 
         private static IServiceCollection AddEventHandlers(this IServiceCollection services, IConfiguration configuration)
         {
-            // Register messaging services - choose based on environment
-            var serviceBusOptions = configuration.GetSection(ServiceBusOptions.SectionName).Get<ServiceBusOptions>();
-            var useServiceBus = !string.IsNullOrEmpty(serviceBusOptions?.ConnectionString);
+            // MassTransit messaging (supports both RabbitMQ and Azure Service Bus)
+            services.AddMassTransitMessaging(configuration, _logger);
+            services.AddScoped<IMessagePublisher, MassTransitMessagePublisher>();
+            _logger?.LogInformation("Using MassTransit for message publishing and consuming");
 
-            if (useServiceBus)
-            {
-                // Use Azure Service Bus for Azure deployments
-                services.AddSingleton<IMessagePublisher, ServiceBusMessagePublisher>();
-                _logger?.LogInformation("Using Azure Service Bus for message publishing");
-            }
-            else
-            {
-                // Fall back to RabbitMQ for local development
-                services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
-                _logger?.LogInformation("Using RabbitMQ for message publishing");
-            }
-
-            // Register event handlers
+            // Register event handlers (used by MassTransit consumers)
             services.AddScoped<FileUploadedIntegrationEventHandler>();
             services.AddScoped<UserEmailConfirmationRequestedEventHandler>();
-
-            // Register Azure Service Bus consumers (preferred for Azure)
-            services.AddHostedService<ServiceBusFileUploadedConsumer>();
-            services.AddHostedService<ServiceBusEmailConfirmationConsumer>();
 
             return services;
         }
