@@ -11,7 +11,22 @@ public class BulkPricingTierConfiguration : IEntityTypeConfiguration<BulkPricing
 {
     public void Configure(EntityTypeBuilder<BulkPricingTier> builder)
     {
-        builder.ToTable("bulk_pricing_tiers");
+        builder.ToTable("bulk_pricing_tiers", t =>
+        {
+            t.HasCheckConstraint("CK_bulk_pricing_tiers_min_quantity_positive", 
+                "min_quantity > 0");
+
+            t.HasCheckConstraint("CK_bulk_pricing_tiers_max_quantity_greater_than_min", 
+                "max_quantity IS NULL OR max_quantity >= min_quantity");
+
+            t.HasCheckConstraint("CK_bulk_pricing_tiers_discount_valid", 
+                "(discount_percentage IS NOT NULL AND discount_percentage > 0 AND discount_percentage <= 100) OR " +
+                "(fixed_discount_amount IS NOT NULL AND fixed_discount_amount > 0)");
+
+            t.HasCheckConstraint("CK_bulk_pricing_tiers_single_discount_type", 
+                "(discount_percentage IS NOT NULL AND fixed_discount_amount IS NULL) OR " +
+                "(discount_percentage IS NULL AND fixed_discount_amount IS NOT NULL)");
+        });
 
         // Primary key
         builder.HasKey(x => x.Id);
@@ -127,20 +142,5 @@ public class BulkPricingTierConfiguration : IEntityTypeConfiguration<BulkPricing
             .WithMany()
             .HasForeignKey(x => x.CurrencyId)
             .OnDelete(DeleteBehavior.Restrict);
-
-        // Constraints
-        builder.HasCheckConstraint("CK_bulk_pricing_tiers_min_quantity_positive", 
-            "min_quantity > 0");
-
-        builder.HasCheckConstraint("CK_bulk_pricing_tiers_max_quantity_greater_than_min", 
-            "max_quantity IS NULL OR max_quantity >= min_quantity");
-
-        builder.HasCheckConstraint("CK_bulk_pricing_tiers_discount_valid", 
-            "(discount_percentage IS NOT NULL AND discount_percentage > 0 AND discount_percentage <= 100) OR " +
-            "(fixed_discount_amount IS NOT NULL AND fixed_discount_amount > 0)");
-
-        builder.HasCheckConstraint("CK_bulk_pricing_tiers_single_discount_type", 
-            "(discount_percentage IS NOT NULL AND fixed_discount_amount IS NULL) OR " +
-            "(discount_percentage IS NULL AND fixed_discount_amount IS NOT NULL)");
     }
 }

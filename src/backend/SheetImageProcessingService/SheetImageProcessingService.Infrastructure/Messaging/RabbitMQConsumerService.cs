@@ -195,6 +195,11 @@ public class RabbitMQConsumerService : BackgroundService
             }
         };
 
+        if (_channel == null)
+        {
+            throw new InvalidOperationException("RabbitMQ channel is not initialized");
+        }
+
         await _channel.BasicConsumeAsync(
             queue: _options.QueueName,
             autoAck: false,

@@ -6,6 +6,7 @@ using LeadService.Domain.Entities;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
+#pragma warning disable CS8602 // Dereference of a possibly null reference - null checks are present in LINQ expressions
 namespace LeadService.Application.Features.LeadSheets.Queries.GetLeadSheetsWithFilters;
 
 /// <summary>
@@ -77,13 +78,13 @@ public class GetLeadSheetsWithFiltersHandler : IRequestHandler<GetLeadSheetsWith
             if (!string.IsNullOrWhiteSpace(request.Composer))
             {
                 leadSheets = leadSheets.Where(x => 
-                    x.People.Any(p => p.Person.Name.Contains(request.Composer, StringComparison.OrdinalIgnoreCase)));
+                    x.People.Any(p => p.Person != null && p.Person.Name.Contains(request.Composer, StringComparison.OrdinalIgnoreCase)));
             }
 
             if (!string.IsNullOrWhiteSpace(request.Genre))
             {
                 leadSheets = leadSheets.Where(x => 
-                    x.Genres.Any(g => g.Genre.Name.Contains(request.Genre, StringComparison.OrdinalIgnoreCase)));
+                    x.Genres.Any(g => g.Genre != null && g.Genre.Name.Contains(request.Genre, StringComparison.OrdinalIgnoreCase)));
             }
 
             if (request.MinPrice.HasValue)

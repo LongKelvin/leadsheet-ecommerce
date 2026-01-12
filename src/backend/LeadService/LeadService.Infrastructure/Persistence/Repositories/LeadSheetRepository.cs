@@ -3,6 +3,7 @@ using LeadService.Domain.Interfaces;
 using LeadService.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
+#pragma warning disable CS8602 // Dereference of a possibly null reference - EF Core navigation properties are loaded via Include
 namespace LeadService.Infrastructure.Persistence.Repositories;
 
 public class LeadSheetRepository : ILeadSheetRepository

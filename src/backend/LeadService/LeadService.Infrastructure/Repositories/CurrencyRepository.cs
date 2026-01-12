@@ -67,13 +67,15 @@ public class CurrencyRepository : ICurrencyRepository
         await _context.Currencies.AddAsync(currency, cancellationToken);
     }
 
-    public async Task UpdateAsync(Currency currency, CancellationToken cancellationToken = default)
+    public Task UpdateAsync(Currency currency, CancellationToken cancellationToken = default)
     {
         _context.Currencies.Update(currency);
+        return Task.CompletedTask;
     }
 
-    public async Task DeleteAsync(Currency currency, CancellationToken cancellationToken = default)
+    public Task DeleteAsync(Currency currency, CancellationToken cancellationToken = default)
     {
         _context.Currencies.Remove(currency);
+        return Task.CompletedTask;
     }
 }

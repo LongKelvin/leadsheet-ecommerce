@@ -33,7 +33,7 @@ public class LeadSheetPricingRepository : ILeadSheetPricingRepository
             .Include(p => p.Currency)
             .Where(p => p.LeadSheetId == leadSheetId 
                        && p.IsActive 
-                       && (p.EffectiveFrom == null || p.EffectiveFrom <= DateTime.UtcNow)
+                       && p.EffectiveFrom <= DateTime.UtcNow
                        && (p.EffectiveUntil == null || p.EffectiveUntil > DateTime.UtcNow))
             .OrderByDescending(p => p.EffectiveFrom)
             .FirstOrDefaultAsync(cancellationToken);
@@ -146,7 +146,7 @@ public class LeadSheetPricingRepository : ILeadSheetPricingRepository
         await _context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task UpdateAsync(LeadSheetPricing pricing, CancellationToken cancellationToken = default)
+    public Task UpdateAsync(LeadSheetPricing pricing, CancellationToken cancellationToken = default)
     {
         // Check if entity is already being tracked
         var trackedEntity = _context.ChangeTracker.Entries<LeadSheetPricing>()
@@ -162,11 +162,14 @@ public class LeadSheetPricingRepository : ILeadSheetPricingRepository
             // Entity not tracked, safe to update
             _context.LeadSheetPricings.Update(pricing);
         }
+        
+        return Task.CompletedTask;
     }
 
-    public async Task DeleteAsync(LeadSheetPricing pricing, CancellationToken cancellationToken = default)
+    public Task DeleteAsync(LeadSheetPricing pricing, CancellationToken cancellationToken = default)
     {
         _context.LeadSheetPricings.Remove(pricing);
+        return Task.CompletedTask;
     }
 
     public async Task<bool> ExistsForLeadSheetAsync(Guid leadSheetId, CancellationToken cancellationToken = default)

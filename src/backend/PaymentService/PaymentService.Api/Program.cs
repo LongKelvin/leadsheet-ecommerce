@@ -77,12 +77,15 @@ try
     builder.Services.AddAuthentication("Bearer")
         .AddJwtBearer("Bearer", options =>
         {
-            // Use service provider to get options
-            var sp = builder.Services.BuildServiceProvider();
-            var authOptions = sp.GetRequiredService<IOptions<AuthenticationOptions>>().Value;
-            options.Authority = authOptions.Authority;
             options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
             options.Audience = "payment-api";
+        });
+
+    // Post-configure JWT options using AuthenticationOptions
+    builder.Services.AddOptions<Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerOptions>("Bearer")
+        .PostConfigure<IOptions<AuthenticationOptions>>((options, authOptions) =>
+        {
+            options.Authority = authOptions.Value.Authority;
         });
 
     builder.Services.AddAuthorization();

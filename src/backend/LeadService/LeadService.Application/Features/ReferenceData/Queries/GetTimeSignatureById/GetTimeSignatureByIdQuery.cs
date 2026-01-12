@@ -11,9 +11,9 @@ public record GetTimeSignatureByIdQuery : IRequest<TimeSignatureDto?>
 
 public class GetTimeSignatureByIdQueryHandler : IRequestHandler<GetTimeSignatureByIdQuery, TimeSignatureDto?>
 {
-    public async Task<TimeSignatureDto?> Handle(GetTimeSignatureByIdQuery request, CancellationToken cancellationToken)
+    public Task<TimeSignatureDto?> Handle(GetTimeSignatureByIdQuery request, CancellationToken cancellationToken)
     {
-        return new TimeSignatureDto
+        var result = new TimeSignatureDto
         {
             Id = request.Id,
             Numerator = 4,
@@ -21,5 +21,7 @@ public class GetTimeSignatureByIdQueryHandler : IRequestHandler<GetTimeSignature
             Description = "Common time signature",
             IsActive = true,
         };
+        
+        return Task.FromResult<TimeSignatureDto?>(result);
     }
 }

@@ -18,11 +18,11 @@ public class GetDifficultyLevelsQueryHandler : IRequestHandler<GetDifficultyLeve
     {
     }
 
-    public async Task<IEnumerable<DifficultyLevelDto>> Handle(GetDifficultyLevelsQuery request, CancellationToken cancellationToken)
+    public Task<IEnumerable<DifficultyLevelDto>> Handle(GetDifficultyLevelsQuery request, CancellationToken cancellationToken)
     {
         var difficultyLevels = EnumExtensions.GetAll<DifficultyLevel>().ToList();
 
-        return difficultyLevels.Select((dl, index) => new DifficultyLevelDto
+        var result = difficultyLevels.Select((dl, index) => new DifficultyLevelDto
         {
             Id = new Guid($"{(int)dl:00000000}-0000-0000-0000-000000000000"), // Use enum value as consistent ID
             Name = dl.ToString(),
@@ -31,6 +31,8 @@ public class GetDifficultyLevelsQueryHandler : IRequestHandler<GetDifficultyLeve
             IsActive = true,
             DisplayOrder = (int)dl
         });
+        
+        return Task.FromResult(result);
     }
 
     private static string GetDifficultyDescription(DifficultyLevel level)

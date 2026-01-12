@@ -48,15 +48,19 @@ try
     builder.Services.AddAuthentication("Bearer")
         .AddJwtBearer("Bearer", options =>
         {
-            var sp = builder.Services.BuildServiceProvider();
-            var authOptions = sp.GetRequiredService<IOptions<AuthenticationOptions>>().Value;
-            options.Authority = authOptions.Authority;
             options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
+        });
+
+    // Post-configure JWT options using AuthenticationOptions
+    builder.Services.AddOptions<Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerOptions>("Bearer")
+        .PostConfigure<IOptions<AuthenticationOptions>>((options, authOptions) =>
+        {
+            options.Authority = authOptions.Value.Authority;
             options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
             {
                 ValidateAudience = false,
                 ValidateIssuer = true,
-                ValidIssuer = authOptions.Authority,
+                ValidIssuer = authOptions.Value.Authority,
                 ValidateLifetime = true,
                 ClockSkew = TimeSpan.Zero
             };

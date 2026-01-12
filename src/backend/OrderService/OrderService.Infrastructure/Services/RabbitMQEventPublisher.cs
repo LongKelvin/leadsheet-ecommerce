@@ -1,9 +1,12 @@
 using System.Text;
 using System.Text.Json;
+
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+
 using OrderService.Application.Services;
 using OrderService.Infrastructure.Configuration;
+
 using RabbitMQ.Client;
 
 namespace OrderService.Infrastructure.Services;
@@ -42,7 +45,7 @@ public sealed class RabbitMQEventPublisher : IEventPublisher
         {
             var factory = new ConnectionFactory
             {
-                HostName = opts.HostName,
+                HostName = opts.HostName!,
                 UserName = opts.UserName,
                 Password = opts.Password,
                 Port = opts.Port,
@@ -51,7 +54,11 @@ public sealed class RabbitMQEventPublisher : IEventPublisher
                 NetworkRecoveryInterval = TimeSpan.FromSeconds(10)
             };
 
-            _connection = factory.CreateConnectionAsync().GetAwaiter().GetResult();
+            _connection = factory.CreateConnectionAsync().GetAwaiter().GetResult()!;
+            if (_connection == null)
+            {
+                throw new InvalidOperationException("Failed to create RabbitMQ connection");
+            }
             _logger.LogInformation("RabbitMQ connection established successfully");
         }
         catch (Exception ex)

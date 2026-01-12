@@ -467,7 +467,7 @@ public class LeadSheet
             Visibility = Visibility.Public;
 
         AddDomainEvent(new LeadSheetStatusChangedEvent(Id, Title, previousStatus, Status, CreatedBy, "Published"));
-        AddDomainEvent(new LeadSheetPublishedEvent(Id, Title, Money.Create(Pricing.CurrentPrice, Pricing.Currency?.Code ?? "USD"), CreatedBy, DateTime.UtcNow));
+        AddDomainEvent(new LeadSheetPublishedEvent(Id, Title, Money.Create(Pricing?.CurrentPrice ?? 0m, Pricing?.Currency?.Code ?? "USD"), CreatedBy, DateTime.UtcNow));
         UpdateTimestamp();
     }
 

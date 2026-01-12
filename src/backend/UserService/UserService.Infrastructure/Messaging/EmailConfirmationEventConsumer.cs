@@ -230,7 +230,7 @@ namespace UserService.Infrastructure.Messaging
         /// Messages that exceed MAX_GLOBAL_RETRIES are sent to the dead letter queue instead of being requeued.
         /// This implements the global retry tier of our two-tier retry strategy.
         /// </summary>
-        private async Task<bool> ShouldRequeueMessage(string message, Exception exception)
+        private Task<bool> ShouldRequeueMessage(string message, Exception exception)
         {
             try
             {
@@ -246,7 +246,7 @@ namespace UserService.Infrastructure.Messaging
                     {
                         _logger.LogError("Message for user {UserId} has exceeded maximum global retry count ({MaxRetries}), sending to dead letter. Total processing attempts: {TotalAttempts}", 
                             eventData.UserId, MAX_GLOBAL_RETRIES, (eventData.RetryCount + 1) * (MAX_LOCAL_RETRIES + 1));
-                        return false; // Don't requeue, let it go to dead letter queue
+                        return Task.FromResult(false); // Don't requeue, let it go to dead letter queue
                     }
                     
                     _logger.LogInformation("Message for user {UserId} will be requeued for global retry {CurrentRetry}/{MaxRetries}", 
@@ -256,11 +256,11 @@ namespace UserService.Infrastructure.Messaging
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error parsing message for retry decision, defaulting to no requeue");
-                return false;
+                return Task.FromResult(false);
             }
 
             // Default to requeue for transient errors
-            return true;
+            return Task.FromResult(true);
         }
 
         public override void Dispose()

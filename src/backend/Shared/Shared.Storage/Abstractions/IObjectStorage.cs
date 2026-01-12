@@ -18,10 +18,10 @@ public interface IObjectStorage
     /// <exception cref="ArgumentNullException">Thrown when bucket or key is null or empty</exception>
     /// <exception cref="ArgumentException">Thrown when expires is zero or negative</exception>
     Task<string> GetPresignedPutUrlAsync(
-        string bucket, 
-        string key, 
-        TimeSpan expires, 
-        IDictionary<string, string>? metadata = null, 
+        string bucket,
+        string key,
+        TimeSpan expires,
+        IDictionary<string, string>? metadata = null,
         CancellationToken ct = default);
 
     /// <summary>
@@ -35,9 +35,9 @@ public interface IObjectStorage
     /// <exception cref="ArgumentNullException">Thrown when bucket or key is null or empty</exception>
     /// <exception cref="ArgumentException">Thrown when expires is zero or negative</exception>
     Task<string> GetPresignedGetUrlAsync(
-        string bucket, 
-        string key, 
-        TimeSpan expires, 
+        string bucket,
+        string key,
+        TimeSpan expires,
         CancellationToken ct = default);
 
     /// <summary>
@@ -49,10 +49,10 @@ public interface IObjectStorage
     /// <param name="ct">Cancellation token</param>
     /// <returns>A stream containing the object data</returns>
     /// <exception cref="ArgumentNullException">Thrown when bucket or key is null or empty</exception>
-    /// <exception cref="ObjectNotFoundException">Thrown when the object does not exist</exception>
+    /// <exception cref="FileNotFoundException">Thrown when the object does not exist</exception>
     Task<Stream> DownloadObjectAsync(
-        string bucket, 
-        string key, 
+        string bucket,
+        string key,
         CancellationToken ct = default);
 
     /// <summary>
@@ -66,11 +66,11 @@ public interface IObjectStorage
     /// <param name="ct">Cancellation token</param>
     /// <exception cref="ArgumentNullException">Thrown when required parameters are null or empty</exception>
     Task UploadStreamAsync(
-        string bucket, 
-        string key, 
-        Stream data, 
-        string contentType, 
-        IDictionary<string, string>? metadata = null, 
+        string bucket,
+        string key,
+        Stream data,
+        string contentType,
+        IDictionary<string, string>? metadata = null,
         CancellationToken ct = default);
 
     /// <summary>
@@ -81,10 +81,10 @@ public interface IObjectStorage
     /// <param name="ct">Cancellation token</param>
     /// <returns>Metadata information about the object</returns>
     /// <exception cref="ArgumentNullException">Thrown when bucket or key is null or empty</exception>
-    /// <exception cref="ObjectNotFoundException">Thrown when the object does not exist</exception>
+    /// <exception cref="FileNotFoundException">Thrown when the object does not exist</exception>
     Task<ObjectInfo> GetObjectInfoAsync(
-        string bucket, 
-        string key, 
+        string bucket,
+        string key,
         CancellationToken ct = default);
 
     /// <summary>
@@ -95,8 +95,8 @@ public interface IObjectStorage
     /// <param name="ct">Cancellation token</param>
     /// <exception cref="ArgumentNullException">Thrown when bucket or key is null or empty</exception>
     Task DeleteObjectAsync(
-        string bucket, 
-        string key, 
+        string bucket,
+        string key,
         CancellationToken ct = default);
 
     /// <summary>
@@ -108,7 +108,7 @@ public interface IObjectStorage
     /// <returns>True if the object exists, false otherwise</returns>
     /// <exception cref="ArgumentNullException">Thrown when bucket or key is null or empty</exception>
     Task<bool> ObjectExistsAsync(
-        string bucket, 
-        string key, 
+        string bucket,
+        string key,
         CancellationToken ct = default);
 }
