@@ -27,7 +27,7 @@
     "@angular/ssr": "^19.0.6",
     "@material/snackbar": "^14.0.0",
     "@stripe/stripe-js": "^8.6.0",
-    "express": "^4.18.2",
+    "express": "^4.22.3",
     "flowbite": "^3.1.2",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
